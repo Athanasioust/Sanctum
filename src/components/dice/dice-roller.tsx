@@ -19,7 +19,7 @@ import {
   DiceError,
   composeFormula,
   effectiveFormula,
-  formulaError,
+  formulaProblem,
   modeSuffix,
   modifierSuffix,
   parseSimpleFormula,
@@ -29,6 +29,7 @@ import {
   type SimpleFormula,
 } from "@/lib/dice";
 import { useT } from "@/components/i18n/i18n-provider";
+import type { Translate, TranslationKey } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import type { Encounter } from "@/db/schema";
 
@@ -63,11 +64,30 @@ type HistoryEntry = {
   logged: boolean;
 };
 
-const MODES: { value: RollMode; label: string; hint: string }[] = [
-  { value: "disadvantage", label: "Dis", hint: "Disadvantage: roll twice, keep the lowest" },
-  { value: "normal", label: "Normal", hint: "Roll once" },
-  { value: "advantage", label: "Adv", hint: "Advantage: roll twice, keep the highest" },
+const MODES: { value: RollMode; label: TranslationKey; hint: TranslationKey }[] = [
+  { value: "disadvantage", label: "dice.mode.disadvantage", hint: "dice.mode.disadvantageHint" },
+  { value: "normal", label: "dice.mode.normal", hint: "dice.mode.normalHint" },
+  { value: "advantage", label: "dice.mode.advantage", hint: "dice.mode.advantageHint" },
 ];
+
+/** Fill `{name}` placeholders in a translated string. */
+function fill(text: string, params: Record<string, string | number>): string {
+  return text.replace(/\{(\w+)\}/g, (match, key: string) =>
+    key in params ? String(params[key]) : match,
+  );
+}
+
+/** A parse error in the reader's language. */
+export function diceErrorText(t: Translate, err: DiceError): string {
+  return fill(t(`dice.error.${err.code}` as TranslationKey), err.params);
+}
+
+/** " (adv)" / " (dis)" after a formula, translated; nothing for a normal roll. */
+function modeLabel(t: Translate, mode: RollMode): string {
+  if (mode === "advantage") return t("dice.suffix.advantage");
+  if (mode === "disadvantage") return t("dice.suffix.disadvantage");
+  return "";
+}
 
 let nextEntryId = 1;
 
@@ -141,7 +161,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
       try {
         result = roll(raw, rollMode);
       } catch (err) {
-        toast.error(err instanceof DiceError ? err.message : "Invalid dice formula");
+        toast.error(err instanceof DiceError ? diceErrorText(t, err) : t("dice.invalid"));
         return;
       }
 
@@ -156,7 +176,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
         }
       });
     },
-    [logToCombat],
+    [logToCombat, t],
   );
 
   /**
@@ -197,7 +217,8 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
     return () => window.removeEventListener(OPEN_DICE_EVENT, openPanel);
   }, []);
 
-  const inputError = formulaError(formula);
+  const problem = formulaProblem(formula);
+  const inputError = problem ? diceErrorText(t, problem) : null;
   const latest = history[0];
 
   const effective = effectiveFormula(formula, mode);
@@ -220,14 +241,18 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" title="Dice roller" aria-label="Dice roller">
+        <Button variant="ghost" size="icon" title={t("dice.open")} aria-label={t("dice.open")}>
           <Dices className="size-4" />
         </Button>
       </SheetTrigger>
-      <SheetContent side="right" className="w-full max-w-sm overflow-y-auto">
+      <SheetContent
+        side="right"
+        className="w-full max-w-sm overflow-y-auto"
+        closeLabel={t("action.close")}
+      >
         <SheetHeader className="mb-2">
           <SheetTitle className="flex items-center gap-2">
-            <Dices className="size-4 text-primary" /> Dice Roller
+            <Dices className="size-4 text-primary" /> {t("dice.title")}
           </SheetTitle>
         </SheetHeader>
 
@@ -235,7 +260,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
           {/* Quick dice */}
           <div>
             <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
-              Quick roll
+              {t("dice.quickRoll")}
             </p>
             <div className="grid grid-cols-4 gap-1.5">
               {DIE_SIDES.map((die) => (
@@ -244,7 +269,9 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
                   variant={!custom && die === sides ? "default" : "outline"}
                   aria-pressed={!custom && die === sides}
                   onClick={() => rollQuickDie(die)}
-                  title={`Roll ${count}d${die}${modifierSuffix(modifier)}`}
+                  title={fill(t("dice.rollTitle"), {
+                    formula: `${count}d${die}${modifierSuffix(modifier)}`,
+                  })}
                 >
                   d{die}
                 </Button>
@@ -255,7 +282,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
           {/* Count + modifier steppers */}
           <div className="grid grid-cols-2 gap-3">
             <Stepper
-              label="Dice"
+              label={t("dice.count")}
               value={count}
               min={CONTROL_LIMITS.count.min}
               max={CONTROL_LIMITS.count.max}
@@ -263,7 +290,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
               format={(v) => `${v}`}
             />
             <Stepper
-              label="Modifier"
+              label={t("dice.modifier")}
               value={modifier}
               min={CONTROL_LIMITS.modifier.min}
               max={CONTROL_LIMITS.modifier.max}
@@ -275,13 +302,13 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
           {/* Advantage / disadvantage */}
           <div>
             <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
-              Roll mode
+              {t("dice.rollMode")}
             </p>
             <div className="flex rounded-lg border border-border p-0.5">
               {MODES.map((m) => (
                 <button
                   key={m.value}
-                  title={m.hint}
+                  title={t(m.hint)}
                   onClick={() => setMode(m.value)}
                   className={cn(
                     "flex-1 rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
@@ -290,7 +317,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
                       : "text-muted-foreground hover:bg-muted",
                   )}
                 >
-                  {m.label}
+                  {t(m.label)}
                 </button>
               ))}
             </div>
@@ -299,7 +326,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
           {/* Formula */}
           <div>
             <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">
-              Formula
+              {t("dice.formula")}
             </p>
             <div className="flex gap-2">
               <Input
@@ -313,14 +340,14 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
                 className="font-mono"
               />
               <Button onClick={() => performRoll(formula, mode)} disabled={!!inputError}>
-                Roll
+                {t("dice.roll")}
               </Button>
             </div>
             <p className="mt-1.5 text-xs text-muted-foreground">
               {formula && inputError ? (
                 <span className="text-danger">{inputError}</span>
               ) : (
-                "Supports 2d6+3, 1d20-1, 4d6kh3, d%."
+                t("dice.supports")
               )}
             </p>
             {!inputError && effective && (
@@ -343,13 +370,14 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
             <div>
               <div className="mb-2 flex items-center justify-between">
                 <p className="text-xs font-medium uppercase text-muted-foreground">
-                  History
+                  {t("dice.history")}
                 </p>
                 <Button
                   variant="ghost"
                   size="icon-xs"
                   onClick={() => setHistory([])}
-                  title="Clear history"
+                  title={t("dice.clearHistory")}
+                  aria-label={t("dice.clearHistory")}
                 >
                   <Trash2 className="size-3" />
                 </Button>
@@ -364,10 +392,13 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
                     <span className="min-w-0 flex-1 truncate text-muted-foreground">
                       {entry.label ? `${entry.label} · ` : ""}
                       {entry.result.formula}
-                      {modeSuffix(entry.result.mode)}
+                      {modeLabel(t, entry.result.mode)}
                     </span>
                     {entry.logged && (
-                      <Swords className="size-3 shrink-0 text-muted-foreground" />
+                      <Swords
+                        className="size-3 shrink-0 text-muted-foreground"
+                        aria-label={t("dice.loggedToCombat")}
+                      />
                     )}
                   </li>
                 ))}
@@ -395,6 +426,7 @@ function Stepper({
   onChange: (value: number) => void;
   format: (value: number) => string;
 }) {
+  const t = useT();
   return (
     <div>
       <p className="mb-2 text-xs font-medium uppercase text-muted-foreground">{label}</p>
@@ -404,7 +436,7 @@ function Stepper({
           size="icon-sm"
           onClick={() => onChange(Math.max(min, value - 1))}
           disabled={value <= min}
-          aria-label={`Decrease ${label}`}
+          aria-label={fill(t("dice.decrease"), { label })}
         >
           <Minus className="size-3" />
         </Button>
@@ -416,7 +448,7 @@ function Stepper({
           size="icon-sm"
           onClick={() => onChange(Math.min(max, value + 1))}
           disabled={value >= max}
-          aria-label={`Increase ${label}`}
+          aria-label={fill(t("dice.increase"), { label })}
         >
           <Plus className="size-3" />
         </Button>
@@ -426,6 +458,7 @@ function Stepper({
 }
 
 function ResultCard({ entry }: { entry: HistoryEntry }) {
+  const t = useT();
   const { result } = entry;
   return (
     <div
@@ -442,7 +475,7 @@ function ResultCard({ entry }: { entry: HistoryEntry }) {
         <p className="truncate text-xs text-muted-foreground">
           {entry.label ? `${entry.label} · ` : ""}
           {result.formula}
-          {modeSuffix(result.mode)}
+          {modeLabel(t, result.mode)}
         </p>
         {result.critical && (
           <span
@@ -451,7 +484,7 @@ function ResultCard({ entry }: { entry: HistoryEntry }) {
               result.critical === "hit" ? "text-primary" : "text-danger",
             )}
           >
-            {result.critical === "hit" ? "Nat 20" : "Nat 1"}
+            {result.critical === "hit" ? t("dice.nat20") : t("dice.nat1")}
           </span>
         )}
       </div>
@@ -462,7 +495,7 @@ function ResultCard({ entry }: { entry: HistoryEntry }) {
         {result.rolls.map((die, i) => (
           <span
             key={i}
-            title={`d${die.sides}${die.dropped ? " (dropped)" : ""}`}
+            title={`d${die.sides}${die.dropped ? ` (${t("dice.dropped")})` : ""}`}
             className={cn(
               "inline-flex min-w-7 items-center justify-center rounded-md border px-1.5 py-0.5 text-xs tabular-nums",
               die.dropped
@@ -482,7 +515,7 @@ function ResultCard({ entry }: { entry: HistoryEntry }) {
 
       {entry.logged && (
         <p className="mt-3 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Swords className="size-3" /> Added to the combat log
+          <Swords className="size-3" /> {t("dice.loggedToCombat")}
         </p>
       )}
     </div>

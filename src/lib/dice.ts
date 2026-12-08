@@ -34,7 +34,26 @@ export type RollResult = {
   critical: "hit" | "miss" | null;
 };
 
-export class DiceError extends Error {}
+/** Why a formula didn't parse, so the UI can say it in the reader's language. */
+export type DiceErrorCode =
+  | "empty"
+  | "unreadable"
+  | "unreadableTerm"
+  | "countMin"
+  | "countMax"
+  | "sidesMin"
+  | "sidesMax"
+  | "keepRange";
+
+export class DiceError extends Error {
+  constructor(
+    message: string,
+    readonly code: DiceErrorCode,
+    readonly params: Record<string, string | number> = {},
+  ) {
+    super(message);
+  }
+}
 
 /** The dice a quick-roll button bar offers. */
 export const DIE_SIDES = [4, 6, 8, 10, 12, 20, 100] as const;
@@ -55,32 +74,34 @@ export function rollDie(sides: number): number {
 
 function parse(formula: string): Term[] {
   const cleaned = formula.replace(/\s+/g, "").toLowerCase();
-  if (!cleaned) throw new DiceError("Enter a dice formula, e.g. 1d20+5");
+  if (!cleaned) throw new DiceError("Enter a dice formula, e.g. 1d20+5", "empty");
 
   // Split into signed chunks: "2d6+3-1" -> ["+2d6", "+3", "-1"].
   const chunks = cleaned.replace(/^([^+-])/, "+$1").match(/[+-][^+-]*/g);
-  if (!chunks) throw new DiceError(`Can't read "${formula}"`);
+  if (!chunks) throw new DiceError(`Can't read "${formula}"`, "unreadable", { formula });
 
   return chunks.map((chunk) => {
     const sign: 1 | -1 = chunk[0] === "-" ? -1 : 1;
     const body = chunk.slice(1);
-    if (!body) throw new DiceError(`Can't read "${formula}"`);
+    if (!body) throw new DiceError(`Can't read "${formula}"`, "unreadable", { formula });
 
     const dice = DICE_TERM.exec(body);
     if (dice) {
       const count = dice[1] === "" ? 1 : Number(dice[1]);
       const sides = dice[2] === "%" ? 100 : Number(dice[2]);
-      if (count < 1) throw new DiceError("Dice count must be at least 1");
-      if (count > MAX_DICE) throw new DiceError(`Too many dice (max ${MAX_DICE})`);
-      if (sides < 2) throw new DiceError("A die needs at least 2 sides");
-      if (sides > MAX_SIDES) throw new DiceError(`Too many sides (max ${MAX_SIDES})`);
+      if (count < 1) throw new DiceError("Dice count must be at least 1", "countMin");
+      if (count > MAX_DICE) throw new DiceError(`Too many dice (max ${MAX_DICE})`, "countMax", { max: MAX_DICE });
+      if (sides < 2) throw new DiceError("A die needs at least 2 sides", "sidesMin");
+      if (sides > MAX_SIDES) throw new DiceError(`Too many sides (max ${MAX_SIDES})`, "sidesMax", { max: MAX_SIDES });
 
       let keep: { mode: "h" | "l"; n: number } | undefined;
       if (dice[3]) {
         const op = dice[3];
         const n = dice[4] === "" || dice[4] === undefined ? 1 : Number(dice[4]);
         if (n < 1 || n >= count) {
-          throw new DiceError(`Keep/drop count must be between 1 and ${count - 1}`);
+          throw new DiceError(`Keep/drop count must be between 1 and ${count - 1}`, "keepRange", {
+            max: count - 1,
+          });
         }
         // dh/dl drop N, which is the same as keeping the other (count - N).
         keep =
@@ -95,7 +116,10 @@ function parse(formula: string): Term[] {
     if (/^\d+$/.test(body)) {
       return { kind: "flat", sign, value: Number(body) };
     }
-    throw new DiceError(`Can't read "${body}" in "${formula}"`);
+    throw new DiceError(`Can't read "${body}" in "${formula}"`, "unreadableTerm", {
+      term: body,
+      formula,
+    });
   });
 }
 
@@ -208,6 +232,16 @@ export function roll(formula: string, mode: RollMode = "normal"): RollResult {
       : d20Groups === 1 && d20Natural === 1 ? "miss"
       : null,
   };
+}
+
+/** Validate a formula without rolling it: the parse error, or null when it parses. */
+export function formulaProblem(formula: string): DiceError | null {
+  try {
+    parse(formula);
+    return null;
+  } catch (err) {
+    return err instanceof DiceError ? err : new DiceError("Invalid formula", "unreadable", { formula });
+  }
 }
 
 /** Validate a formula without rolling it. Returns null when it parses. */
