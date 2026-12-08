@@ -155,6 +155,13 @@
       "when": 1795612093867,
       "tag": "0021_youthful_living_lightning",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "6",
+      "when": 1796733277683,
+      "tag": "0022_premium_the_renegades",
+      "breakpoints": true
     }
   ]
 }

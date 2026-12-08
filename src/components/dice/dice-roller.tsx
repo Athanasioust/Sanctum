@@ -30,6 +30,7 @@ import {
 } from "@/lib/dice";
 import { useT } from "@/components/i18n/i18n-provider";
 import type { Translate, TranslationKey } from "@/lib/i18n";
+import { SavedRolls } from "./saved-rolls";
 import { cn } from "@/lib/utils";
 import type { Encounter } from "@/db/schema";
 
@@ -361,6 +362,21 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
               </p>
             )}
           </div>
+
+          <SavedRolls
+            campaignId={campaignId}
+            open={open}
+            currentFormula={formula}
+            currentMode={mode}
+            formatError={(f) => {
+              const err = formulaProblem(f);
+              return err ? diceErrorText(t, err) : null;
+            }}
+            onRoll={(f, m, label) => {
+              adoptFormula(f);
+              performRoll(f, m, label);
+            }}
+          />
 
           {/* Latest result */}
           {latest && <ResultCard entry={latest} />}

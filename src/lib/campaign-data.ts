@@ -39,6 +39,7 @@ import {
   atlasCategories,
   atlasMarkers,
   generatorLists,
+  savedRolls,
 } from "@/db/schema";
 import type { AtlasLinkType, BattleToken, MindMapNode, SoundscapeTrack } from "@/db/schema";
 import { ApiError } from "@/lib/api";
@@ -76,6 +77,7 @@ import {
   documentCreateSchema,
   clockCreateSchema,
   generatorListCreateSchema,
+  savedRollCreateSchema,
   atlasMapCreateSchema,
   atlasMapUpdateSchema,
   atlasCategoryCreateSchema,
@@ -130,6 +132,7 @@ export async function exportCampaign(campaignId: number) {
     atlasMapRows,
     atlasCategoryRows,
     generatorListRows,
+    savedRollRows,
   ] = await Promise.all([
     db.select().from(characters).where(eq(characters.campaignId, campaignId)),
     db.select().from(npcs).where(eq(npcs.campaignId, campaignId)),
@@ -158,6 +161,11 @@ export async function exportCampaign(campaignId: number) {
     db.select().from(atlasMaps).where(eq(atlasMaps.campaignId, campaignId)),
     db.select().from(atlasCategories).where(eq(atlasCategories.campaignId, campaignId)),
     db.select().from(generatorLists).where(eq(generatorLists.campaignId, campaignId)),
+    db
+      .select()
+      .from(savedRolls)
+      .where(eq(savedRolls.campaignId, campaignId))
+      .orderBy(savedRolls.sortOrder, savedRolls.id),
   ]);
 
   const charIds = characterRows.map((c) => c.id);
@@ -223,6 +231,8 @@ export async function exportCampaign(campaignId: number) {
     atlasMarkers: atlasMarkerRows,
     // 1.1: older exports simply lack this key; the importer treats it as empty.
     generatorLists: generatorListRows,
+    // 1.2: likewise absent from older exports.
+    savedRolls: savedRollRows,
   };
 }
 
@@ -307,6 +317,7 @@ const ImportSchemas = {
   document: documentCreateSchema.omit({ campaignId: true }),
   clock: clockCreateSchema.omit({ campaignId: true }),
   generatorList: generatorListCreateSchema.omit({ campaignId: true }),
+  savedRoll: savedRollCreateSchema.omit({ campaignId: true }),
   atlasCategory: atlasCategoryCreateSchema.omit({ campaignId: true }),
   // The fogged player render isn't carried over; the editor re-renders it.
   atlasMap: atlasMapCreateSchema
@@ -636,6 +647,9 @@ export async function importCampaign(raw: unknown): Promise<number> {
       if (seenLists.has(key)) continue;
       seenLists.add(key);
       tx.insert(generatorLists).values({ ...data, campaignId } as never).run();
+    }
+    for (const { data } of validateRows(ImportSchemas.savedRoll, bundle.savedRolls)) {
+      tx.insert(savedRolls).values({ ...data, campaignId } as never).run();
     }
 
     // Atlas: categories, then maps (two passes for the self-referencing

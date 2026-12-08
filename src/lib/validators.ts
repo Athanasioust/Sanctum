@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { IMPORT_TARGET_VALUES } from "./markdown-import";
 import { CONDITION_EXPIRIES } from "./conditions";
+import { formulaError } from "./dice";
 
 /* -------------------------------------------------------------------------- */
 /*  Shared primitives                                                          */
@@ -951,3 +952,21 @@ export const generatorListCreateSchema = z.object({
   mode: z.enum(["mix", "only"]).optional().default("mix"),
 });
 export const generatorListUpdateSchema = generatorListCreateSchema.partial();
+
+/* -------------------------------------------------------------------------- */
+/*  Saved rolls                                                                */
+/* -------------------------------------------------------------------------- */
+
+export const savedRollCreateSchema = z.object({
+  campaignId: z.number().int(),
+  name: z.string().trim().min(1, "Name is required").max(120),
+  formula: z
+    .string()
+    .trim()
+    .min(1, "Formula is required")
+    .max(200)
+    .refine((f) => formulaError(f) === null, { message: "Invalid dice formula" }),
+  mode: z.enum(["normal", "advantage", "disadvantage"]).optional().default("normal"),
+  sortOrder: z.number().int().min(0).max(100000).optional().default(0),
+});
+export const savedRollUpdateSchema = savedRollCreateSchema.partial();

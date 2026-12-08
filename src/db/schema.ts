@@ -1276,6 +1276,25 @@ export const generatorLists = sqliteTable(
   (t) => [uniqueIndex("generator_lists_campaign_field_idx").on(t.campaignId, t.generatorId, t.fieldKey)],
 );
 
+/**
+ * A named dice roll the DM keeps to hand ("Longsword attack", 1d20+7), per
+ * campaign. Rolls exactly like typing the formula into the dice roller with
+ * that roll mode selected.
+ */
+export const savedRolls = sqliteTable("saved_rolls", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  campaignId: integer("campaign_id")
+    .notNull()
+    .references(() => campaigns.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  formula: text("formula").notNull(),
+  mode: text("mode", { enum: ["normal", "advantage", "disadvantage"] })
+    .notNull()
+    .default("normal"),
+  sortOrder: integer("sort_order").notNull().default(0),
+  ...timestamps,
+});
+
 export const appSettings = sqliteTable("app_settings", {
   key: text("key").primaryKey(),
   value: text("value").notNull(),
@@ -1378,4 +1397,5 @@ export type NewClock = typeof clocks.$inferInsert;
 export type Backup = typeof backups.$inferSelect;
 export type NewBackup = typeof backups.$inferInsert;
 export type GeneratorList = typeof generatorLists.$inferSelect;
+export type SavedRoll = typeof savedRolls.$inferSelect;
 export type NewGeneratorList = typeof generatorLists.$inferInsert;
