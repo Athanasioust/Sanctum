@@ -14,6 +14,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-08",
+    highlights: [
+      "Saved rolls: save a roll with a name, a formula and a roll mode (\"Longsword attack\", 1d20+7, or \"Fireball\", 8d6) and re-roll it with one click from the dice roller. Edit, rename, reorder and delete them as you like. Saved rolls land in the combat log like any other roll, are kept per campaign and travel with campaign export.",
+      "Condition countdown: a condition with a duration in rounds now counts down on the creature's own turn and, when it runs out, is highlighted as expired with a notice naming the creature and the condition. Remove it with one click, or give it new rounds to keep it going. Prefer the old behaviour? Turn on \"Auto-remove expired conditions\" in the conditions dialog. Conditions without a duration work exactly as before.",
+      "The dice roller is now fully translated into all six languages, including its roll modes, helper text and formula errors.",
+    ],
+  },
+  {
     version: "1.1.0",
     date: "2026-11-25",
     highlights: [
