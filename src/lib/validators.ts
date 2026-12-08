@@ -322,8 +322,10 @@ const conditionEntrySchema = z.union([
   z.string().max(80),
   z.object({
     name: z.string().trim().min(1).max(80),
-    rounds: z.number().int().min(1).max(1000).optional(),
+    // 0 only on an expired entry, which the tracker keeps until it's removed.
+    rounds: z.number().int().min(0).max(1000).optional(),
     expiry: z.enum(CONDITION_EXPIRIES).optional(),
+    expired: z.boolean().optional(),
   }),
 ]);
 

@@ -48,6 +48,8 @@ import {
   Keyboard,
   CircleCheck,
   Circle,
+  Hourglass,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -81,6 +83,7 @@ import { CheckboxGroup } from "@/components/shared/checkbox-group";
 import { Field } from "@/components/shared/form";
 import { HpBar } from "@/components/shared/hp-bar";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { COMBAT_LOG_ADDED_EVENT, OPEN_DICE_EVENT, rollDice } from "@/components/dice/dice-roller";
 import { COMBAT_SHORTCUTS, keyBelongsToFocus } from "@/lib/combat-shortcuts";
 import { SaveEncounterButton } from "@/components/combat/encounter-controls";
@@ -91,6 +94,7 @@ import {
   conditionName,
   conditionTimer,
   tickConditions,
+  withoutCondition,
   type ConditionEntry,
   type ConditionExpiry,
 } from "@/lib/conditions";
@@ -142,6 +146,16 @@ type AddInput = {
 
 /** Portrait URL by `portraitKey`, for the avatars on initiative rows. */
 const PortraitsContext = createContext<Record<string, string>>({});
+
+/**
+ * The app-wide "auto-remove expired conditions" preference, for the conditions
+ * dialog deep inside a row. Off by default: an expired condition is flagged for
+ * the DM to confirm and remove.
+ */
+const AutoRemoveContext = createContext<{ autoRemove: boolean; setAutoRemove: (on: boolean) => void }>({
+  autoRemove: false,
+  setAutoRemove: () => {},
+});
 
 function Avatar({ participant: p }: { participant: CombatParticipant }) {
   const portraits = useContext(PortraitsContext);
@@ -213,6 +227,24 @@ export function CombatTracker({
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [logEntries, setLogEntries] = useState<CombatLogEntry[]>([]);
   const [logOpen, setLogOpen] = useState(false);
+  const [autoRemove, setAutoRemoveState] = useState(false);
+
+  useEffect(() => {
+    api
+      .get<{ autoRemoveExpiredConditions: boolean }>("/api/combat-settings")
+      .then((s) => setAutoRemoveState(s.autoRemoveExpiredConditions))
+      .catch(() => {});
+  }, []);
+
+  function setAutoRemove(on: boolean) {
+    setAutoRemoveState(on);
+    api
+      .patch("/api/combat-settings", { autoRemoveExpiredConditions: on })
+      .catch(() => {
+        setAutoRemoveState(!on);
+        toast.error(t("conditions.autoRemoveFailed"));
+      });
+  }
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -606,18 +638,39 @@ export function CombatTracker({
   }
 
   /**
-   * Count down timed conditions at the start or end of these creatures' turn,
-   * dropping (and logging) the ones that run out.
+   * Count down timed conditions at the start or end of these creatures' turn.
+   * One that runs out is flagged expired with a notice the DM can act on (or
+   * dropped, with the auto-remove setting on), and logged either way.
    */
   function tickTimers(ids: number[], phase: "startOfTurn" | "endOfTurn") {
     for (const id of ids) {
       const p = partsRef.current.find((x) => x.id === id);
       if (!p) continue;
-      const { next, expired } = tickConditions(p.conditions, phase);
+      const { next, expired } = tickConditions(p.conditions, phase, { autoRemove });
       if (next === p.conditions) continue;
       savePart(id, { conditions: next });
-      for (const name of expired) addLogEntry(p.name, `${name} ends`, "");
+      for (const name of expired) {
+        addLogEntry(p.name, `${name} ends`, "");
+        const text = t(autoRemove ? "conditions.endedToast" : "conditions.expiredToast")
+          .replace("{condition}", name)
+          .replace("{name}", p.name);
+        if (autoRemove) {
+          toast(text, { icon: <Hourglass className="size-4" /> });
+        } else {
+          toast.warning(text, {
+            duration: 10000,
+            action: { label: t("action.remove"), onClick: () => removeCondition(id, name) },
+          });
+        }
+      }
     }
+  }
+
+  /** Take one condition off a combatant (the expired notice's Remove). */
+  function removeCondition(id: number, name: string) {
+    const p = partsRef.current.find((x) => x.id === id);
+    if (!p) return;
+    savePart(id, { conditions: withoutCondition(p.conditions, name) });
   }
 
   /**
@@ -809,6 +862,7 @@ export function CombatTracker({
 
   return (
     <PortraitsContext.Provider value={portraits}>
+    <AutoRemoveContext.Provider value={{ autoRemove, setAutoRemove }}>
     <div className="space-y-5">
       {/* Control bar */}
       <div data-tour="combat-tracker" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1014,6 +1068,7 @@ export function CombatTracker({
         )}
       </div>
     </div>
+    </AutoRemoveContext.Provider>
     </PortraitsContext.Provider>
   );
 }
@@ -1343,7 +1398,13 @@ function ParticipantRow({
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
             {p.conditions.map((c) => (
-              <ConditionBadge key={conditionName(c)} entry={c} />
+              <ConditionBadge
+                key={conditionName(c)}
+                entry={c}
+                onRemove={() =>
+                  onSave(p.id, { conditions: withoutCondition(p.conditions, conditionName(c)) })
+                }
+              />
             ))}
             {p.exhaustionLevel > 0 ? (
               <Badge className="bg-destructive/20 text-red-200 text-xs">Exhaustion {p.exhaustionLevel}</Badge>
@@ -1968,13 +2029,38 @@ function HpDialog({
   );
 }
 
-/** How a condition's timer reads on its badge: "Stunned · 1 (end)". */
-function ConditionBadge({ entry }: { entry: ConditionEntry }) {
+/**
+ * How a condition's timer reads on its badge: "Stunned 1". An expired one is
+ * highlighted with a button to remove it.
+ */
+function ConditionBadge({ entry, onRemove }: { entry: ConditionEntry; onRemove: () => void }) {
   const t = useT();
   const timer = conditionTimer(entry);
   const name = conditionName(entry);
   if (!timer) {
     return <Badge variant="secondary" className="text-xs">{name}</Badge>;
+  }
+  if (timer.expired) {
+    return (
+      <Badge
+        className="gap-1 border-amber-500/60 bg-amber-500/15 pr-0.5 text-xs text-amber-700 dark:text-amber-300"
+        title={t("conditions.expiredHint")}
+        data-testid="condition-expired"
+      >
+        <Hourglass className="size-2.5" />
+        {name}
+        <span className="font-semibold">{t("conditions.expired")}</span>
+        <button
+          type="button"
+          onClick={onRemove}
+          className="ml-0.5 rounded-sm p-0.5 hover:bg-amber-500/25"
+          aria-label={t("conditions.remove").replace("{condition}", name)}
+          title={t("conditions.remove").replace("{condition}", name)}
+        >
+          <X className="size-3" />
+        </button>
+      </Badge>
+    );
   }
   const when = t(expiryKey(timer.expiry));
   return (
@@ -2003,8 +2089,11 @@ function expiryKey(expiry: ConditionExpiry) {
       : ("conditions.endOfCombat" as const);
 }
 
-/** Per-condition timer being edited in the dialog. Blank rounds = no timer. */
-type TimerDraft = { rounds: string; expiry: ConditionExpiry };
+/**
+ * Per-condition timer being edited in the dialog. Blank rounds = no timer,
+ * except on an expired entry, where blank keeps it flagged as expired.
+ */
+type TimerDraft = { rounds: string; expiry: ConditionExpiry; expired?: boolean };
 
 function ConditionsDialog({
   participant: p,
@@ -2014,6 +2103,7 @@ function ConditionsDialog({
   onSave: (id: number, patch: Partial<CombatParticipant>) => void;
 }) {
   const t = useT();
+  const { autoRemove, setAutoRemove } = useContext(AutoRemoveContext);
   const [open, setOpen] = useState(false);
   const [conditions, setConditions] = useState<string[]>(p.conditions.map(conditionName));
   const [timers, setTimers] = useState<Record<string, TimerDraft>>({});
@@ -2028,6 +2118,7 @@ function ConditionsDialog({
         drafts[conditionName(entry)] = {
           rounds: timer.rounds ? String(timer.rounds) : "",
           expiry: timer.expiry,
+          expired: timer.expired,
         };
       }
     }
@@ -2042,7 +2133,10 @@ function ConditionsDialog({
       if (!draft) return name;
       if (draft.expiry === "endOfCombat") return { name, expiry: "endOfCombat" };
       const rounds = Math.round(Number(draft.rounds));
-      return rounds > 0 ? { name, rounds, expiry: draft.expiry } : name;
+      if (rounds > 0) return { name, rounds, expiry: draft.expiry };
+      // Still expired unless the DM gave it new rounds.
+      if (draft.expired) return { name, rounds: 0, expiry: draft.expiry, expired: true };
+      return name;
     });
     onSave(p.id, { conditions: entries, exhaustionLevel: exhaustion });
     setOpen(false);
@@ -2099,6 +2193,11 @@ function ConditionsDialog({
                       aria-label={`${name}: ${t("conditions.rounds")}`}
                     />
                     <span className="text-xs text-muted-foreground">{t("conditions.rounds")}</span>
+                    {draft?.expired && !Number(draft.rounds) && draft.expiry !== "endOfCombat" ? (
+                      <Badge className="gap-1 border-amber-500/60 bg-amber-500/15 text-xs text-amber-700 dark:text-amber-300">
+                        <Hourglass className="size-2.5" /> {t("conditions.expired")}
+                      </Badge>
+                    ) : null}
                     <Select
                       value={draft?.expiry ?? "endOfTurn"}
                       onValueChange={(v) => setTimer(name, { expiry: v as ConditionExpiry })}
@@ -2116,6 +2215,19 @@ function ConditionsDialog({
                 );
               })}
               <p className="text-xs text-muted-foreground">{t("conditions.durationHint")}</p>
+              <label className="flex items-start gap-2 pt-1 text-xs">
+                <Switch
+                  size="sm"
+                  checked={autoRemove}
+                  onCheckedChange={setAutoRemove}
+                  className="mt-0.5"
+                  data-testid="auto-remove-expired"
+                />
+                <span>
+                  <span className="font-medium">{t("conditions.autoRemove")}</span>
+                  <span className="block text-muted-foreground">{t("conditions.autoRemoveHint")}</span>
+                </span>
+              </label>
             </div>
           ) : null}
           <Field label="Exhaustion Level">
