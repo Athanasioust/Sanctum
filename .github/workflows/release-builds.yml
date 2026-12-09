@@ -4,8 +4,15 @@
 # later is one more job on windows-latest shaped like the two below.
 #
 # Runs on:
-#   - every pushed tag matching v* (e.g. v1.2.0)
+#   - a GitHub Release being published (gh release create, or the web UI).
+#     This is the main path: a tag that gh release create makes on the server
+#     does NOT fire a push event, so without this trigger nothing would build.
+#   - every tag matching v* pushed with git push (e.g. git push origin v1.2.0)
 #   - by hand: gh workflow run release-builds.yml -f tag=v1.1.0
+#
+# Pushing a tag and then publishing its release fires two runs. They share a
+# concurrency group per tag and the newer one cancels the older, so only the
+# release run (which has a Release to attach files to) finishes.
 #
 # For a real tag, each job attaches its files to that tag's GitHub Release
 # (assets only, the release notes are never touched) and, if the repository
@@ -22,6 +29,8 @@
 name: Release builds
 
 on:
+  release:
+    types: [published]
   push:
     tags: ["v*"]
   workflow_dispatch:
@@ -34,8 +43,14 @@ on:
 permissions:
   contents: write
 
+# One build per tag at a time; a newer trigger for the same tag replaces it.
+concurrency:
+  group: release-builds-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: true
+
 env:
-  # The tag being built: the dispatch input, or the pushed tag.
+  # The tag being built: the dispatch input, or the pushed or released tag
+  # (for a release event github.ref_name is the release's tag).
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
