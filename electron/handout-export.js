@@ -116,7 +116,7 @@ function renderPdf(contents) {
  * @param {(contents: Electron.WebContents) => Promise<T>} render
  * @returns {Promise<T>}
  */
-async function withHandoutPage(baseUrl, id, render) {
+async function withHandoutPage(baseUrl, id, dmCopy, render) {
   const win = new BrowserWindow({
     show: false,
     width: PNG_WIDTH,
@@ -127,7 +127,9 @@ async function withHandoutPage(baseUrl, id, render) {
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, offscreen: true },
   });
   try {
-    await win.loadURL(`${baseUrl}/print/handout/${id}?capture=1`);
+    // The shared version has the `:::secret` passages removed by the server;
+    // only the DM's own copy asks for them.
+    await win.loadURL(`${baseUrl}/print/handout/${id}?capture=1${dmCopy ? "&copy=dm" : ""}`);
     await waitUntilReady(win.webContents);
     return await render(win.webContents);
   } finally {
@@ -136,21 +138,22 @@ async function withHandoutPage(baseUrl, id, render) {
 }
 
 /** The finished file's bytes plus the handout's title, without saving anything. */
-function renderHandout(baseUrl, id, format) {
-  return withHandoutPage(baseUrl, id, async (contents) => ({
+function renderHandout(baseUrl, id, format, dmCopy = false) {
+  return withHandoutPage(baseUrl, id, dmCopy, async (contents) => ({
     title: contents.getTitle(),
     data: format === "pdf" ? await renderPdf(contents) : await renderPng(contents),
   }));
 }
 
 /**
- * @param {{ baseUrl: string, parent: BrowserWindow | null, id: number, format: "pdf" | "png" }} opts
+ * @param {{ baseUrl: string, parent: BrowserWindow | null, id: number, format: "pdf" | "png", dmCopy: boolean }} opts
  */
-function exportHandout({ baseUrl, parent, id, format }) {
-  return withHandoutPage(baseUrl, id, async (contents) => {
+function exportHandout({ baseUrl, parent, id, format, dmCopy }) {
+  return withHandoutPage(baseUrl, id, dmCopy, async (contents) => {
     const ext = format === "pdf" ? "pdf" : "png";
+    const name = `${safeFileName(contents.getTitle())}${dmCopy ? " (DM)" : ""}`;
     const { canceled, filePath } = await dialog.showSaveDialog(parent ?? undefined, {
-      defaultPath: path.join(app.getPath("downloads"), `${safeFileName(contents.getTitle())}.${ext}`),
+      defaultPath: path.join(app.getPath("downloads"), `${name}.${ext}`),
       filters: [
         format === "pdf"
           ? { name: "PDF", extensions: ["pdf"] }
@@ -188,9 +191,10 @@ function registerHandoutExport({ getServerUrl, getMainWindow, log }) {
     const format = args?.format;
     if (!Number.isInteger(id) || id <= 0) throw new Error("Invalid handout.");
     if (format !== "pdf" && format !== "png") throw new Error("Invalid format.");
+    const dmCopy = args?.dmCopy === true;
     const parent = BrowserWindow.fromWebContents(event.sender) ?? getMainWindow();
     try {
-      return await exportHandout({ baseUrl: getServerUrl(), parent, id, format });
+      return await exportHandout({ baseUrl: getServerUrl(), parent, id, format, dmCopy });
     } catch (err) {
       log(`Handout export failed: ${err?.stack || err}`);
       throw err;

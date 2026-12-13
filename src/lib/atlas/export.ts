@@ -1,5 +1,6 @@
 import "server-only";
 import fs from "node:fs/promises";
+import { stripSecrets } from "@/lib/secrets";
 import path from "node:path";
 import { asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
@@ -102,7 +103,9 @@ export async function buildAtlasExport(opts: {
       portal,
       popup: atlasPopupHtml({
         title: mk.title,
-        description: mk.description,
+        // Secret passages never leave the DM's machine in the players' file.
+        description: variant === "player" ? stripSecrets(mk.description) : mk.description,
+        secretLabel: t("secret.label"),
         linkText: linked && mk.linkType ? `${t(ATLAS_LINK_LABEL_KEYS[mk.linkType])}: ${linked}` : null,
         portal: portal ? { id: portal, label: t("atlas.enterMap").replace("{name}", exported.get(portal)!.name) } : null,
         extraHtml:

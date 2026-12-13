@@ -21,6 +21,7 @@ import type { Translate } from "@/lib/i18n";
 import { fogPointVisible } from "@/lib/atlas/fog";
 import { atlasAncestors, type AtlasLinkable } from "@/lib/atlas/links";
 import type { PlayerAtlasMap, PlayerAtlasState } from "@/lib/atlas/types";
+import { stripSecrets } from "@/lib/secrets";
 
 /** The starter categories, named in the DM's language when first seeded. */
 const DEFAULT_CATEGORIES = [
@@ -164,7 +165,8 @@ export async function loadPlayerAtlas(campaignId: number, requestedId?: number |
             x: m.x,
             y: m.y,
             title: m.title,
-            description: m.description,
+            // Secret blocks are removed here, so they never reach a player device.
+            description: stripSecrets(m.description),
             ...markerLook(m, categories),
             portalMapId: m.portalMapId && revealedIds.has(m.portalMapId) ? m.portalMapId : null,
           }))

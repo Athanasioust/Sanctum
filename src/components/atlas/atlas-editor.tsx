@@ -381,6 +381,7 @@ export function AtlasEditor({
       popupHtml: atlasPopupHtml({
         title: m.title,
         description: m.description,
+        secretLabel: t("secret.label"),
         link: rec && m.linkType
           ? { label: `${t(ATLAS_LINK_LABEL_KEYS[m.linkType])}: ${rec.name}`, href: atlasLinkHref(campaignId, m.linkType, rec.id) }
           : null,

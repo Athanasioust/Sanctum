@@ -40,6 +40,7 @@ export function NotesBoard({
   campaignId: number;
   initialNotes: Note[];
 }) {
+  const t = useT();
   const [notes, setNotes] = useState<Note[]>(initialNotes);
 
   const sorted = [...notes].sort((a, b) => {
@@ -146,7 +147,7 @@ export function NotesBoard({
               {note.content ? (
                 <div
                   className="prose prose-invert prose-sm mt-2 text-sm text-muted-foreground"
-                  dangerouslySetInnerHTML={{ __html: renderMarkdown(note.content) }}
+                  dangerouslySetInnerHTML={{ __html: renderMarkdown(note.content, { secretLabel: t("secret.label") }) }}
                 />
               ) : null}
             </div>
@@ -256,7 +257,7 @@ function NoteDialog({
             {preview ? (
               <div
                 className="prose prose-invert prose-sm min-h-[120px] rounded-md border border-border bg-muted/30 p-3 text-sm"
-                dangerouslySetInnerHTML={{ __html: renderMarkdown(form.content) }}
+                dangerouslySetInnerHTML={{ __html: renderMarkdown(form.content, { secretLabel: t("secret.label") }) }}
               />
             ) : (
               <Textarea

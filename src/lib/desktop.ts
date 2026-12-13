@@ -6,7 +6,12 @@
 export type DesktopExportResult = { path: string } | { canceled: true };
 
 export type SanctumDesktop = {
-  exportHandout: (id: number, format: "pdf" | "png") => Promise<DesktopExportResult>;
+  /** `dmCopy` keeps the `:::secret` passages; the default export removes them. */
+  exportHandout: (
+    id: number,
+    format: "pdf" | "png",
+    options?: { dmCopy?: boolean },
+  ) => Promise<DesktopExportResult>;
   showExportedFile: (path: string) => Promise<boolean>;
 };
 

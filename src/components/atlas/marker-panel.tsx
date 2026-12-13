@@ -117,7 +117,7 @@ export function MarkerPanel({
         </div>
       </Field>
 
-      <Field label={t("atlas.description")} hint={t("atlas.markdownHint")}>
+      <Field label={t("atlas.description")} hint={`${t("atlas.markdownHint")} ${t("secret.hint")}`}>
         <Textarea value={marker.description} onChange={(e) => onChange({ description: e.target.value }, true)} rows={4} />
       </Field>
 

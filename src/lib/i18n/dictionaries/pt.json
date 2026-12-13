@@ -690,5 +690,11 @@
   "combat.nameShort": "Nome",
   "combat.nameRevealed": "Nome visível para os jogadores",
   "combat.nameHidden": "Nome oculto dos jogadores",
-  "combat.nameRevealHint": "Os jogadores veem um rótulo genérico até revelares o nome. Clica para alternar."
+  "combat.nameRevealHint": "Os jogadores veem um rótulo genérico até revelares o nome. Clica para alternar.",
+  "secret.label": "Só para o mestre",
+  "secret.hint": "Coloca o texto só para o mestre entre uma linha :::secret e uma linha :::. Os jogadores nunca o recebem.",
+  "handout.export.dmCopyLabel": "Cópia do mestre, mantém as passagens só para o mestre",
+  "handout.export.dmCopyPdf": "Cópia do mestre em PDF",
+  "handout.export.dmCopyPng": "Cópia do mestre como imagem (PNG)",
+  "handout.export.dmCopyBanner": "Cópia do mestre: contém passagens só para o mestre"
 }

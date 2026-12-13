@@ -23,6 +23,7 @@ import "@xyflow/react/dist/style.css";
 import { renderMarkdown } from "@/lib/markdown";
 import type { MindMapEdge, MindMapNode } from "@/db/schema";
 import { useThemeColors } from "@/components/shared/use-theme-colors";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /** The graph as the rest of the app stores it. */
 export type Graph = { nodes: MindMapNode[]; edges: MindMapEdge[] };
@@ -44,6 +45,7 @@ type FlowNode = Node<NodeData, "mindMap">;
  * so edges can leave in whichever direction reads best.
  */
 function MindMapNodeCard({ data, selected }: NodeProps<FlowNode>) {
+  const t = useT();
   return (
     <div
       className="min-w-40 max-w-64 rounded-xl border-2 bg-card px-3 py-2 shadow-lg"
@@ -60,7 +62,7 @@ function MindMapNodeCard({ data, selected }: NodeProps<FlowNode>) {
       {data.body && (
         <div
           className="prose prose-invert prose-sm max-w-none text-xs text-muted-foreground [&_p]:my-0.5"
-          dangerouslySetInnerHTML={{ __html: renderMarkdown(data.body) }}
+          dangerouslySetInnerHTML={{ __html: renderMarkdown(data.body, { secretLabel: t("secret.label") }) }}
         />
       )}
 

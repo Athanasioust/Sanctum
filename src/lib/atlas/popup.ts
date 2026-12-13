@@ -18,10 +18,12 @@ export function atlasPopupHtml(opts: {
   linkText?: string | null;
   portal?: { id: number; label: string } | null;
   extraHtml?: string;
+  /** Heading on a `:::secret` block (DM views only; player text has none left). */
+  secretLabel?: string;
 }): string {
   const parts = [`<div class="atlas-popup-title">${esc(opts.title || "-")}</div>`];
   if (opts.description.trim()) {
-    parts.push(`<div class="atlas-popup-body">${renderMarkdown(opts.description)}</div>`);
+    parts.push(`<div class="atlas-popup-body">${renderMarkdown(opts.description, { secretLabel: opts.secretLabel })}</div>`);
   }
   if (opts.linkText) parts.push(`<div class="atlas-popup-link">${esc(opts.linkText)}</div>`);
   const actions: string[] = [];

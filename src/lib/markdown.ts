@@ -1,8 +1,14 @@
+import { splitSecrets } from "@/lib/secrets";
+
 /**
  * Minimal safe markdown-to-HTML renderer.
  * Supports: headings, bold, italic, inline code, code blocks, blockquotes,
- * unordered/ordered lists, horizontal rules, and paragraph breaks.
+ * unordered/ordered lists, horizontal rules, paragraph breaks, and
+ * `:::secret` blocks (see src/lib/secrets.ts), drawn as a "DM only" box.
  * HTML is escaped first so no XSS is possible via the content.
+ *
+ * Secret blocks are rendered, not removed: anything meant for players must
+ * have been through `stripSecrets` on the server before it gets here.
  */
 
 function escapeHtml(str: string): string {
@@ -14,7 +20,26 @@ function escapeHtml(str: string): string {
     .replace(/'/g, "&#39;");
 }
 
-export function renderMarkdown(raw: string): string {
+export type RenderMarkdownOptions = {
+  /** Heading on a secret block, in the DM's language. */
+  secretLabel?: string;
+};
+
+export function renderMarkdown(raw: string, options: RenderMarkdownOptions = {}): string {
+  const segments = splitSecrets(raw);
+  if (!segments.some((s) => s.secret)) return renderPlain(raw);
+  const label = escapeHtml(options.secretLabel ?? "DM only");
+  return segments
+    .map((s) =>
+      s.secret
+        ? `<div class="md-secret" data-secret=""><div class="md-secret-label">${label}</div>${renderPlain(s.text)}</div>`
+        : renderPlain(s.text),
+    )
+    .filter(Boolean)
+    .join("\n");
+}
+
+function renderPlain(raw: string): string {
   // Fenced code blocks — preserve before escaping other content
   const codeBlocks: string[] = [];
   let text = raw.replace(/```[\s\S]*?```/g, (match) => {

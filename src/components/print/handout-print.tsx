@@ -24,10 +24,13 @@ function settled(img: HTMLImageElement): Promise<void> {
 export function HandoutPrint({
   handout,
   capture,
+  dmCopy = false,
 }: {
   handout: PrintableHandout | null;
   /** Rendered for the desktop export: no on-screen toolbar. */
   capture: boolean;
+  /** The DM's own copy, secrets included: marked so it isn't handed out by mistake. */
+  dmCopy?: boolean;
 }) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -69,6 +72,7 @@ export function HandoutPrint({
         </div>
       )}
       <article ref={rootRef} className="handout-doc">
+        {dmCopy ? <p className="handout-doc-dm-copy">{t("handout.export.dmCopyBanner")}</p> : null}
         <h1 className="handout-doc-title">{handout.title}</h1>
         <div className="handout-doc-rule" aria-hidden />
         {handout.imageUrl && !imageFailed ? (

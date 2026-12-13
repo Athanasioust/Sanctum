@@ -690,5 +690,11 @@
   "combat.nameShort": "Nombre",
   "combat.nameRevealed": "Nombre visible para los jugadores",
   "combat.nameHidden": "Nombre oculto a los jugadores",
-  "combat.nameRevealHint": "Los jugadores ven una etiqueta genérica hasta que reveles el nombre. Haz clic para cambiarlo."
+  "combat.nameRevealHint": "Los jugadores ven una etiqueta genérica hasta que reveles el nombre. Haz clic para cambiarlo.",
+  "secret.label": "Solo DM",
+  "secret.hint": "Pon el texto solo para el DM entre una línea :::secret y una línea :::. Los jugadores nunca lo reciben.",
+  "handout.export.dmCopyLabel": "Copia del DM, conserva los pasajes solo para el DM",
+  "handout.export.dmCopyPdf": "Copia del DM en PDF",
+  "handout.export.dmCopyPng": "Copia del DM como imagen (PNG)",
+  "handout.export.dmCopyBanner": "Copia del DM: contiene pasajes solo para el DM"
 }

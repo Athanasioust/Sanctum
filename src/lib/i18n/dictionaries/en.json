@@ -690,5 +690,11 @@
   "combat.nameShort": "Name",
   "combat.nameRevealed": "Name shown to players",
   "combat.nameHidden": "Name hidden from players",
-  "combat.nameRevealHint": "Players see a generic label until you reveal the name. Click to toggle."
+  "combat.nameRevealHint": "Players see a generic label until you reveal the name. Click to toggle.",
+  "secret.label": "DM only",
+  "secret.hint": "Put DM-only text between a :::secret line and a ::: line. Players never receive it.",
+  "handout.export.dmCopyLabel": "DM copy, keeps DM-only passages",
+  "handout.export.dmCopyPdf": "DM copy as PDF",
+  "handout.export.dmCopyPng": "DM copy as image (PNG)",
+  "handout.export.dmCopyBanner": "DM copy: contains DM-only passages"
 }

@@ -690,5 +690,11 @@
   "combat.nameShort": "Nom",
   "combat.nameRevealed": "Nom visible par les joueurs",
   "combat.nameHidden": "Nom caché aux joueurs",
-  "combat.nameRevealHint": "Les joueurs voient un libellé générique jusqu'à ce que vous révéliez le nom. Cliquez pour basculer."
+  "combat.nameRevealHint": "Les joueurs voient un libellé générique jusqu'à ce que vous révéliez le nom. Cliquez pour basculer.",
+  "secret.label": "MJ uniquement",
+  "secret.hint": "Placez le texte réservé au MJ entre une ligne :::secret et une ligne :::. Les joueurs ne le reçoivent jamais.",
+  "handout.export.dmCopyLabel": "Copie du MJ, garde les passages réservés au MJ",
+  "handout.export.dmCopyPdf": "Copie du MJ en PDF",
+  "handout.export.dmCopyPng": "Copie du MJ en image (PNG)",
+  "handout.export.dmCopyBanner": "Copie du MJ : contient des passages réservés au MJ"
 }

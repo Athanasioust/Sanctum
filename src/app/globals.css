@@ -620,6 +620,24 @@
   animation: record-focus-ring 2.4s ease-out forwards;
 }
 
+/* A `:::secret` block in the DM's own views. Player payloads never contain
+   these: the server strips them (src/lib/secrets.ts). */
+.md-secret {
+  margin: 0.6em 0;
+  border: 1px dashed color-mix(in oklab, var(--primary) 70%, transparent);
+  background: color-mix(in oklab, var(--primary) 8%, transparent);
+  border-radius: 0.5rem;
+  padding: 0.5em 0.75em;
+}
+.md-secret-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--primary);
+  margin-bottom: 0.25em;
+}
+
 /* -------------------------------------------------------------------------- */
 /*  Handout export (/print/handout/[id])                                       */
 /* -------------------------------------------------------------------------- */
@@ -718,6 +736,17 @@
   white-space: pre-wrap;
 }
 .handout-doc-body pre code { background: none; padding: 0; }
+.handout-doc-body .md-secret { border-color: #9a7428; background: rgba(184, 145, 62, 0.12); }
+.handout-doc-body .md-secret-label { color: #7a5a1c; }
+.handout-doc-dm-copy {
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #8a2a1c;
+  margin-bottom: 10px;
+}
 
 /* A named page, so these margins apply to the handout and nothing else. */
 @page handout { size: A4; margin: 16mm 16mm 18mm; }

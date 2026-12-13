@@ -14,8 +14,10 @@ contextBridge.exposeInMainWorld("sanctumDesktop", {
    * `{ canceled: true }` if the save dialog was dismissed.
    * @param {number} id
    * @param {"pdf" | "png"} format
+   * @param {{ dmCopy?: boolean }} [options] dmCopy keeps the `:::secret` passages
    */
-  exportHandout: (id, format) => ipcRenderer.invoke("sanctum:export-handout", { id, format }),
+  exportHandout: (id, format, options) =>
+    ipcRenderer.invoke("sanctum:export-handout", { id, format, dmCopy: options?.dmCopy === true }),
   /** Reveal a file this session exported in the system file manager. */
   showExportedFile: (filePath) => ipcRenderer.invoke("sanctum:show-exported-file", filePath),
 });

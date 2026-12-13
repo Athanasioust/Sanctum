@@ -27,6 +27,7 @@ import { readLanConfig } from "@/lib/lan";
 import { UPLOADS_DIR } from "@/lib/paths";
 import { portraitsFor } from "@/lib/portraits";
 import { hiddenNameAliases, hiddenTokenLabel } from "@/lib/screen/names";
+import { stripSecrets } from "@/lib/secrets";
 import type {
   HealthBand,
   PlayerBattleMap,
@@ -150,7 +151,8 @@ export async function loadPlayerScreenState(campaignId: number): Promise<PlayerS
     lairActive: encounter?.lairTurnActive ?? false,
     participants: ordered.map((p) => toPlayerCombatant(p, aliases)),
     party,
-    handouts: revealedHandouts,
+    // A revealed handout goes out without its `:::secret` passages.
+    handouts: revealedHandouts.map((h) => ({ ...h, content: stripSecrets(h.content) })),
     battleMap: playerMap,
     tokenArt,
     playerMoves: lan.enabled && lan.allowPlayerTokenMoves,

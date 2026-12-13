@@ -19,6 +19,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field } from "@/components/shared/form";
@@ -27,6 +29,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { api } from "@/lib/client";
 import { renderMarkdown } from "@/lib/markdown";
 import { desktopBridge } from "@/lib/desktop";
+import { hasSecrets } from "@/lib/secrets";
 import type { Handout } from "@/db/schema";
 
 type FormState = {
@@ -51,6 +54,7 @@ function HandoutDialog({
   onSaved: (h: Handout) => void;
   trigger: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(initial ?? BLANK);
   const [saving, setSaving] = useState(false);
@@ -112,7 +116,7 @@ function HandoutDialog({
             {preview ? (
               <div
                 className="prose prose-invert prose-sm min-h-[150px] rounded-md border border-border bg-muted/30 p-3 text-sm"
-                dangerouslySetInnerHTML={{ __html: renderMarkdown(form.content) }}
+                dangerouslySetInnerHTML={{ __html: renderMarkdown(form.content, { secretLabel: t("secret.label") }) }}
               />
             ) : (
               <Textarea
@@ -123,6 +127,7 @@ function HandoutDialog({
                 className="font-mono text-sm"
               />
             )}
+            <p className="mt-1 text-xs text-muted-foreground">{t("secret.hint")}</p>
           </Field>
           <label className="flex cursor-pointer items-center gap-2 text-sm">
             <input type="checkbox" checked={form.isRevealed} onChange={(e) => set("isRevealed", e.target.checked)} className="rounded" />
@@ -142,20 +147,25 @@ function HandoutDialog({
  * Export a handout as a PDF or PNG file. The desktop app renders and saves it
  * (with a save dialog); in a browser the print view opens in a new tab, where
  * the browser's own print dialog can save a PDF.
+ *
+ * Exports are for sharing, so `:::secret` passages are left out. A handout
+ * that has some also offers a clearly labelled DM copy that keeps them.
  */
 function ExportMenu({ handout }: { handout: Handout }) {
   const t = useT();
   const [busy, setBusy] = useState(false);
 
-  async function run(format: "pdf" | "png") {
+  const withSecrets = hasSecrets(handout.content);
+
+  async function run(format: "pdf" | "png", dmCopy = false) {
     const desktop = desktopBridge();
     if (!desktop) {
-      window.open(`/print/handout/${handout.id}`, "_blank", "noopener");
+      window.open(`/print/handout/${handout.id}${dmCopy ? "?copy=dm" : ""}`, "_blank", "noopener");
       return;
     }
     setBusy(true);
     try {
-      const result = await desktop.exportHandout(handout.id, format);
+      const result = await desktop.exportHandout(handout.id, format, { dmCopy });
       if ("path" in result) {
         toast.success(t("handout.export.saved"), {
           description: result.path,
@@ -189,6 +199,16 @@ function ExportMenu({ handout }: { handout: Handout }) {
       <DropdownMenuContent align="end">
         <DropdownMenuItem onSelect={() => void run("pdf")}>{t("handout.export.pdf")}</DropdownMenuItem>
         <DropdownMenuItem onSelect={() => void run("png")}>{t("handout.export.png")}</DropdownMenuItem>
+        {withSecrets ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
+              {t("handout.export.dmCopyLabel")}
+            </DropdownMenuLabel>
+            <DropdownMenuItem onSelect={() => void run("pdf", true)}>{t("handout.export.dmCopyPdf")}</DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void run("png", true)}>{t("handout.export.dmCopyPng")}</DropdownMenuItem>
+          </>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -205,6 +225,7 @@ function HandoutCard({
   onUpdated: (h: Handout) => void;
   onDeleted: (id: number) => void;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
 
   async function toggleReveal() {
@@ -291,7 +312,7 @@ function HandoutCard({
           {handout.content && (
             <div
               className="prose prose-invert prose-sm text-sm"
-              dangerouslySetInnerHTML={{ __html: renderMarkdown(handout.content) }}
+              dangerouslySetInnerHTML={{ __html: renderMarkdown(handout.content, { secretLabel: t("secret.label") }) }}
             />
           )}
         </div>
