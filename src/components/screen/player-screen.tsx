@@ -494,7 +494,7 @@ function GroupInitiativeRow({
       </div>
       <div className="min-w-0 flex-1">
         <p className="truncate text-base font-medium sm:text-lg">
-          {members.length}× {lead.groupLabel || lead.name}
+          {members.length}× {lead.groupLabel || combatantName(lead, t)}
         </p>
         <p className="mt-0.5 text-sm text-muted-foreground">
           {t("combat.groupSummary")
@@ -509,6 +509,15 @@ function GroupInitiativeRow({
       ) : null}
     </div>
   );
+}
+
+/**
+ * What players call a combatant. A hidden name never reached this device, so
+ * the label is made here from the letter the server sent.
+ */
+function combatantName(p: PlayerCombatant, t: ReturnType<typeof useT>): string {
+  if (p.name !== null) return p.name;
+  return p.alias ? t("player.creatureLetter").replace("{letter}", p.alias) : t("player.unknownCreature");
 }
 
 function InitiativeRow({ p, current }: { p: PlayerCombatant; current: boolean }) {
@@ -526,7 +535,7 @@ function InitiativeRow({ p, current }: { p: PlayerCombatant; current: boolean })
         {p.initiativeTotal}
       </div>
       <div className="min-w-0 flex-1">
-        <p className={cn("truncate text-base font-medium sm:text-lg", down && "line-through")}>{p.name}</p>
+        <p className={cn("truncate text-base font-medium sm:text-lg", down && "line-through")}>{combatantName(p, t)}</p>
         {/* PCs show real HP; monsters show only a status so players can't metagame. */}
         {p.isPc && p.hp ? (
           <div className="mt-1 h-2 w-full max-w-xs overflow-hidden rounded-full bg-muted">

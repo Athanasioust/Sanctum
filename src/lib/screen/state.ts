@@ -26,6 +26,7 @@ import { keepGroupsTogether } from "@/lib/combat-turns";
 import { readLanConfig } from "@/lib/lan";
 import { UPLOADS_DIR } from "@/lib/paths";
 import { portraitsFor } from "@/lib/portraits";
+import { hiddenNameAliases, hiddenTokenLabel } from "@/lib/screen/names";
 import type {
   HealthBand,
   PlayerBattleMap,
@@ -105,27 +106,38 @@ export async function loadPlayerScreenState(campaignId: number): Promise<PlayerS
         .orderBy(asc(combatParticipants.turnOrder))
     : [];
 
+  const ordered = keepGroupsTogether(participants);
+  const aliases = hiddenNameAliases(ordered);
+
   const map = revealedMaps[0] ?? null;
   const playerMap = map ? toPlayerBattleMap(map) : null;
 
-  // Token art follows the encounter the shown map is linked to, and only for
-  // tokens players can see.
+  // Token art and names follow the encounter the shown map is linked to, and
+  // only for tokens players can see.
   let tokenArt: Record<string, string> = {};
   if (map && playerMap && playerMap.tokens.length > 0) {
-    const artParticipants =
-      map.encounterId && map.encounterId !== encounter?.id
-        ? await db
-            .select({
-              id: combatParticipants.id,
-              entityType: combatParticipants.entityType,
-              entityId: combatParticipants.entityId,
-            })
+    const otherEncounter = map.encounterId && map.encounterId !== encounter?.id;
+    const mapParticipants = otherEncounter
+      ? keepGroupsTogether(
+          await db
+            .select()
             .from(combatParticipants)
-            .where(eq(combatParticipants.encounterId, map.encounterId))
-        : participants;
+            .where(eq(combatParticipants.encounterId, map.encounterId!))
+            .orderBy(asc(combatParticipants.turnOrder)),
+        )
+      : ordered;
+    const mapAliases = otherEncounter ? hiddenNameAliases(mapParticipants) : aliases;
+    // A token linked to a creature whose name is hidden carries its letter,
+    // not the name the DM's map gave it.
+    for (const token of playerMap.tokens) {
+      const source = map.tokens.find((t) => t.id === token.id);
+      if (source?.participantId !== undefined && mapAliases.has(source.participantId)) {
+        token.label = hiddenTokenLabel(mapAliases.get(source.participantId) ?? null);
+      }
+    }
     const visibleIds = new Set(playerMap.tokens.map((t) => t.id));
     const visible = map.tokens.filter((t) => visibleIds.has(t.id));
-    tokenArt = resolveTokenImages(visible, artParticipants, await portraitsFor(artParticipants));
+    tokenArt = resolveTokenImages(visible, mapParticipants, await portraitsFor(mapParticipants));
   }
 
   const lan = readLanConfig();
@@ -136,7 +148,7 @@ export async function loadPlayerScreenState(campaignId: number): Promise<PlayerS
     round: encounter?.roundNumber ?? 1,
     turnIndex: encounter?.currentTurnIndex ?? 0,
     lairActive: encounter?.lairTurnActive ?? false,
-    participants: keepGroupsTogether(participants).map(toPlayerCombatant),
+    participants: ordered.map((p) => toPlayerCombatant(p, aliases)),
     party,
     handouts: revealedHandouts,
     battleMap: playerMap,
@@ -151,15 +163,17 @@ export function healthBand(current: number, max: number): HealthBand {
   return max > 0 && current / max <= 0.5 ? "bloodied" : "healthy";
 }
 
-function toPlayerCombatant(p: CombatParticipant): PlayerCombatant {
+function toPlayerCombatant(p: CombatParticipant, aliases: Map<number, string | null>): PlayerCombatant {
   const isPc = p.entityType === "character";
+  const hidden = aliases.has(p.id);
   return {
     id: p.id,
-    name: p.name,
+    name: hidden ? null : p.name,
+    alias: hidden ? (aliases.get(p.id) ?? null) : null,
     initiativeTotal: p.initiativeTotal,
     hasLairAction: p.hasLairAction,
     groupId: p.groupId,
-    groupLabel: p.groupLabel,
+    groupLabel: hidden ? null : p.groupLabel,
     isPc,
     hp: isPc ? { current: p.hpCurrent, max: p.hpMax } : null,
     band: healthBand(p.hpCurrent, p.hpMax),

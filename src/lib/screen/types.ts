@@ -11,10 +11,21 @@ export type HealthBand = "healthy" | "bloodied" | "down";
 
 export type PlayerCombatant = {
   id: number;
-  name: string;
+  /**
+   * The real name, or null while the DM keeps it hidden. A hidden name is
+   * never sent: the screen shows a generic label built from `alias` instead.
+   */
+  name: string | null;
+  /**
+   * For a hidden name, the letter that tells it apart ("Creature B"), or null
+   * when it is the only hidden creature ("Unknown creature"). Always null for
+   * a revealed name.
+   */
+  alias: string | null;
   initiativeTotal: number;
   hasLairAction: boolean;
   groupId: string | null;
+  /** The group's creature name; null while that name is hidden. */
   groupLabel: string | null;
   /** A player character: shows a real HP bar. */
   isPc: boolean;

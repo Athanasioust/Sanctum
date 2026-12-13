@@ -684,5 +684,11 @@
   "handout.export.failed": "Couldn't export the handout",
   "handout.export.missing": "This handout no longer exists.",
   "handout.export.print": "Print or save as PDF",
-  "handout.export.browserHint": "Use your browser's print dialog to save a PDF. The desktop app can also save a PNG image."
+  "handout.export.browserHint": "Use your browser's print dialog to save a PDF. The desktop app can also save a PNG image.",
+  "player.unknownCreature": "Unknown creature",
+  "player.creatureLetter": "Creature {letter}",
+  "combat.nameShort": "Name",
+  "combat.nameRevealed": "Name shown to players",
+  "combat.nameHidden": "Name hidden from players",
+  "combat.nameRevealHint": "Players see a generic label until you reveal the name. Click to toggle."
 }

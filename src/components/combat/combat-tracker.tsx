@@ -50,6 +50,8 @@ import {
   Circle,
   Hourglass,
   X,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -1171,6 +1173,7 @@ function GroupRow({
   const label = lead.groupLabel || lead.name;
   const memberSelected = members.some((m) => m.id === selectedId);
   const groupActed = members.every((m) => m.hasActed);
+  const groupRevealed = members.every((m) => m.nameRevealed);
 
   return (
     <div
@@ -1247,6 +1250,14 @@ function GroupRow({
         </button>
         {/* Outside the expand button: a button can't sit inside another. */}
         <ActedToggle acted={groupActed} onToggle={onToggleActed} />
+        {lead.entityType !== "character" ? (
+          <NameRevealToggle
+            revealed={groupRevealed}
+            onToggle={() =>
+              members.forEach((m) => rowHandlers.onSave(m.id, { nameRevealed: !groupRevealed }))
+            }
+          />
+        ) : null}
         <div className="hidden w-44 sm:block">
           <HpBar current={hpNow} max={hpMax} />
         </div>
@@ -1387,6 +1398,12 @@ function ParticipantRow({
             {nested ? null : (
               <ActedToggle acted={p.hasActed} onToggle={() => onToggleActed(p.id)} />
             )}
+            {isNpc && !nested ? (
+              <NameRevealToggle
+                revealed={p.nameRevealed}
+                onToggle={() => onSave(p.id, { nameRevealed: !p.nameRevealed })}
+              />
+            ) : null}
             {isDown ? (
               <Badge variant="destructive" className="gap-1">
                 <Skull className="size-3" /> Down
@@ -1568,6 +1585,34 @@ function ActedToggle({ acted, onToggle }: { acted: boolean; onToggle: () => void
     >
       {acted ? <CircleCheck className="size-3" /> : <Circle className="size-3" />}
       {t("combat.acted")}
+    </button>
+  );
+}
+
+/**
+ * Whether players see this creature's real name. Until it is revealed the
+ * player view only gets a generic label; the name itself is never sent.
+ */
+function NameRevealToggle({ revealed, onToggle }: { revealed: boolean; onToggle: () => void }) {
+  const t = useT();
+  const label = revealed ? t("combat.nameRevealed") : t("combat.nameHidden");
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={revealed}
+      aria-label={label}
+      title={`${label} · ${t("combat.nameRevealHint")}`}
+      data-testid="name-reveal-toggle"
+      className={cn(
+        "flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[11px] leading-none transition-colors",
+        revealed
+          ? "border-primary/40 bg-primary/10 text-primary"
+          : "border-border text-muted-foreground hover:bg-muted",
+      )}
+    >
+      {revealed ? <Eye className="size-3" /> : <EyeOff className="size-3" />}
+      {t("combat.nameShort")}
     </button>
   );
 }

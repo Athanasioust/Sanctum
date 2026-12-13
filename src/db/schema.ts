@@ -571,6 +571,12 @@ export const combatParticipants = sqliteTable("combat_participants", {
   groupId: text("group_id"),
   /** The group's display name — the creature name it was added under. */
   groupLabel: text("group_label"),
+  /**
+   * Whether players may see this combatant's real name. Monsters start hidden
+   * and the player view shows a generic label instead; player characters are
+   * always shown by name whatever this says.
+   */
+  nameRevealed: integer("name_revealed", { mode: "boolean" }).notNull().default(false),
 });
 
 /* -------------------------------------------------------------------------- */

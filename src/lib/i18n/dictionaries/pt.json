@@ -684,5 +684,11 @@
   "handout.export.failed": "Não foi possível exportar o documento",
   "handout.export.missing": "Este documento já não existe.",
   "handout.export.print": "Imprimir ou guardar como PDF",
-  "handout.export.browserHint": "Use a janela de impressão do navegador para guardar um PDF. A aplicação de ambiente de trabalho também pode guardar uma imagem PNG."
+  "handout.export.browserHint": "Use a janela de impressão do navegador para guardar um PDF. A aplicação de ambiente de trabalho também pode guardar uma imagem PNG.",
+  "player.unknownCreature": "Criatura desconhecida",
+  "player.creatureLetter": "Criatura {letter}",
+  "combat.nameShort": "Nome",
+  "combat.nameRevealed": "Nome visível para os jogadores",
+  "combat.nameHidden": "Nome oculto dos jogadores",
+  "combat.nameRevealHint": "Os jogadores veem um rótulo genérico até revelares o nome. Clica para alternar."
 }

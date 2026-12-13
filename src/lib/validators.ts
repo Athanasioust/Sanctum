@@ -354,6 +354,8 @@ export const participantCreateSchema = z.object({
   hasActed: z.boolean().optional().default(false),
   groupId: z.string().max(64).nullable().optional(),
   groupLabel: z.string().max(120).nullable().optional(),
+  // No default here: an omitted value falls to the column's (hidden).
+  nameRevealed: z.boolean().optional(),
 });
 export const participantUpdateSchema = participantCreateSchema
   .partial()

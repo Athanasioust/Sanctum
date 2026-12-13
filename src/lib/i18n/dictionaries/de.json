@@ -684,5 +684,11 @@
   "handout.export.failed": "Das Handout konnte nicht exportiert werden",
   "handout.export.missing": "Dieses Handout gibt es nicht mehr.",
   "handout.export.print": "Drucken oder als PDF speichern",
-  "handout.export.browserHint": "Speichere über den Druckdialog des Browsers ein PDF. Die Desktop-App kann außerdem ein PNG-Bild speichern."
+  "handout.export.browserHint": "Speichere über den Druckdialog des Browsers ein PDF. Die Desktop-App kann außerdem ein PNG-Bild speichern.",
+  "player.unknownCreature": "Unbekannte Kreatur",
+  "player.creatureLetter": "Kreatur {letter}",
+  "combat.nameShort": "Name",
+  "combat.nameRevealed": "Name für Spieler sichtbar",
+  "combat.nameHidden": "Name vor Spielern verborgen",
+  "combat.nameRevealHint": "Spieler sehen eine allgemeine Bezeichnung, bis du den Namen enthüllst. Zum Umschalten klicken."
 }
