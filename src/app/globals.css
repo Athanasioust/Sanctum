@@ -619,3 +619,126 @@
   outline-offset: 3px;
   animation: record-focus-ring 2.4s ease-out forwards;
 }
+
+/* -------------------------------------------------------------------------- */
+/*  Handout export (/print/handout/[id])                                       */
+/* -------------------------------------------------------------------------- */
+/* A sheet of parchment on the app's dark backdrop for the PNG; plain paper with
+   the same type and gold rules when printed or saved as a PDF. Colours are
+   fixed rather than themed so an exported handout looks the same whichever
+   theme the DM uses. */
+.handout-print-page {
+  min-height: 100vh;
+  background: #141110;
+  padding: 32px;
+  color: #2a2118;
+}
+.handout-print-toolbar {
+  max-width: 796px;
+  margin: 0 auto 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #d6cbb8;
+  font-size: 0.85rem;
+}
+.handout-print-missing { color: #d6cbb8; text-align: center; padding: 64px 0; }
+.handout-doc {
+  max-width: 796px;
+  margin: 0 auto;
+  background: linear-gradient(180deg, #f6eedb 0%, #efe3c7 100%);
+  border: 1px solid #b8913e;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 6px #f6eedb, inset 0 0 0 7px rgba(184, 145, 62, 0.55);
+  padding: 44px 52px 48px;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  font-size: 15.5px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.handout-doc-title {
+  font-family: var(--font-heading), Georgia, serif;
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  color: #3b2a14;
+  letter-spacing: 0.02em;
+}
+.handout-doc-rule {
+  height: 2px;
+  width: 120px;
+  margin: 14px auto 26px;
+  background: linear-gradient(90deg, transparent, #b8913e, transparent);
+}
+.handout-doc-image {
+  display: block;
+  max-width: 100%;
+  max-height: 560px;
+  margin: 0 auto 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(120, 90, 40, 0.35);
+}
+.handout-doc-body > * + * { margin-top: 0.8em; }
+.handout-doc-body h1, .handout-doc-body h2, .handout-doc-body h3,
+.handout-doc-body h4, .handout-doc-body h5, .handout-doc-body h6 {
+  font-family: var(--font-heading), Georgia, serif;
+  color: #3b2a14;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 1.2em;
+}
+.handout-doc-body h1 { font-size: 1.6rem; }
+.handout-doc-body h2 { font-size: 1.35rem; }
+.handout-doc-body h3 { font-size: 1.15rem; }
+.handout-doc-body h4, .handout-doc-body h5, .handout-doc-body h6 { font-size: 1rem; }
+.handout-doc-body ul { list-style: disc; padding-left: 1.4em; }
+.handout-doc-body ol { list-style: decimal; padding-left: 1.4em; }
+.handout-doc-body li + li { margin-top: 0.25em; }
+.handout-doc-body blockquote {
+  border-left: 3px solid #b8913e;
+  padding: 0.1em 0 0.1em 1em;
+  font-style: italic;
+  color: #4a3a26;
+}
+.handout-doc-body blockquote + blockquote { margin-top: 0; }
+.handout-doc-body hr { border: 0; height: 1px; background: rgba(120, 90, 40, 0.4); margin: 1.4em 0; }
+.handout-doc-body code {
+  font-family: var(--font-mono), monospace;
+  font-size: 0.9em;
+  background: rgba(120, 90, 40, 0.12);
+  border-radius: 3px;
+  padding: 0.05em 0.3em;
+}
+.handout-doc-body pre {
+  background: rgba(120, 90, 40, 0.1);
+  border-radius: 6px;
+  padding: 0.8em 1em;
+  white-space: pre-wrap;
+}
+.handout-doc-body pre code { background: none; padding: 0; }
+
+/* A named page, so these margins apply to the handout and nothing else. */
+@page handout { size: A4; margin: 16mm 16mm 18mm; }
+@media print {
+  /* Dark themes set a dark color-scheme, whose canvas colour would fill the
+     page margins; the full-height root would add a blank trailing page. */
+  html:has(.handout-print-page) { color-scheme: light; }
+  html:has(.handout-print-page),
+  html:has(.handout-print-page) body { background: #ffffff; height: auto; min-height: 0; }
+  /* The app shell's toaster and tour layers would otherwise add a blank page. */
+  html:has(.handout-print-page) body > :not(.handout-print-page) { display: none; }
+  .handout-print-page { page: handout; background: #ffffff; padding: 0; min-height: 0; }
+  .handout-print-toolbar { display: none; }
+  .handout-doc {
+    max-width: none;
+    background: #ffffff;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 0;
+  }
+  .handout-doc-image { break-inside: avoid; max-height: 120mm; }
+  .handout-doc-body h1, .handout-doc-body h2, .handout-doc-body h3 { break-after: avoid; }
+}

@@ -1,0 +1,46 @@
+import type { Metadata } from "next";
+import { eq } from "drizzle-orm";
+import { db } from "@/db";
+import { handouts } from "@/db/schema";
+import { HandoutPrint } from "@/components/print/handout-print";
+import { renderMarkdown } from "@/lib/markdown";
+
+export const dynamic = "force-dynamic";
+
+type Params = { params: Promise<{ id: string }>; searchParams: Promise<{ capture?: string }> };
+
+async function loadHandout(raw: string) {
+  const id = Number(raw);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  const [row] = await db
+    .select({ id: handouts.id, title: handouts.title, content: handouts.content, imageUrl: handouts.imageUrl })
+    .from(handouts)
+    .where(eq(handouts.id, id));
+  return row ?? null;
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const handout = await loadHandout((await params).id);
+  // The desktop export names the saved file after the page title.
+  return { title: handout?.title ?? "Handout" };
+}
+
+/**
+ * A handout on its own, styled for sharing: what the desktop app renders to a
+ * PDF or PNG, and what a browser user prints. DM-only like every page outside
+ * /screen; the local-network guard never serves it to another device.
+ */
+export default async function PrintHandoutPage({ params, searchParams }: Params) {
+  const [{ id }, { capture }] = await Promise.all([params, searchParams]);
+  const handout = await loadHandout(id);
+  return (
+    <HandoutPrint
+      handout={
+        handout
+          ? { title: handout.title, imageUrl: handout.imageUrl, html: renderMarkdown(handout.content) }
+          : null
+      }
+      capture={capture === "1"}
+    />
+  );
+}

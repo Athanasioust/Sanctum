@@ -15,6 +15,7 @@ const fs = require("node:fs");
 const net = require("node:net");
 const http = require("node:http");
 const { spawn } = require("node:child_process");
+const { registerHandoutExport } = require("./handout-export");
 
 const isDev = !app.isPackaged;
 const isMac = process.platform === "darwin";
@@ -492,6 +493,9 @@ function closeSplash() {
  * Whether `target` is one of Sanctum's own pop-out panels (the combat tracker
  * or soundpad in a window of its own) on the server this app is running.
  */
+/** Exposes the few desktop-only calls pages may make (see preload.js). */
+const PRELOAD = path.join(__dirname, "preload.js");
+
 function isPopoutUrl(target) {
   if (!serverUrl) return false;
   try {
@@ -525,6 +529,7 @@ function routeWindowOpens(contents) {
           webPreferences: {
             contextIsolation: true,
             nodeIntegration: false,
+            preload: PRELOAD,
           },
         },
       };
@@ -560,6 +565,7 @@ function createWindow(url) {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      preload: PRELOAD,
     },
   });
 
@@ -656,7 +662,14 @@ if (!gotLock) {
     }
   });
 
-  app.whenReady().then(boot);
+  app.whenReady().then(() => {
+    registerHandoutExport({
+      getServerUrl: () => serverUrl,
+      getMainWindow: () => mainWindow,
+      log,
+    });
+    return boot();
+  });
 
   // Clicking the dock icon with no window open. The server is still running at
   // this point, so reopen against it — calling boot() again would spawn a second

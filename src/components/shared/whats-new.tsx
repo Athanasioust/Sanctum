@@ -26,7 +26,7 @@ type WhatsNewState = { show: boolean; entries: ChangelogEntry[] };
 export function WhatsNewOnLaunch() {
   const pathname = usePathname();
   const [entries, setEntries] = useState<ChangelogEntry[] | null>(null);
-  const skip = pathname.startsWith("/screen") || pathname.startsWith("/popout");
+  const skip = pathname.startsWith("/screen") || pathname.startsWith("/popout") || pathname.startsWith("/print");
 
   useEffect(() => {
     if (skip) return;

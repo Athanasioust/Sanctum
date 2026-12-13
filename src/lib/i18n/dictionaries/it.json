@@ -675,5 +675,14 @@
   "gen.custom.close": "Chiudi",
   "gen.custom.saved": "Lista salvata",
   "gen.custom.tooMany": "Una lista può contenere fino a 5000 voci. Dividila e riprova.",
-  "gen.custom.inUse": "Usa la tua lista"
+  "gen.custom.inUse": "Usa la tua lista",
+  "handout.export.title": "Esporta",
+  "handout.export.pdf": "Esporta come PDF",
+  "handout.export.png": "Esporta come immagine (PNG)",
+  "handout.export.saved": "Documento esportato",
+  "handout.export.showInFolder": "Mostra nella cartella",
+  "handout.export.failed": "Impossibile esportare il documento",
+  "handout.export.missing": "Questo documento non esiste più.",
+  "handout.export.print": "Stampa o salva come PDF",
+  "handout.export.browserHint": "Usa la finestra di stampa del browser per salvare un PDF. L'app desktop può salvare anche un'immagine PNG."
 }

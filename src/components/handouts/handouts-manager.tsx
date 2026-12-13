@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Plus, Eye, EyeOff, Pencil, Trash2, Image } from "lucide-react";
+import { Plus, Eye, EyeOff, Pencil, Trash2, Image, Download } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -15,10 +15,18 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field } from "@/components/shared/form";
+import { useT } from "@/components/i18n/i18n-provider";
 import { EmptyState } from "@/components/shared/empty-state";
 import { api } from "@/lib/client";
 import { renderMarkdown } from "@/lib/markdown";
+import { desktopBridge } from "@/lib/desktop";
 import type { Handout } from "@/db/schema";
 
 type FormState = {
@@ -130,6 +138,62 @@ function HandoutDialog({
   );
 }
 
+/**
+ * Export a handout as a PDF or PNG file. The desktop app renders and saves it
+ * (with a save dialog); in a browser the print view opens in a new tab, where
+ * the browser's own print dialog can save a PDF.
+ */
+function ExportMenu({ handout }: { handout: Handout }) {
+  const t = useT();
+  const [busy, setBusy] = useState(false);
+
+  async function run(format: "pdf" | "png") {
+    const desktop = desktopBridge();
+    if (!desktop) {
+      window.open(`/print/handout/${handout.id}`, "_blank", "noopener");
+      return;
+    }
+    setBusy(true);
+    try {
+      const result = await desktop.exportHandout(handout.id, format);
+      if ("path" in result) {
+        toast.success(t("handout.export.saved"), {
+          description: result.path,
+          action: {
+            label: t("handout.export.showInFolder"),
+            onClick: () => void desktop.showExportedFile(result.path),
+          },
+        });
+      }
+    } catch {
+      toast.error(t("handout.export.failed"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8"
+          disabled={busy}
+          title={t("handout.export.title")}
+          aria-label={t("handout.export.title")}
+        >
+          <Download className="size-3.5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        <DropdownMenuItem onSelect={() => void run("pdf")}>{t("handout.export.pdf")}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void run("png")}>{t("handout.export.png")}</DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 function HandoutCard({
   handout,
   campaignId,
@@ -196,6 +260,7 @@ function HandoutCard({
           >
             {handout.isRevealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </Button>
+          <ExportMenu handout={handout} />
           <HandoutDialog
             campaignId={campaignId}
             initial={{ title: handout.title, content: handout.content, imageUrl: handout.imageUrl ?? "", isRevealed: handout.isRevealed }}

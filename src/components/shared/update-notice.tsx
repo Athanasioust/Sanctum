@@ -19,7 +19,7 @@ const DELAY_MS = 4000;
 export function UpdateNoticeOnLaunch() {
   const t = useT();
   const pathname = usePathname();
-  const skip = pathname.startsWith("/screen") || pathname.startsWith("/popout");
+  const skip = pathname.startsWith("/screen") || pathname.startsWith("/popout") || pathname.startsWith("/print");
 
   useEffect(() => {
     if (skip) return;

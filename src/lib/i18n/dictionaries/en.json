@@ -675,5 +675,14 @@
   "gen.custom.close": "Close",
   "gen.custom.saved": "List saved",
   "gen.custom.tooMany": "A list can hold up to 5000 entries. Split it and try again.",
-  "gen.custom.inUse": "Draws from your list"
+  "gen.custom.inUse": "Draws from your list",
+  "handout.export.title": "Export",
+  "handout.export.pdf": "Export as PDF",
+  "handout.export.png": "Export as image (PNG)",
+  "handout.export.saved": "Handout exported",
+  "handout.export.showInFolder": "Show in folder",
+  "handout.export.failed": "Couldn't export the handout",
+  "handout.export.missing": "This handout no longer exists.",
+  "handout.export.print": "Print or save as PDF",
+  "handout.export.browserHint": "Use your browser's print dialog to save a PDF. The desktop app can also save a PNG image."
 }

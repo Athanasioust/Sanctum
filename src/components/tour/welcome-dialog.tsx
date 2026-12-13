@@ -25,7 +25,7 @@ import { api } from "@/lib/client";
  */
 export function LaunchDialogs() {
   const pathname = usePathname();
-  const skip = pathname.startsWith("/screen") || pathname.startsWith("/popout");
+  const skip = pathname.startsWith("/screen") || pathname.startsWith("/popout") || pathname.startsWith("/print");
   const [stage, setStage] = useState<"checking" | "welcome" | "whats-new">("checking");
 
   useEffect(() => {

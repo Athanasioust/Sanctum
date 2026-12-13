@@ -675,5 +675,14 @@
   "gen.custom.close": "Cerrar",
   "gen.custom.saved": "Lista guardada",
   "gen.custom.tooMany": "Una lista admite hasta 5000 entradas. Divídela e inténtalo de nuevo.",
-  "gen.custom.inUse": "Usa tu lista"
+  "gen.custom.inUse": "Usa tu lista",
+  "handout.export.title": "Exportar",
+  "handout.export.pdf": "Exportar como PDF",
+  "handout.export.png": "Exportar como imagen (PNG)",
+  "handout.export.saved": "Documento exportado",
+  "handout.export.showInFolder": "Mostrar en la carpeta",
+  "handout.export.failed": "No se pudo exportar el documento",
+  "handout.export.missing": "Este documento ya no existe.",
+  "handout.export.print": "Imprimir o guardar como PDF",
+  "handout.export.browserHint": "Usa el diálogo de impresión del navegador para guardar un PDF. La aplicación de escritorio también puede guardar una imagen PNG."
 }

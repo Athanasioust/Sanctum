@@ -675,5 +675,14 @@
   "gen.custom.close": "Schließen",
   "gen.custom.saved": "Liste gespeichert",
   "gen.custom.tooMany": "Eine Liste fasst bis zu 5000 Einträge. Teile sie auf und versuche es erneut.",
-  "gen.custom.inUse": "Nutzt deine Liste"
+  "gen.custom.inUse": "Nutzt deine Liste",
+  "handout.export.title": "Exportieren",
+  "handout.export.pdf": "Als PDF exportieren",
+  "handout.export.png": "Als Bild exportieren (PNG)",
+  "handout.export.saved": "Handout exportiert",
+  "handout.export.showInFolder": "Im Ordner zeigen",
+  "handout.export.failed": "Das Handout konnte nicht exportiert werden",
+  "handout.export.missing": "Dieses Handout gibt es nicht mehr.",
+  "handout.export.print": "Drucken oder als PDF speichern",
+  "handout.export.browserHint": "Speichere über den Druckdialog des Browsers ein PDF. Die Desktop-App kann außerdem ein PNG-Bild speichern."
 }
