@@ -14,6 +14,15 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-13",
+    highlights: [
+      "Handout export: save any handout as a PDF or a PNG image from its Export menu, styled as a sheet of parchment with its title, text and picture, ready to drop into Discord or another VTT. The desktop app asks where to save it and can show the file in its folder; in a browser, the handout opens ready to print or save as PDF.",
+      "Secret marks: put a passage between a :::secret line and a ::: line and it becomes DM-only. You see it in a dashed \"DM only\" box; players never receive it, even when the handout or atlas marker is revealed. Exports for sharing leave secrets out too, and a handout with secrets also offers a clearly marked DM copy that keeps them.",
+      "Hidden monster names: monsters and NPCs now show on the player view as \"Creature A\", \"Creature B\" (or \"Unknown creature\" when there is only one) until you reveal the name with the new Name toggle in the combat tracker. The real name is not sent to players' devices until then, and battle-map tokens follow suit. Player characters always show by name, and combatants from before this update keep showing theirs.",
+    ],
+  },
+  {
     version: "1.2.0",
     date: "2026-12-08",
     highlights: [
