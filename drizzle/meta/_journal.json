@@ -169,6 +169,13 @@
       "when": 1797192739538,
       "tag": "0023_cool_gorilla_man",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "6",
+      "when": 1797521655274,
+      "tag": "0024_lyrical_the_call",
+      "breakpoints": true
     }
   ]
 }

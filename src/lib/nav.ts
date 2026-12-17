@@ -24,6 +24,7 @@ import {
   FileText,
   Upload,
   WandSparkles,
+  Scale,
   type LucideIcon,
 } from "lucide-react";
 
@@ -245,11 +246,21 @@ export const CAMPAIGN_NAV: NavItem[] = [
 
 /**
  * Pages that exist but aren't sidebar entries: three that became tabs of
- * another page, and one utility reached from context. They keep their own
+ * another page, the Encounter Builder (reached from Combat), and one utility
+ * reached from context. They keep their own
  * routes (the old ones redirect to the tabbed URLs), and listing them here is
  * what keeps them findable from the command palette and the dashboard.
  */
 export const OFF_SIDEBAR_NAV: NavItem[] = [
+  {
+    // Reached from the Combat page; listed so ⌘K finds it as a planning tool.
+    label: "Encounter Builder",
+    labelKey: "nav.encounterBuilder",
+    href: (id) => `/campaign/${id}/combat/builder`,
+    icon: Scale,
+    segment: "combat",
+    group: "run",
+  },
   {
     label: "Bestiary",
     labelKey: "nav.bestiary",

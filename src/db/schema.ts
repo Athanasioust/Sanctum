@@ -102,6 +102,36 @@ export type FogData = {
   revealed: boolean[];
 };
 
+/**
+ * Where tokens have moved during the current combat round, DM-side only.
+ * `paths` holds, per token id, a short flat [x0,y0,x1,y1,…] polyline in cells:
+ * the token's position at the start of the round, then each place it was
+ * dropped. Recorded by the server whenever tokens move (see
+ * `src/lib/battle-map-trails.ts`) and started afresh when the round changes.
+ */
+export type MovementTrails = {
+  encounterId: number;
+  round: number;
+  paths: Record<string, number[]>;
+};
+
+/**
+ * A planned encounter, saved from the Encounter Builder: who it was planned
+ * for, what it pits them against, and what the builder rated it. Ids are kept
+ * to re-link the plan to the campaign's characters and monsters, but every
+ * entry also carries its own name/level/CR, so the plan still reads correctly
+ * after a character levels up, a monster is deleted, or a campaign import.
+ */
+export type EncounterPlan = {
+  ruleset: "2024" | "2014";
+  party: { characterId?: number; name: string; level: number }[];
+  /** "N players at level X" rows that aren't campaign characters. */
+  extraParty: { count: number; level: number }[];
+  monsters: { npcId?: number; name: string; cr: string; xp: number; count: number }[];
+  difficulty: string;
+  totalXp: number;
+};
+
 export type RollTableEntry = { weight: number; result: string };
 export type PlotPoint = { text: string; checked: boolean };
 export type StatBlockAction = { name: string; description: string };
@@ -511,6 +541,8 @@ export const encounters = sqliteTable("encounters", {
   lairTurnActive: integer("lair_turn_active", { mode: "boolean" })
     .notNull()
     .default(false),
+  /** The Encounter Builder's plan, for a saved encounter planned there (1.4). */
+  plan: text("plan", { mode: "json" }).$type<EncounterPlan | null>(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -794,6 +826,19 @@ export const battleMaps = sqliteTable("battle_maps", {
   encounterId: integer("encounter_id").references(() => encounters.id, {
     onDelete: "set null",
   }),
+  /**
+   * The DM-only layer: marks, notes and pins drawn only on the DM's canvas.
+   * Never part of the player payload (`src/lib/screen/state.ts` copies the
+   * fields players may see by name), nor of the fog-burned player image.
+   * Null on maps from before 1.4, read as empty.
+   */
+  dmAnnotations: text("dm_annotations", { mode: "json" }).$type<MapAnnotation[] | null>(),
+  /** Whether the DM currently shows their DM-only layer (a declutter switch). */
+  dmLayerVisible: integer("dm_layer_visible", { mode: "boolean" }).notNull().default(true),
+  /** This round's movement trails; DM-only, like the layer above. */
+  movementTrails: text("movement_trails", { mode: "json" }).$type<MovementTrails | null>(),
+  /** Whether the DM's canvas draws movement trails. */
+  showTrails: integer("show_trails", { mode: "boolean" }).notNull().default(true),
   ...timestamps,
 });
 

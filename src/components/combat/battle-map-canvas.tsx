@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { Maximize2, Minus, Plus } from "lucide-react";
 import {
   Stage,
   Layer,
@@ -27,6 +28,8 @@ import {
 } from "@/lib/battle-map";
 import type { BattleToken, FogData, MapAnnotation } from "@/db/schema";
 import { useThemeColors } from "@/components/shared/use-theme-colors";
+import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /** Everything the canvas needs to draw, without the database bookkeeping. */
 export type CanvasMap = {
@@ -118,6 +121,9 @@ export default function BattleMapCanvas({
   readOnly = false,
   playerView = false,
   fitWidth = false,
+  zoomable = false,
+  dmAnnotations,
+  trails,
 }: {
   map: CanvasMap;
   statuses: Record<string, TokenStatus>;
@@ -152,6 +158,18 @@ export default function BattleMapCanvas({
   playerView?: boolean;
   /** Scale the stage to fill its container, for the player screen. */
   fitWidth?: boolean;
+  /**
+   * The DM's editor: open fitted to the visible area (the whole map in view),
+   * with zoom in/out/fit controls; the area scrolls to pan when zoomed in.
+   */
+  zoomable?: boolean;
+  /**
+   * The DM-only layer, drawn above the fog so it reads even over hidden
+   * ground. Never passed on the player view, whose payload doesn't carry it.
+   */
+  dmAnnotations?: MapAnnotation[];
+  /** This round's movement trails by token id (flat cell polylines). DM only. */
+  trails?: Record<string, number[]> | null;
 }) {
   const { gridSize, gridCols, gridRows, feetPerCell, diagonalRule } = map;
   const width = gridCols * gridSize;
@@ -160,7 +178,17 @@ export default function BattleMapCanvas({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const colors = useThemeColors();
-  const scale = useFitScale(containerRef, width, fitWidth);
+  const t = useT();
+  const fitWidthScale = useFitScale(containerRef, width, fitWidth);
+  const dmFit = useFitWholeScale(containerRef, width, height, zoomable);
+  /** The DM's zoom: null follows "fit", a number is a zoom they chose. */
+  const [zoom, setZoom] = useState<number | null>(null);
+  const scale = zoomable ? (zoom ?? dmFit) : fitWidthScale;
+
+  function stepZoom(direction: 1 | -1) {
+    const next = direction > 0 ? scale * ZOOM_STEP : scale / ZOOM_STEP;
+    setZoom(Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, Math.round(next * 100) / 100)));
+  }
 
   /** Measure tool: the anchor point and the live cursor, in cells. */
   const [measureFrom, setMeasureFrom] = useState<Point | null>(null);
@@ -301,10 +329,69 @@ export default function BattleMapCanvas({
     ? map.tokens.filter((t) => tokenVisibleToPlayers(t, map.fog, map.fogEnabled))
     : map.tokens;
 
+  const fogLayer =
+    map.fogEnabled && map.fog ? (
+      <Layer listening={false}>
+        {fogRects(map.fog).map((rect, i) => (
+          <Rect
+            key={i}
+            x={rect.x * gridSize}
+            y={rect.y * gridSize}
+            width={rect.w * gridSize}
+            height={rect.h * gridSize}
+            fill={playerView ? "#000000" : "rgba(0,0,0,0.62)"}
+          />
+        ))}
+      </Layer>
+    ) : null;
+
   return (
+    // min-w-0: as a grid item, never grow to the zoomed stage's width; scroll instead.
+    <div className={zoomable ? "relative min-w-0" : undefined}>
+    {zoomable && (
+      <div className="absolute right-2 top-2 z-10 flex items-center gap-1 rounded-md border border-border bg-card/90 p-1 shadow-sm">
+        <button
+          type="button"
+          onClick={() => stepZoom(-1)}
+          disabled={scale <= MIN_ZOOM}
+          className="rounded p-1 hover:bg-muted disabled:opacity-40"
+          title={t("battleMap.zoomOut")}
+          aria-label={t("battleMap.zoomOut")}
+        >
+          <Minus className="size-3.5" />
+        </button>
+        <span className="w-10 text-center text-xs tabular-nums" data-testid="map-zoom">
+          {Math.round(scale * 100)}%
+        </span>
+        <button
+          type="button"
+          onClick={() => stepZoom(1)}
+          disabled={scale >= MAX_ZOOM}
+          className="rounded p-1 hover:bg-muted disabled:opacity-40"
+          title={t("battleMap.zoomIn")}
+          aria-label={t("battleMap.zoomIn")}
+        >
+          <Plus className="size-3.5" />
+        </button>
+        <button
+          type="button"
+          onClick={() => setZoom(null)}
+          aria-pressed={zoom === null}
+          className={cn(
+            "flex items-center gap-1 rounded px-1.5 py-1 text-xs hover:bg-muted",
+            zoom === null && "text-primary",
+          )}
+          title={t("battleMap.zoomFitHint")}
+        >
+          <Maximize2 className="size-3" /> {t("battleMap.zoomFit")}
+        </button>
+      </div>
+    )}
     <div
       ref={containerRef}
       className={fitWidth ? "w-full" : "overflow-auto rounded-lg border border-border bg-[var(--map-surface)]"}
+      style={zoomable ? { maxHeight: `${DM_VIEW_HEIGHT_VH}vh` } : undefined}
+      data-testid={zoomable ? "dm-map-viewport" : undefined}
     >
       <Stage
         width={width * scale}
@@ -349,6 +436,46 @@ export default function BattleMapCanvas({
           ))}
         </Layer>
 
+        {/*
+          Players get solid black fog over everything. On the DM's screen the
+          fog is a dim veil drawn *under* the tokens, so a combatant hidden in
+          the dark is still plainly visible to the DM (drawn dashed and faded,
+          like a hidden token, to say players can't see it).
+        */}
+        {!playerView && fogLayer}
+
+        {/* This round's movement trails (DM only), under the tokens */}
+        {!playerView && trails && (
+          <Layer listening={false}>
+            {map.tokens.map((token) => {
+              const path = trails[token.id];
+              if (!path || path.length < 4) return null;
+              const half = Math.max(1, token.sizeCells) / 2;
+              const points = path.map((v) => (v + half) * gridSize);
+              return (
+                <Group key={token.id} opacity={0.75}>
+                  <Line
+                    points={points}
+                    stroke={token.color}
+                    strokeWidth={Math.max(2, gridSize / 14)}
+                    dash={[gridSize / 6, gridSize / 8]}
+                    lineCap="round"
+                    lineJoin="round"
+                  />
+                  <Circle
+                    x={points[0]}
+                    y={points[1]}
+                    radius={Math.max(3, gridSize / 9)}
+                    stroke={token.color}
+                    strokeWidth={2}
+                    fill="rgba(0,0,0,0.4)"
+                  />
+                </Group>
+              );
+            })}
+          </Layer>
+        )}
+
         {/* Tokens */}
         <Layer>
           {visibleTokens.map((token) => (
@@ -362,6 +489,9 @@ export default function BattleMapCanvas({
               gridCols={gridCols}
               gridRows={gridRows}
               selected={token.id === selectedTokenId}
+              unseenByPlayers={
+                !playerView && !tokenVisibleToPlayers(token, map.fog, map.fogEnabled)
+              }
               draggable={
                 (!readOnly && tool === "select") ||
                 (draggableTokenIds?.includes(token.id) ?? false)
@@ -372,21 +502,24 @@ export default function BattleMapCanvas({
           ))}
         </Layer>
 
-        {/*
-          Fog sits above the tokens so a hidden combatant is covered on the DM's
-          screen too. The DM sees a dim veil they can still read the map
-          through; players get solid black.
-        */}
-        {map.fogEnabled && map.fog && (
-          <Layer listening={false}>
-            {fogRects(map.fog).map((rect, i) => (
-              <Rect
-                key={i}
-                x={rect.x * gridSize}
-                y={rect.y * gridSize}
-                width={rect.w * gridSize}
-                height={rect.h * gridSize}
-                fill={playerView ? "#000000" : "rgba(0,0,0,0.62)"}
+        {playerView && fogLayer}
+
+        {/* The DM-only layer: above the fog, so notes on hidden ground read */}
+        {!playerView && dmAnnotations && dmAnnotations.length > 0 && (
+          <Layer>
+            {dmAnnotations.map((annotation) => (
+              <AnnotationShape
+                key={annotation.id}
+                annotation={annotation}
+                gridSize={gridSize}
+                gridCols={gridCols}
+                gridRows={gridRows}
+                feetPerCell={feetPerCell}
+                selected={annotation.id === selectedAnnotationId}
+                draggable={!readOnly && tool === "select"}
+                dmOnly
+                onSelect={() => onSelectAnnotation?.(annotation.id)}
+                onMove={(x, y) => onMoveAnnotation?.(annotation.id, x, y)}
               />
             ))}
           </Layer>
@@ -427,7 +560,49 @@ export default function BattleMapCanvas({
         </Layer>
       </Stage>
     </div>
+    </div>
   );
+}
+
+/** Zoom bounds and step for the DM's map controls. */
+const MIN_ZOOM = 0.2;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 1.25;
+/** How much of the window height the DM's map viewport may take. */
+const DM_VIEW_HEIGHT_VH = 75;
+
+/**
+ * Scale that fits the whole map inside the DM's viewport: the container's
+ * width, and the viewport height cap. Never enlarges past 1:1, so a small map
+ * keeps its drawn cell size. Follows container and window resizes.
+ */
+function useFitWholeScale(
+  ref: React.RefObject<HTMLDivElement | null>,
+  naturalWidth: number,
+  naturalHeight: number,
+  enabled: boolean,
+) {
+  const [box, setBox] = useState<{ w: number; h: number } | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el) return;
+    const update = () =>
+      setBox({ w: el.clientWidth, h: (window.innerHeight * DM_VIEW_HEIGHT_VH) / 100 });
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [ref, enabled]);
+
+  if (!enabled || !box || box.w <= 0 || naturalWidth <= 0 || naturalHeight <= 0) return 1;
+  // Leave a couple of pixels for the border so a fitted map never scrolls.
+  const fit = Math.min((box.w - 2) / naturalWidth, (box.h - 2) / naturalHeight, 1);
+  return Math.max(MIN_ZOOM, Math.floor(fit * 1000) / 1000);
 }
 
 /**
@@ -540,6 +715,7 @@ function AnnotationShape({
   feetPerCell,
   selected,
   draggable,
+  dmOnly = false,
   onSelect,
   onMove,
 }: {
@@ -550,9 +726,12 @@ function AnnotationShape({
   feetPerCell: number;
   selected: boolean;
   draggable: boolean;
+  /** A DM-only mark: drawn dashed so it never passes for a shared one. */
+  dmOnly?: boolean;
   onSelect: () => void;
   onMove: (x: number, y: number) => void;
 }) {
+  const dash = dmOnly ? [8, 5] : undefined;
   const common = {
     onMouseDown: (e: Konva.KonvaEventObject<MouseEvent>) => {
       e.cancelBubble = true;
@@ -589,6 +768,7 @@ function AnnotationShape({
         points={points}
         stroke={stroke}
         strokeWidth={strokeWidth}
+        dash={dash}
         fill={annotation.kind === "arrow" ? annotation.color : undefined}
         lineCap="round"
         lineJoin="round"
@@ -601,7 +781,13 @@ function AnnotationShape({
   if (annotation.kind === "text") {
     return (
       <Label {...common} x={annotation.x * gridSize} y={annotation.y * gridSize}>
-        <Tag fill={annotation.color} cornerRadius={4} stroke={selected ? "#ffffff" : undefined} strokeWidth={selected ? 2 : 0} />
+        <Tag
+          fill={annotation.color}
+          cornerRadius={4}
+          stroke={selected ? "#ffffff" : dmOnly ? "#000000" : undefined}
+          strokeWidth={selected ? 2 : dmOnly ? 1.5 : 0}
+          dash={dmOnly && !selected ? [4, 3] : undefined}
+        />
         <Text text={annotation.text ?? ""} fontSize={13} padding={5} fill="#ffffff" />
       </Label>
     );
@@ -617,6 +803,7 @@ function AnnotationShape({
         fill={`${annotation.color}40`}
         stroke={stroke}
         strokeWidth={strokeWidth}
+        dash={dash}
       />
     );
   }
@@ -633,6 +820,7 @@ function AnnotationShape({
       fill={`${annotation.color}40`}
       stroke={stroke}
       strokeWidth={strokeWidth}
+      dash={dash}
     />
   );
 }
@@ -646,6 +834,7 @@ function TokenShape({
   gridCols,
   gridRows,
   selected,
+  unseenByPlayers = false,
   draggable,
   onSelect,
   onMove,
@@ -658,11 +847,17 @@ function TokenShape({
   gridCols: number;
   gridRows: number;
   selected: boolean;
+  /**
+   * DM view: players can't see this token (hidden, or standing in fog). It is
+   * drawn dashed and faded, but never covered, so the DM can always find it.
+   */
+  unseenByPlayers?: boolean;
   draggable: boolean;
   onSelect: () => void;
   onMove: (x: number, y: number) => void;
 }) {
   const size = Math.max(1, token.sizeCells);
+  const dimmed = !!token.hidden || unseenByPlayers;
   const px = size * gridSize;
   const radius = px / 2 - 2;
 
@@ -695,7 +890,7 @@ function TokenShape({
         e.cancelBubble = true;
         onSelect();
       }}
-      opacity={token.hidden ? 0.45 : 1}
+      opacity={dimmed ? 0.6 : 1}
     >
       {highlighted && (
         <Circle
@@ -719,7 +914,7 @@ function TokenShape({
         fill={token.color}
         stroke={image ? undefined : selected ? "#ffffff" : down ? "#dc2626" : "rgba(0,0,0,0.6)"}
         strokeWidth={image ? 0 : selected ? 3 : 2}
-        dash={token.hidden ? [6, 4] : undefined}
+        dash={dimmed ? [6, 4] : undefined}
       />
 
       {image && (
@@ -739,7 +934,7 @@ function TokenShape({
             radius={radius}
             stroke={ring}
             strokeWidth={selected ? 4 : 3}
-            dash={token.hidden ? [6, 4] : undefined}
+            dash={dimmed ? [6, 4] : undefined}
             listening={false}
           />
         </>

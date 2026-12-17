@@ -9,6 +9,7 @@ import {
   EncounterBuilder,
   type BuilderChar,
   type BuilderMonster,
+  type OpenedPlan,
 } from "@/components/combat/encounter-builder";
 import { abilityModifier } from "@/lib/dnd";
 import { CR_XP } from "@/lib/constants";
@@ -17,10 +18,13 @@ export const dynamic = "force-dynamic";
 
 export default async function EncounterBuilderPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ plan?: string }>;
 }) {
   const campaignId = Number((await params).id);
+  const planId = Number((await searchParams).plan);
 
   const [chars, monsters, savedRows, activeRows] = await Promise.all([
     db.select().from(characters).where(eq(characters.campaignId, campaignId)).orderBy(asc(characters.name)),
@@ -53,6 +57,11 @@ export default async function EncounterBuilderPage({
     ...e,
     combatants: savedCounts.find((c) => c.encounterId === e.id)?.n ?? 0,
   }));
+
+  // A saved encounter reopened from the list below, if it was planned here.
+  const planned = Number.isInteger(planId) ? savedRows.find((e) => e.id === planId) : undefined;
+  const opened: OpenedPlan | null =
+    planned?.plan ? { id: planned.id, name: planned.name, plan: planned.plan } : null;
 
   const party: BuilderChar[] = chars.map((c) => ({
     id: c.id,
@@ -88,7 +97,13 @@ export default async function EncounterBuilderPage({
         description="Pick your party and some monsters to see how hard the fight will be before the session."
         icon={Swords}
       />
-      <EncounterBuilder campaignId={campaignId} party={party} monsters={pool} />
+      <EncounterBuilder
+        key={opened?.id ?? "new"}
+        campaignId={campaignId}
+        party={party}
+        monsters={pool}
+        opened={opened}
+      />
       <SavedEncounters campaignId={campaignId} saved={saved} fightInProgress={activeRows.length > 0} />
     </PageContainer>
   );

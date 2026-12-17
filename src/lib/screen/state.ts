@@ -207,6 +207,12 @@ function toPlayerAnnotation(a: MapAnnotation): MapAnnotation {
   };
 }
 
+/**
+ * The map as players may see it. Copied field by field: the DM-only layer
+ * (`dmAnnotations`) and this round's movement trails (`movementTrails`) are
+ * deliberately not among the fields, so they never leave the server for a
+ * player device.
+ */
 export function toPlayerBattleMap(map: BattleMap): PlayerBattleMap {
   const fogOn = map.fogEnabled;
   const fog = fogOn ? fogForGrid(map.fog, map.gridCols, map.gridRows) : null;

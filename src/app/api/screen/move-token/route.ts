@@ -5,6 +5,8 @@ import { battleMaps } from "@/db/schema";
 import { ApiError, apiRoute, json, parseBody, readJson } from "@/lib/api";
 import { fogForGrid, tokenVisibleToPlayers } from "@/lib/battle-map";
 import { readLanConfig } from "@/lib/lan";
+import { recordTokenMoves } from "@/lib/battle-map-trails";
+import { trailRoundFor } from "@/lib/battle-map-trails-server";
 
 /**
  * The player view's one and only write: a player dragging their own token.
@@ -21,7 +23,8 @@ import { readLanConfig } from "@/lib/lan";
  *  - the destination is on the map and not under fog.
  *
  * The position is snapped to the grid and clamped to the map, and only that
- * token's x/y are written — no other token, field or table is touched.
+ * token's x/y (and the DM-side movement trail it leaves) are written — no
+ * other token, field or table is touched.
  *
  * There are no accounts, so "the player the token is handed to" is the name
  * the player picked on their phone. It keeps players from grabbing each
@@ -93,6 +96,8 @@ export const POST = apiRoute(async (req) => {
 
   // Write only this token's position into the stored list.
   const tokens = map.tokens.map((t) => (t.id === token.id ? moved : t));
-  await db.update(battleMaps).set({ tokens }).where(eq(battleMaps.id, map.id));
+  // The move also extends the DM's movement trail for this round (DM-side only).
+  const movementTrails = recordTokenMoves(map.movementTrails, map.tokens, tokens, trailRoundFor(map.encounterId));
+  await db.update(battleMaps).set({ tokens, movementTrails }).where(eq(battleMaps.id, map.id));
   return json({ id: token.id, x, y });
 });

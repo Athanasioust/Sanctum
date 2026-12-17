@@ -1,7 +1,13 @@
 /**
- * 5e encounter-difficulty math (2014 DMG XP-threshold method). Used by the
- * Encounter Builder to rate a planned fight against the party, and by the
- * combat tracker to rate the fight that is actually running.
+ * 5e encounter-difficulty math, in two rulesets:
+ *
+ *  - 2024 (the default in the Encounter Builder): the 2024 Dungeon Master's
+ *    Guide XP-budget method. See `XP_BUDGET_2024` below.
+ *  - 2014: the 2014 DMG XP-threshold method with its encounter multiplier.
+ *    The combat tracker's live difficulty badge uses this one.
+ *
+ * Monster XP by challenge rating is the shared `CR_XP` table in
+ * `src/lib/constants.ts`; the 2024 Monster Manual keeps the same values.
  */
 
 import { CR_XP } from "@/lib/constants";
@@ -143,4 +149,188 @@ export function difficultyKey(d: Difficulty) {
     | "difficulty.medium"
     | "difficulty.hard"
     | "difficulty.deadly";
+}
+
+/* -------------------------------------------------------------------------- */
+/*  2024 rules: XP budget per character                                        */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Source: Dungeon Master's Guide (2024), chapter 4, "Combat Encounters",
+ * table "XP Budget per Character": the XP a fight may spend per character of
+ * each level, at Low / Moderate / High difficulty.
+ *
+ * The 2024 method sums each character's budget into the party's, then adds up
+ * the XP of every monster (by CR, from `CR_XP`). There is no multiplier for the
+ * number of monsters, unlike 2014's.
+ *
+ * The book names three difficulties. The builder reports them on the familiar
+ * four-band scale: Easy = within the Low budget, Medium = within Moderate,
+ * Hard = within High, and Deadly = over the High budget (the book warns a
+ * fight past High can be deadly).
+ */
+const XP_BUDGET_2024: Record<number, [low: number, moderate: number, high: number]> = {
+  1: [50, 75, 100],
+  2: [100, 150, 200],
+  3: [150, 225, 400],
+  4: [250, 375, 500],
+  5: [500, 750, 1100],
+  6: [600, 1000, 1400],
+  7: [750, 1300, 1700],
+  8: [1000, 1700, 2100],
+  9: [1300, 2000, 2600],
+  10: [1600, 2300, 3100],
+  11: [1900, 2900, 4100],
+  12: [2200, 3700, 4700],
+  13: [2600, 4200, 5400],
+  14: [2900, 4900, 6200],
+  15: [3300, 5400, 7800],
+  16: [3800, 6100, 9800],
+  17: [4500, 7200, 11700],
+  18: [5000, 8700, 14200],
+  19: [5500, 10700, 17200],
+  20: [6400, 13200, 22000],
+};
+
+export type Ruleset = "2024" | "2014";
+
+export type PartyBudget2024 = { low: number; moderate: number; high: number };
+
+/** The party's 2024 XP budget: every character's budget for their level, summed. */
+export function partyBudget2024(levels: number[]): PartyBudget2024 {
+  const sum = { low: 0, moderate: 0, high: 0 };
+  for (const lvl of levels) {
+    const b = XP_BUDGET_2024[Math.max(1, Math.min(20, Math.round(lvl)))];
+    sum.low += b[0];
+    sum.moderate += b[1];
+    sum.high += b[2];
+  }
+  return sum;
+}
+
+/** Which band a monster XP total falls in against a 2024 party budget. */
+export function difficulty2024(totalXp: number, budget: PartyBudget2024): Difficulty {
+  if (totalXp <= 0) return "Trivial";
+  if (totalXp <= budget.low) return "Easy";
+  if (totalXp <= budget.moderate) return "Medium";
+  if (totalXp <= budget.high) return "Hard";
+  return "Deadly";
+}
+
+/** One column of the builder's band row: a difficulty and the XP that marks it. */
+export type BudgetBand = {
+  band: Exclude<Difficulty, "Trivial">;
+  /**
+   * 2024: the most XP that band may spend (its budget). 2014: the XP at which
+   * that band starts (its threshold).
+   */
+  xp: number;
+};
+
+export type PlanRating = {
+  ruleset: Ruleset;
+  difficulty: Difficulty;
+  /** Plain sum of the monsters' XP. */
+  totalXp: number;
+  /** What's compared with the bands: the total (2024) or multiplied total (2014). */
+  comparedXp: number;
+  /** 2014's group multiplier; always 1 under 2024. */
+  multiplier: number;
+  bands: BudgetBand[];
+};
+
+/** Rate a planned fight under either ruleset. */
+export function ratePlan(ruleset: Ruleset, monsterXps: number[], partyLevels: number[]): PlanRating {
+  if (ruleset === "2014") {
+    const r = rateEncounter(monsterXps, partyLevels);
+    return {
+      ruleset,
+      difficulty: r.difficulty,
+      totalXp: r.totalXp,
+      comparedXp: r.adjustedXp,
+      multiplier: r.multiplier,
+      bands: [
+        { band: "Easy", xp: r.thresholds.easy },
+        { band: "Medium", xp: r.thresholds.medium },
+        { band: "Hard", xp: r.thresholds.hard },
+        { band: "Deadly", xp: r.thresholds.deadly },
+      ],
+    };
+  }
+  const totalXp = monsterXps.reduce((a, b) => a + Math.max(0, b), 0);
+  const budget = partyBudget2024(partyLevels);
+  return {
+    ruleset,
+    difficulty: partyLevels.length > 0 ? difficulty2024(totalXp, budget) : "Trivial",
+    totalXp,
+    comparedXp: totalXp,
+    multiplier: 1,
+    bands: [
+      { band: "Easy", xp: budget.low },
+      { band: "Medium", xp: budget.moderate },
+      { band: "Hard", xp: budget.high },
+    ],
+  };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Stand-in stats for a monster planned by CR alone                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Source: Dungeon Master's Guide (2014), chapter 9, table "Monster Statistics
+ * by Challenge Rating": the middle of each CR's hit point range, and its
+ * armour class. Used only when the DM plans "3 × CR 2" without a stat block,
+ * so starting that fight gives each creature believable placeholder numbers
+ * the DM can edit in the tracker.
+ */
+const TYPICAL_BY_CR: Record<string, { hp: number; ac: number }> = {
+  "0": { hp: 4, ac: 13 },
+  "1/8": { hp: 21, ac: 13 },
+  "1/4": { hp: 43, ac: 13 },
+  "1/2": { hp: 60, ac: 13 },
+  "1": { hp: 78, ac: 13 },
+  "2": { hp: 93, ac: 13 },
+  "3": { hp: 108, ac: 13 },
+  "4": { hp: 123, ac: 14 },
+  "5": { hp: 138, ac: 15 },
+  "6": { hp: 153, ac: 15 },
+  "7": { hp: 168, ac: 15 },
+  "8": { hp: 183, ac: 16 },
+  "9": { hp: 198, ac: 16 },
+  "10": { hp: 213, ac: 17 },
+  "11": { hp: 228, ac: 17 },
+  "12": { hp: 243, ac: 17 },
+  "13": { hp: 258, ac: 18 },
+  "14": { hp: 273, ac: 18 },
+  "15": { hp: 288, ac: 18 },
+  "16": { hp: 303, ac: 18 },
+  "17": { hp: 318, ac: 19 },
+  "18": { hp: 333, ac: 19 },
+  "19": { hp: 348, ac: 19 },
+  "20": { hp: 378, ac: 19 },
+  "21": { hp: 423, ac: 19 },
+  "22": { hp: 468, ac: 19 },
+  "23": { hp: 513, ac: 19 },
+  "24": { hp: 558, ac: 19 },
+  "25": { hp: 603, ac: 19 },
+  "26": { hp: 648, ac: 19 },
+  "27": { hp: 693, ac: 19 },
+  "28": { hp: 738, ac: 19 },
+  "29": { hp: 783, ac: 19 },
+  "30": { hp: 828, ac: 19 },
+};
+
+export function typicalStatsForCr(cr: string): { hp: number; ac: number } {
+  return TYPICAL_BY_CR[cr.trim()] ?? { hp: 10, ac: 12 };
+}
+
+/** Dictionary key for a band's one-line verdict in the builder. */
+export function verdictKey(d: Difficulty) {
+  return `encounter.verdict.${d.toLowerCase()}` as
+    | "encounter.verdict.trivial"
+    | "encounter.verdict.easy"
+    | "encounter.verdict.medium"
+    | "encounter.verdict.hard"
+    | "encounter.verdict.deadly";
 }

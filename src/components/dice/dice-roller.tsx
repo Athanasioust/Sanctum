@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Dices, Minus, Plus, Swords, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
 import {
   Sheet,
   SheetContent,
@@ -31,6 +32,7 @@ import {
 import { useT } from "@/components/i18n/i18n-provider";
 import type { Translate, TranslationKey } from "@/lib/i18n";
 import { SavedRolls } from "./saved-rolls";
+import { DiceTray } from "./dice-tray";
 import { cn } from "@/lib/utils";
 import type { Encounter } from "@/db/schema";
 
@@ -63,7 +65,24 @@ type HistoryEntry = {
   result: RollResult;
   label?: string;
   logged: boolean;
+  /** Show this roll with the animated dice tray (the setting was on, motion allowed). */
+  animate: boolean;
 };
+
+/** The system's "reduce motion" preference, live. Animated dice are skipped while it's set. */
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+function subscribeReducedMotion(onChange: () => void) {
+  const query = window.matchMedia(REDUCED_MOTION);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(
+    subscribeReducedMotion,
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  );
+}
 
 const MODES: { value: RollMode; label: TranslationKey; hint: TranslationKey }[] = [
   { value: "disadvantage", label: "dice.mode.disadvantage", hint: "dice.mode.disadvantageHint" },
@@ -110,6 +129,33 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
    */
   const [custom, setCustom] = useState(false);
   const [history, setHistory] = useState<HistoryEntry[]>([]);
+  /** The "Animated dice" setting (app-wide, on by default). */
+  const [animated, setAnimated] = useState(true);
+  const reducedMotion = useReducedMotion();
+  /** The latest roll whose dice have finished landing (or were skipped). */
+  const [settledId, setSettledId] = useState<number | null>(null);
+
+  // Read the saved preference once the panel is first opened.
+  const settingsLoaded = useRef(false);
+  useEffect(() => {
+    if (!open || settingsLoaded.current) return;
+    settingsLoaded.current = true;
+    api
+      .get<{ animated: boolean }>("/api/dice-settings")
+      .then((s) => setAnimated(s.animated))
+      .catch(() => {
+        // Keep the default; the roller works either way.
+      });
+  }, [open]);
+
+  async function changeAnimated(next: boolean) {
+    setAnimated(next);
+    try {
+      await api.patch("/api/dice-settings", { animated: next });
+    } catch {
+      toast.error(t("dice.animatedSaveFailed"));
+    }
+  }
 
   // Read inside the event handler, which is registered once — refs keep it from
   // rolling with a stale modifier/mode after the user changes them.
@@ -167,7 +213,10 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
       }
 
       const id = nextEntryId++;
-      setHistory((prev) => [{ id, result, label, logged: false }, ...prev].slice(0, 25));
+      // The result is final here: history and the combat log get it now, and
+      // the tray (if any) only animates its way to it.
+      const animate = animated && !reducedMotion;
+      setHistory((prev) => [{ id, result, label, logged: false, animate }, ...prev].slice(0, 25));
 
       void logToCombat(result, label, actorName).then((logged) => {
         if (logged) {
@@ -177,7 +226,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
         }
       });
     },
-    [logToCombat, t],
+    [logToCombat, t, animated, reducedMotion],
   );
 
   /**
@@ -379,7 +428,29 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
           />
 
           {/* Latest result */}
-          {latest && <ResultCard entry={latest} />}
+          {latest && (
+            <ResultCard
+              key={latest.id}
+              entry={latest}
+              rolling={latest.animate && settledId !== latest.id}
+              onSettled={() => setSettledId(latest.id)}
+            />
+          )}
+
+          <label className="flex items-start justify-between gap-3 rounded-lg border border-border px-3 py-2">
+            <span>
+              <span className="block text-sm font-medium">{t("dice.animated")}</span>
+              <span className="block text-xs text-muted-foreground">
+                {reducedMotion ? t("dice.animatedReducedMotion") : t("dice.animatedHint")}
+              </span>
+            </span>
+            <Switch
+              checked={animated}
+              onCheckedChange={(v) => void changeAnimated(v)}
+              aria-label={t("dice.animated")}
+              data-testid="dice-animated"
+            />
+          </label>
 
           {/* History */}
           {history.length > 1 && (
@@ -473,16 +544,25 @@ function Stepper({
   );
 }
 
-function ResultCard({ entry }: { entry: HistoryEntry }) {
+function ResultCard({
+  entry,
+  rolling,
+  onSettled,
+}: {
+  entry: HistoryEntry;
+  /** The dice are still tumbling: show the tray, hold the numbers back until they land. */
+  rolling: boolean;
+  onSettled: () => void;
+}) {
   const t = useT();
   const { result } = entry;
   return (
     <div
       className={cn(
         "rounded-xl border p-4",
-        result.critical === "hit"
+        !rolling && result.critical === "hit"
           ? "border-primary/50 bg-primary/5"
-          : result.critical === "miss"
+          : !rolling && result.critical === "miss"
             ? "border-destructive/50 bg-destructive/5"
             : "border-border bg-muted/40",
       )}
@@ -493,7 +573,7 @@ function ResultCard({ entry }: { entry: HistoryEntry }) {
           {result.formula}
           {modeLabel(t, result.mode)}
         </p>
-        {result.critical && (
+        {result.critical && !rolling && (
           <span
             className={cn(
               "shrink-0 text-xs font-semibold uppercase",
@@ -505,9 +585,24 @@ function ResultCard({ entry }: { entry: HistoryEntry }) {
         )}
       </div>
 
-      <p className="font-heading text-4xl font-semibold tabular-nums">{result.total}</p>
+      {entry.animate && (
+        <DiceTray
+          result={result}
+          onSettled={onSettled}
+          label={fill(t("dice.trayLabel"), { formula: result.formula, total: result.total })}
+        />
+      )}
 
-      <div className="mt-3 flex flex-wrap items-center gap-1">
+      <p
+        className="font-heading text-4xl font-semibold tabular-nums"
+        aria-live="polite"
+        data-testid="dice-total"
+        data-total={result.total}
+      >
+        {rolling ? <span className="text-muted-foreground">…</span> : result.total}
+      </p>
+
+      <div className={cn("mt-3 flex flex-wrap items-center gap-1", rolling && "invisible")}>
         {result.rolls.map((die, i) => (
           <span
             key={i}

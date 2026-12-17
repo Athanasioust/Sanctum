@@ -303,11 +303,42 @@ export const characterResourceUpdateSchema = characterResourceCreateSchema
 /*  Combat                                                                     */
 /* -------------------------------------------------------------------------- */
 
+/** A plan saved from the Encounter Builder; see `EncounterPlan` in the schema. */
+export const encounterPlanSchema = z.object({
+  ruleset: z.enum(["2024", "2014"]),
+  party: z
+    .array(
+      z.object({
+        characterId: z.number().int().optional(),
+        name: z.string().max(120),
+        level: z.number().int().min(1).max(20),
+      }),
+    )
+    .max(50),
+  extraParty: z
+    .array(z.object({ count: z.number().int().min(1).max(20), level: z.number().int().min(1).max(20) }))
+    .max(20),
+  monsters: z
+    .array(
+      z.object({
+        npcId: z.number().int().optional(),
+        name: z.string().max(120),
+        cr: z.string().max(10),
+        xp: z.number().int().min(0).max(1000000),
+        count: z.number().int().min(1).max(30),
+      }),
+    )
+    .max(100),
+  difficulty: z.string().max(20),
+  totalXp: z.number().int().min(0).max(100000000),
+});
+
 export const encounterCreateSchema = z.object({
   campaignId: z.number().int(),
   name: z.string().trim().min(1, "Name is required").max(120),
   status: z.enum(["active", "completed"]).optional().default("active"),
   isTemplate: z.boolean().optional().default(false),
+  plan: encounterPlanSchema.nullable().optional(),
 });
 export const encounterUpdateSchema = z.object({
   name: z.string().trim().min(1).max(120).optional(),
@@ -315,6 +346,7 @@ export const encounterUpdateSchema = z.object({
   roundNumber: z.number().int().min(1).optional(),
   currentTurnIndex: z.number().int().min(0).optional(),
   lairTurnActive: z.boolean().optional(),
+  plan: encounterPlanSchema.nullable().optional(),
 });
 
 /** A plain condition name, or one with a countdown (see src/lib/conditions.ts). */
@@ -476,8 +508,15 @@ export const battleMapCreateSchema = z.object({
   fogEnabled: z.boolean().optional().default(false),
   revealToPlayers: z.boolean().optional().default(false),
   encounterId: z.number().int().nullable().optional(),
+  /** The DM-only layer (1.4). Never sent to players. */
+  dmAnnotations: z.array(mapAnnotationSchema).max(500).nullable().optional(),
+  dmLayerVisible: z.boolean().optional().default(true),
+  showTrails: z.boolean().optional().default(true),
 });
-export const battleMapUpdateSchema = battleMapCreateSchema.partial();
+export const battleMapUpdateSchema = battleMapCreateSchema.partial().extend({
+  // Trails are written by the server as tokens move; a client may only clear them.
+  movementTrails: z.null().optional(),
+});
 
 export type BattleMapCreateInput = z.infer<typeof battleMapCreateSchema>;
 export type BattleMapUpdateInput = z.infer<typeof battleMapUpdateSchema>;

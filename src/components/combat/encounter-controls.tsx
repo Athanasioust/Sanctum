@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Swords, RotateCcw, Bookmark, BookmarkCheck } from "lucide-react";
+import Link from "next/link";
+import { Plus, Swords, RotateCcw, Bookmark, BookmarkCheck, Scale } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +27,9 @@ import { EntityActions } from "@/components/shared/entity-actions";
 import { api } from "@/lib/client";
 import { announceCombatChange } from "@/lib/combat-sync";
 import { CombatLogExport } from "@/components/combat/combat-log-export";
-import type { Encounter } from "@/db/schema";
+import type { Encounter, EncounterPlan } from "@/db/schema";
+import { DIFFICULTY_STYLES, difficultyKey, type Difficulty } from "@/lib/encounter";
+import { useT } from "@/components/i18n/i18n-provider";
 
 export function NewEncounterButton({
   campaignId,
@@ -214,6 +217,7 @@ export function SavedEncounters({
   fightInProgress: boolean;
 }) {
   const router = useRouter();
+  const t = useT();
   const [pending, setPending] = useState<number | null>(null);
   if (saved.length === 0) return null;
 
@@ -242,9 +246,17 @@ export function SavedEncounters({
               <p className="truncate font-medium">{e.name}</p>
               <p className="text-xs text-muted-foreground">
                 {e.combatants} combatant{e.combatants === 1 ? "" : "s"}
+                {e.plan ? <PlanSummary plan={e.plan} /> : null}
               </p>
             </div>
             <div className="flex items-center gap-2">
+              {e.plan ? (
+                <Button size="sm" variant="outline" asChild>
+                  <Link href={`/campaign/${campaignId}/combat/builder?plan=${e.id}`}>
+                    <Scale className="size-4" /> {t("builder.openPlan")}
+                  </Link>
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 onClick={() => start(e.id)}
@@ -259,5 +271,24 @@ export function SavedEncounters({
         ))}
       </div>
     </div>
+  );
+}
+
+/** A saved plan's rating, as the builder computed it when it was saved. */
+function PlanSummary({ plan }: { plan: EncounterPlan }) {
+  const t = useT();
+  const known = ["Trivial", "Easy", "Medium", "Hard", "Deadly"].includes(plan.difficulty);
+  const band = plan.difficulty as Difficulty;
+  return (
+    <span data-testid="plan-summary">
+      {" · "}
+      {known ? (
+        <span className={DIFFICULTY_STYLES[band]}>{t(difficultyKey(band))}</span>
+      ) : null}
+      {" · "}
+      {plan.totalXp.toLocaleString()} XP
+      {" · "}
+      {plan.ruleset === "2024" ? t("encounter.ruleset2024") : t("encounter.ruleset2014")}
+    </span>
   );
 }

@@ -38,6 +38,8 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
         isTemplate: template,
         // A saved encounter is never "the fight in progress".
         status: template ? "completed" : "active",
+        // A saved copy keeps the builder's plan; a live fight doesn't need it.
+        plan: template ? source.plan : null,
       })
       .returning()
       .all();

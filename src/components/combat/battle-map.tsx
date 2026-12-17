@@ -27,6 +27,8 @@ import {
   Upload,
   Users,
   Hand,
+  Footprints,
+  Lock,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -52,6 +54,8 @@ import {
   tokensInTemplate,
 } from "@/lib/battle-map";
 import { AoeDamagePanel, type AoeSelection } from "@/components/combat/aoe-damage-panel";
+import { recordTokenMoves, trailsAreCurrent, type TrailRound } from "@/lib/battle-map-trails";
+import { useT } from "@/components/i18n/i18n-provider";
 import { useCombatChanges } from "@/lib/combat-sync";
 import { conditionNames } from "@/lib/conditions";
 import { cn } from "@/lib/utils";
@@ -118,7 +122,10 @@ export function BattleMap({
   encounters: Encounter[];
 }) {
   const router = useRouter();
+  const t = useT();
   const [maps, setMaps] = useState(initialMaps);
+  /** Which layer new drawings go on: the shared map, or the DM-only layer. */
+  const [drawLayer, setDrawLayer] = useState<"shared" | "dm">("shared");
   const [activeId, setActiveId] = useState<number | null>(
     initialMaps.find((m) => m.id === initialActiveId)?.id ?? initialMaps[0]?.id ?? null,
   );
@@ -145,6 +152,17 @@ export function BattleMap({
   // unlinking or switching maps drops the old combatants without a state write.
   const live = map?.encounterId && fetched?.id === map.encounterId ? fetched : null;
 
+  // Movement trails belong to the linked encounter's current round; when the
+  // round moves on, the old ones stop showing at once (the server starts the
+  // new round's on the next move).
+  const trailRound: TrailRound | null = live
+    ? { encounterId: live.id, round: live.roundNumber }
+    : null;
+  const shownTrails =
+    map?.showTrails && trailsAreCurrent(map.movementTrails, trailRound)
+      ? map.movementTrails.paths
+      : null;
+
   /* ---------------------------------------------------------------------- */
   /*  Persistence                                                            */
   /* ---------------------------------------------------------------------- */
@@ -164,7 +182,15 @@ export function BattleMap({
     pendingPatch.current = {};
     if (Object.keys(patch).length === 0) return;
     try {
-      await api.patch(`/api/battle-maps/${id}`, patch);
+      const saved = await api.patch<BattleMapRow>(`/api/battle-maps/${id}`, patch);
+      // The server records movement trails as tokens move (player moves
+      // included), so its copy is the one to show. Other fields stay as the
+      // DM has them, which may already be newer than this save.
+      if (saved && "movementTrails" in saved) {
+        setMaps((prev) =>
+          prev.map((m) => (m.id === id ? { ...m, movementTrails: saved.movementTrails } : m)),
+        );
+      }
     } catch {
       toast.error("Failed to save the map");
     }
@@ -247,7 +273,8 @@ export function BattleMap({
               changed = true;
               return { ...t, x: r.x, y: r.y };
             });
-            return changed ? { ...m, tokens } : m;
+            // A player's move also extended its trail on the server.
+            return changed ? { ...m, tokens, movementTrails: remote.movementTrails } : m;
           }),
         );
       } catch {
@@ -375,7 +402,16 @@ export function BattleMap({
 
   function moveToken(id: string, x: number, y: number) {
     if (!map) return;
-    update({ tokens: map.tokens.map((t) => (t.id === id ? { ...t, x, y } : t)) });
+    const tokens = map.tokens.map((t) => (t.id === id ? { ...t, x, y } : t));
+    // Show the trail at once; the server records the same one on save.
+    const trails = recordTokenMoves(map.movementTrails, map.tokens, tokens, trailRound);
+    const mapId = map.id;
+    update({ tokens });
+    setMaps((prev) => prev.map((m) => (m.id === mapId ? { ...m, movementTrails: trails } : m)));
+  }
+
+  function clearTrails() {
+    update({ movementTrails: null }, { immediate: true });
   }
 
   function patchToken(id: string, patch: Partial<BattleToken>) {
@@ -456,17 +492,29 @@ export function BattleMap({
   /*  Annotations                                                            */
   /* ---------------------------------------------------------------------- */
 
+  const dmAnnotations = map?.dmAnnotations ?? [];
+
+  /** Which list an annotation lives in: the shared map or the DM-only layer. */
+  function layerOf(id: string): "annotations" | "dmAnnotations" {
+    return dmAnnotations.some((a) => a.id === id) ? "dmAnnotations" : "annotations";
+  }
+
   function addAnnotation(annotation: MapAnnotation) {
     if (!map) return;
-    update({ annotations: [...map.annotations, annotation] });
+    if (drawLayer === "dm") {
+      // Drawing on a hidden layer would look like nothing happened.
+      update({ dmAnnotations: [...dmAnnotations, annotation], dmLayerVisible: true });
+    } else {
+      update({ annotations: [...map.annotations, annotation] });
+    }
     setSelectedAnnotationId(annotation.id);
   }
 
   function patchAnnotation(id: string, patch: Partial<MapAnnotation>) {
     if (!map) return;
-    update({
-      annotations: map.annotations.map((a) => (a.id === id ? { ...a, ...patch } : a)),
-    });
+    const key = layerOf(id);
+    const list = key === "dmAnnotations" ? dmAnnotations : map.annotations;
+    update({ [key]: list.map((a) => (a.id === id ? { ...a, ...patch } : a)) });
   }
 
   function moveAnnotation(id: string, x: number, y: number) {
@@ -475,7 +523,9 @@ export function BattleMap({
 
   function removeAnnotation(id: string) {
     if (!map) return;
-    update({ annotations: map.annotations.filter((a) => a.id !== id) });
+    const key = layerOf(id);
+    const list = key === "dmAnnotations" ? dmAnnotations : map.annotations;
+    update({ [key]: list.filter((a) => a.id !== id) });
     setSelectedAnnotationId(null);
   }
 
@@ -484,6 +534,13 @@ export function BattleMap({
     update({ annotations: [] }, { immediate: true });
     setSelectedAnnotationId(null);
     toast.success("Cleared all drawings and templates");
+  }
+
+  function clearDmLayer() {
+    if (!map) return;
+    update({ dmAnnotations: [] }, { immediate: true });
+    setSelectedAnnotationId(null);
+    toast.success(t("battleMap.dmLayerCleared"));
   }
 
   /* ---------------------------------------------------------------------- */
@@ -529,7 +586,11 @@ export function BattleMap({
 
   const selectedToken = map?.tokens.find((t) => t.id === selectedTokenId) ?? null;
   const selectedAnnotation =
-    map?.annotations.find((a) => a.id === selectedAnnotationId) ?? null;
+    map?.annotations.find((a) => a.id === selectedAnnotationId) ??
+    (map?.dmLayerVisible ? dmAnnotations.find((a) => a.id === selectedAnnotationId) : undefined) ??
+    null;
+  const selectedIsDmOnly =
+    selectedAnnotation !== null && dmAnnotations.some((a) => a.id === selectedAnnotation.id);
   /** Templates have a size and rotation to edit; freehand and text don't. */
   const isTemplate =
     selectedAnnotation !== null &&
@@ -726,6 +787,51 @@ export function BattleMap({
               ))}
             </div>
 
+            <div
+              className="flex items-center gap-1.5"
+              role="group"
+              aria-label={t("battleMap.drawOn")}
+              data-testid="draw-layer"
+            >
+              <span className="text-xs text-muted-foreground">{t("battleMap.drawOn")}</span>
+              <div className="flex rounded-md border border-border p-0.5">
+                {(["shared", "dm"] as const).map((layer) => (
+                  <button
+                    key={layer}
+                    type="button"
+                    onClick={() => setDrawLayer(layer)}
+                    aria-pressed={drawLayer === layer}
+                    title={t(layer === "dm" ? "battleMap.layerDmHint" : "battleMap.layerSharedHint")}
+                    className={cn(
+                      "flex items-center gap-1 rounded px-2 py-1 text-xs font-medium transition-colors",
+                      drawLayer === layer
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:bg-muted",
+                    )}
+                  >
+                    {layer === "dm" ? <Lock className="size-3" /> : null}
+                    {t(layer === "dm" ? "battleMap.layerDm" : "battleMap.layerShared")}
+                  </button>
+                ))}
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => update({ dmLayerVisible: !map.dmLayerVisible }, { immediate: true })}
+                aria-pressed={map.dmLayerVisible}
+                title={t("battleMap.dmLayerToggleHint")}
+              >
+                {map.dmLayerVisible ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+                {map.dmLayerVisible ? t("battleMap.dmLayerShown") : t("battleMap.dmLayerHidden")}
+                {dmAnnotations.length > 0 ? ` (${dmAnnotations.length})` : ""}
+              </Button>
+              {dmAnnotations.length > 0 && (
+                <Button variant="ghost" size="sm" onClick={clearDmLayer}>
+                  <Eraser className="size-3.5" /> {t("battleMap.dmLayerClear")}
+                </Button>
+              )}
+            </div>
+
             <div className="ml-auto flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5">
                 <span className="text-xs text-muted-foreground">Size</span>
@@ -841,11 +947,36 @@ export function BattleMap({
             </Button>
           </div>
 
+          {/* Movement trails (DM only) */}
+          <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
+            <Button
+              variant={map.showTrails ? "default" : "outline"}
+              size="sm"
+              onClick={() => update({ showTrails: !map.showTrails }, { immediate: true })}
+              aria-pressed={map.showTrails}
+              title={t("battleMap.trailsHint")}
+            >
+              <Footprints className="size-3.5" />
+              {map.showTrails ? t("battleMap.trailsOn") : t("battleMap.trailsOff")}
+            </Button>
+            {shownTrails && Object.keys(shownTrails).length > 0 && (
+              <Button variant="outline" size="sm" onClick={clearTrails}>
+                <Eraser className="size-3.5" /> {t("battleMap.trailsClear")}
+              </Button>
+            )}
+            <span className="text-xs text-muted-foreground">
+              {live
+                ? t("battleMap.trailsRound").replace("{round}", String(live.roundNumber))
+                : t("battleMap.trailsNeedEncounter")}
+            </span>
+          </div>
+
           {map.revealToPlayers && (
             <p className="text-xs text-muted-foreground">
               Players see this map within a few seconds. Fogged areas are solid black
               for them, and tokens marked hidden or standing in fog aren&apos;t drawn at
-              all. But anything you draw on the map is visible, so keep secrets off it.
+              all. But anything you draw on the map is visible, so keep secrets off it.{" "}
+              {t("battleMap.dmLayerPrivacy")}
             </p>
           )}
 
@@ -863,6 +994,9 @@ export function BattleMap({
                 fog,
                 fogEnabled: map.fogEnabled,
               }}
+              zoomable
+              dmAnnotations={map.dmLayerVisible ? dmAnnotations : undefined}
+              trails={shownTrails}
               statuses={statuses}
               tokenImages={tokenImages}
               highlightTokenIds={aoeSelection?.affected}
@@ -1038,7 +1172,17 @@ export function BattleMap({
                 </div>
               ) : selectedAnnotation ? (
                 <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-                  <h3 className="font-medium capitalize">{selectedAnnotation.kind}</h3>
+                  <h3 className="flex items-center gap-2 font-medium capitalize">
+                    {selectedAnnotation.kind}
+                    {selectedIsDmOnly && (
+                      <Badge variant="secondary" className="gap-1 normal-case">
+                        <Lock className="size-3" /> {t("battleMap.layerDm")}
+                      </Badge>
+                    )}
+                  </h3>
+                  {selectedIsDmOnly && (
+                    <p className="text-xs text-muted-foreground">{t("battleMap.dmOnlyNote")}</p>
+                  )}
                   {isTemplate && (
                     <>
                       <Field label="Size" hint={`${selectedAnnotation.sizeFt ?? 0} ft`}>

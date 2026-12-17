@@ -14,6 +14,17 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.4.0",
+    date: "2026-12-17",
+    highlights: [
+      "Animated dice: rolls now tumble across the dice roller and land on the result, for every die from d4 to d100 (shown as a percentile die and a d10), advantage and saved rolls included. The roll itself is decided the moment you click and logged straight away; the dice only show it. Click the dice to skip ahead, or turn off \"Animated dice\" in the roller for the plain number. Rolls are instant automatically if your system asks for reduced motion.",
+      "Encounter Builder, 2024 rules: plan a fight before the session and see Easy, Medium, Hard or Deadly using the 2024 Dungeon Master's Guide XP budgets, with the party's budget and the monsters' total XP shown side by side and a one-line verdict. Add players by level even if they aren't characters in the campaign, and monsters by CR without a stat block. The 2014 rules are one click away. Saved encounters keep their plan, so you can reopen and adjust them later. Find it from Combat or with Ctrl+K.",
+      "Battle map, DM-only layer: switch \"Draw on\" to DM only and your shapes, arrows and labels go on a private layer that players never receive, not even hidden. Show or hide it any time to declutter your view.",
+      "Battle map, movement trails: each token leaves a faint trail from where it stood at the start of the round, reset when the round advances. Trails are for your eyes only.",
+      "Battle map fix: the map now opens fitted to your screen so you can see every square and every token, with zoom in, zoom out and Fit buttons. Tokens your players can't see (hidden, or standing in fog) stay clearly visible to you, drawn faded and dashed.",
+    ],
+  },
+  {
     version: "1.3.0",
     date: "2026-12-13",
     highlights: [
