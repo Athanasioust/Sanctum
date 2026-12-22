@@ -805,5 +805,18 @@
   "noteTemplate.location.title": "Luogo",
   "noteTemplate.location.body": "**Prima impressione**\nChe cosa vedono, sentono e fiutano entrando?\n\n**Chi c'è**\n\n| Nome | Cosa fa | Atteggiamento |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n\n**Da scoprire**\n\n- [ ] Qualcosa in piena vista\n- [ ] Qualcosa che va cercato\n\n:::secret\nChe cosa succede davvero qui.\n:::",
   "noteTemplate.shop.title": "Negozio",
-  "noteTemplate.shop.body": "**Gestore**\nChi lo gestisce, e che tipo è?\n\n**In vendita**\n\n| Articolo | Prezzo | Scorte |\n| --- | --: | --: |\n| Pozione di guarigione | 50 mo | 3 |\n| Torcia | 1 mr | 20 |\n\n**Voci al bancone**\n\n- [ ] Qualcosa che è sfuggito a un cliente\n\n:::secret\nChe cosa c'è sotto il bancone.\n:::"
+  "noteTemplate.shop.body": "**Gestore**\nChi lo gestisce, e che tipo è?\n\n**In vendita**\n\n| Articolo | Prezzo | Scorte |\n| --- | --: | --: |\n| Pozione di guarigione | 50 mo | 3 |\n| Torcia | 1 mr | 20 |\n\n**Voci al bancone**\n\n- [ ] Qualcosa che è sfuggito a un cliente\n\n:::secret\nChe cosa c'è sotto il bancone.\n:::",
+  "soundpad.playing": "In riproduzione: \"{name}\"",
+  "soundpad.paused": "In pausa: \"{name}\"",
+  "soundpad.cantPlay": "Impossibile riprodurre questo suono. Il file potrebbe mancare.",
+  "soundpad.crossfade": "Dissolvenza incrociata",
+  "soundpad.crossfadeSeconds": "{n} s",
+  "soundpad.crossfadeOff": "Disattivata",
+  "soundpad.crossfadeHint": "Quanto impiegano musica e ambiente a entrare, uscire e fondersi.",
+  "soundpad.hotkey": "Tasto numerico",
+  "soundpad.hotkeyFor": "Tasto numerico per {name}",
+  "soundpad.hotkeyNone": "Nessun tasto",
+  "soundpad.hotkeyMoved": "Il tasto {key} è stato spostato qui da \"{name}\"",
+  "soundpad.hotkeyFailed": "Impossibile cambiare il tasto",
+  "soundpad.hotkeyHint": "I tasti numerici funzionano in ogni pagina della campagna: lanciano gli effetti, avviano e mettono in pausa le tracce, caricano i paesaggi sonori."
 }

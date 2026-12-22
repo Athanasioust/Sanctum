@@ -10,7 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { HotkeyBadge } from "@/components/soundpad/hotkey-menu";
 import { LOOP_CHANNELS, useSoundpad } from "@/components/soundpad/soundpad-context";
+import type { MixerChannel } from "@/lib/soundpad/mixer";
 import { cn } from "@/lib/utils";
 import type { SoundAsset, SoundCategory } from "@/db/schema";
 
@@ -56,7 +58,7 @@ function LoopChannel({
   category,
   assets,
 }: {
-  category: SoundCategory;
+  category: MixerChannel;
   assets: SoundAsset[];
 }) {
   const soundpad = useSoundpad();
@@ -94,7 +96,7 @@ function LoopChannel({
             <SelectItem value="none">None</SelectItem>
             {assets.map((asset) => (
               <SelectItem key={asset.id} value={String(asset.id)}>
-                {asset.name}
+                {asset.name} <HotkeyBadge target={{ type: "sound", id: asset.id }} />
               </SelectItem>
             ))}
           </SelectContent>
@@ -164,7 +166,7 @@ function SfxChannel({ assets }: { assets: SoundAsset[] }) {
               variant="outline"
               onClick={() => soundpad.fire(asset)}
             >
-              {asset.name}
+              {asset.name} <HotkeyBadge target={{ type: "sound", id: asset.id }} />
             </Button>
           ))}
         </div>

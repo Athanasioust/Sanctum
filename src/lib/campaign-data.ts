@@ -30,6 +30,7 @@ import {
   battleMaps,
   soundAssets,
   soundscapes,
+  soundpadMixers,
   mindMaps,
   homebrewSpells,
   homebrewFeats,
@@ -71,6 +72,8 @@ import {
   battleMapCreateSchema,
   soundAssetCreateSchema,
   soundscapeCreateSchema,
+  mixerStateSchema,
+  soundHotkeySchema,
   mindMapCreateSchema,
   homebrewSpellCreateSchema,
   homebrewFeatCreateSchema,
@@ -133,6 +136,7 @@ export async function exportCampaign(campaignId: number) {
     atlasCategoryRows,
     generatorListRows,
     savedRollRows,
+    mixerRows,
   ] = await Promise.all([
     db.select().from(characters).where(eq(characters.campaignId, campaignId)),
     db.select().from(npcs).where(eq(npcs.campaignId, campaignId)),
@@ -166,6 +170,7 @@ export async function exportCampaign(campaignId: number) {
       .from(savedRolls)
       .where(eq(savedRolls.campaignId, campaignId))
       .orderBy(savedRolls.sortOrder, savedRolls.id),
+    db.select().from(soundpadMixers).where(eq(soundpadMixers.campaignId, campaignId)),
   ]);
 
   const charIds = characterRows.map((c) => c.id);
@@ -233,6 +238,8 @@ export async function exportCampaign(campaignId: number) {
     generatorLists: generatorListRows,
     // 1.2: likewise absent from older exports.
     savedRolls: savedRollRows,
+    // 1.5: likewise. Hotkeys travel on the sounds and soundscapes themselves.
+    soundpadMixer: mixerRows[0]?.state ?? null,
   };
 }
 
@@ -612,24 +619,41 @@ export async function importCampaign(raw: unknown): Promise<number> {
       } as never).run();
     }
 
-    // Sound assets, then the soundscapes that point at them.
+    // Sound assets, then the soundscapes that point at them. A number key goes
+    // to the first one that claims it, should a file have been edited by hand.
+    const hotkeysTaken = new Set<string>();
+    const takeHotkey = (raw: AnyRow): string | null => {
+      const key = soundHotkeySchema.safeParse(raw.hotkey);
+      if (!key.success || hotkeysTaken.has(key.data)) return null;
+      hotkeysTaken.add(key.data);
+      return key.data;
+    };
     for (const { raw: r, data } of validateRows(ImportSchemas.soundAsset, bundle.soundAssets)) {
       const id = rowId(r);
       const created = tx
         .insert(soundAssets)
-        .values({ ...data, campaignId } as never)
+        .values({ ...data, campaignId, hotkey: takeHotkey(r) } as never)
         .returning()
         .all()[0] as { id: number };
       if (id !== null) soundAssetMap.set(id, created.id);
     }
-    for (const { data } of validateRows(ImportSchemas.soundscape, bundle.soundscapes)) {
+    for (const { raw: r, data } of validateRows(ImportSchemas.soundscape, bundle.soundscapes)) {
       const tracks = data.tracks
         .map((t) => {
           const soundAssetId = soundAssetMap.get(t.soundAssetId);
           return soundAssetId ? { ...t, soundAssetId } : null;
         })
         .filter((t): t is SoundscapeTrack => t !== null);
-      tx.insert(soundscapes).values({ ...data, campaignId, tracks } as never).run();
+      tx.insert(soundscapes).values({ ...data, campaignId, tracks, hotkey: takeHotkey(r) } as never).run();
+    }
+    // 1.5: how the mixer was left. Older files have none.
+    const mixer = mixerStateSchema.safeParse(bundle.soundpadMixer);
+    if (mixer.success) {
+      const { music, ambience, sfx } = mixer.data;
+      const remap = (c: typeof music) => ({ ...c, assetId: soundAssetMap.get(c.assetId ?? 0) ?? null });
+      tx.insert(soundpadMixers)
+        .values({ campaignId, state: { music: remap(music), ambience: remap(ambience), sfx } })
+        .run();
     }
 
     // Mind maps. Node entity links are remapped; a link to something that

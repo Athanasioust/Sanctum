@@ -626,6 +626,25 @@ export const soundscapeCreateSchema = z.object({
 });
 export const soundscapeUpdateSchema = soundscapeCreateSchema.partial();
 
+const mixerVolume = z.number().min(0).max(1);
+const mixerChannel = z.object({
+  assetId: z.number().int().nullable(),
+  volume: mixerVolume,
+});
+export const mixerStateSchema = z.object({
+  music: mixerChannel,
+  ambience: mixerChannel,
+  sfx: z.object({ volume: mixerVolume }),
+});
+
+/**
+ * The soundpad's number keys, in keyboard order. Not part of the create and
+ * update schemas: a key has one owner, which only the hotkey route can ensure.
+ */
+export const SOUND_HOTKEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"] as const;
+export const soundHotkeySchema = z.enum(SOUND_HOTKEYS);
+export type SoundHotkey = z.infer<typeof soundHotkeySchema>;
+
 export type SoundAssetCreateInput = z.infer<typeof soundAssetCreateSchema>;
 export type SoundscapeCreateInput = z.infer<typeof soundscapeCreateSchema>;
 

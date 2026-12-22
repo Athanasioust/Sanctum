@@ -16,7 +16,10 @@ import { DiceRoller } from "@/components/dice/dice-roller";
 import { SoundpadProvider } from "@/components/soundpad/soundpad-context";
 import { SoundpadButton } from "@/components/soundpad/soundpad-button";
 import { I18nProvider } from "@/components/i18n/i18n-provider";
+import { NavPreferencesProvider } from "@/components/layout/nav-preferences";
+import { getSetting } from "@/lib/app-settings";
 import { getLocale } from "@/lib/i18n/server";
+import { NAV_PREFERENCES_KEY, parseNavPreferences } from "@/lib/nav-preferences";
 
 export const dynamic = "force-dynamic";
 
@@ -74,8 +77,11 @@ export default async function CampaignLayout({
     },
   };
 
+  const navPreferences = parseNavPreferences(getSetting(NAV_PREFERENCES_KEY));
+
   return (
     <I18nProvider locale={locale}>
+      <NavPreferencesProvider saved={navPreferences}>
       <CampaignOptionsProvider value={campaignOptions}>
       {/*
         The soundpad engine lives at the layout level so music keeps playing
@@ -102,6 +108,7 @@ export default async function CampaignLayout({
         </div>
         </SoundpadProvider>
       </CampaignOptionsProvider>
+      </NavPreferencesProvider>
     </I18nProvider>
   );
 }

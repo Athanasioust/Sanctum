@@ -805,5 +805,18 @@
   "noteTemplate.location.title": "Lugar",
   "noteTemplate.location.body": "**Primera impresión**\n¿Qué ven, oyen y huelen al entrar?\n\n**Quién está aquí**\n\n| Nombre | Qué hace | Actitud |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n\n**Cosas por descubrir**\n\n- [ ] Algo a la vista\n- [ ] Algo que hay que buscar\n\n:::secret\nLo que ocurre de verdad aquí.\n:::",
   "noteTemplate.shop.title": "Tienda",
-  "noteTemplate.shop.body": "**Dependiente**\n¿Quién lleva la tienda y cómo es?\n\n**En venta**\n\n| Artículo | Precio | Existencias |\n| --- | --: | --: |\n| Poción de curación | 50 po | 3 |\n| Antorcha | 1 pc | 20 |\n\n**Rumores del mostrador**\n\n- [ ] Algo que se le escapó a un cliente\n\n:::secret\nLo que guarda bajo el mostrador.\n:::"
+  "noteTemplate.shop.body": "**Dependiente**\n¿Quién lleva la tienda y cómo es?\n\n**En venta**\n\n| Artículo | Precio | Existencias |\n| --- | --: | --: |\n| Poción de curación | 50 po | 3 |\n| Antorcha | 1 pc | 20 |\n\n**Rumores del mostrador**\n\n- [ ] Algo que se le escapó a un cliente\n\n:::secret\nLo que guarda bajo el mostrador.\n:::",
+  "soundpad.playing": "Reproduciendo «{name}»",
+  "soundpad.paused": "«{name}» en pausa",
+  "soundpad.cantPlay": "No se pudo reproducir este sonido. Puede que falte el archivo.",
+  "soundpad.crossfade": "Fundido cruzado",
+  "soundpad.crossfadeSeconds": "{n} s",
+  "soundpad.crossfadeOff": "Desactivado",
+  "soundpad.crossfadeHint": "Cuánto tardan la música y el ambiente en entrar, salir y mezclarse.",
+  "soundpad.hotkey": "Tecla numérica",
+  "soundpad.hotkeyFor": "Tecla numérica de {name}",
+  "soundpad.hotkeyNone": "Sin tecla",
+  "soundpad.hotkeyMoved": "La tecla {key} se ha movido aquí desde «{name}»",
+  "soundpad.hotkeyFailed": "No se pudo cambiar la tecla",
+  "soundpad.hotkeyHint": "Las teclas numéricas funcionan en todas las páginas de la campaña: disparan efectos, reproducen y pausan pistas y cargan paisajes sonoros."
 }

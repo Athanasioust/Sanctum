@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Layers, Music, Play, Save, Trash2, Upload } from "lucide-react";
+import { Keyboard, Layers, Music, Play, Save, Trash2, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,8 +17,10 @@ import { Field } from "@/components/shared/form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { DeleteIconButton } from "@/components/shared/delete-icon-button";
 import { CHANNEL_META, ChannelMixer } from "@/components/soundpad/channel-mixer";
-import { SOUND_LIBRARY_CHANGED_EVENT } from "@/components/soundpad/soundpad-button";
-import { useSoundpad } from "@/components/soundpad/soundpad-context";
+import { CrossfadeSetting } from "@/components/soundpad/crossfade-setting";
+import { HotkeyMenu } from "@/components/soundpad/hotkey-menu";
+import { LOOP_CHANNELS, useSoundpad } from "@/components/soundpad/soundpad-context";
+import { useT } from "@/components/i18n/i18n-provider";
 import { api } from "@/lib/client";
 import { SOUND_CATEGORIES } from "@/db/schema";
 import type { SoundAsset, SoundCategory, Soundscape, SoundscapeTrack } from "@/db/schema";
@@ -32,6 +34,7 @@ export function Soundpad({
   assets: SoundAsset[];
   soundscapes: Soundscape[];
 }) {
+  const t = useT();
   const soundpad = useSoundpad();
   const [assets, setAssets] = useState(initialAssets);
   const [scapes, setScapes] = useState(initialSoundscapes);
@@ -39,9 +42,9 @@ export function Soundpad({
   const [uploading, setUploading] = useState(false);
   const [scapeName, setScapeName] = useState("");
 
-  /** Tell the floating mixer to re-read the library. */
+  /** Tell the engine and the floating mixer to re-read the library. */
   function announce() {
-    window.dispatchEvent(new Event(SOUND_LIBRARY_CHANGED_EVENT));
+    soundpad?.libraryChanged();
   }
 
   async function uploadFiles(files: FileList) {
@@ -97,7 +100,7 @@ export function Soundpad({
       await api.delete(`/api/sound-assets/${id}`);
       setAssets((prev) => prev.filter((a) => a.id !== id));
       // If the deleted track was loaded on a channel, take it off the mixer.
-      for (const category of ["music", "ambience"] as SoundCategory[]) {
+      for (const category of LOOP_CHANNELS) {
         if (soundpad?.channels[category].asset?.id === id) soundpad.play(category, null);
       }
       announce();
@@ -120,7 +123,7 @@ export function Soundpad({
     if (!soundpad) return;
 
     // Snapshot whatever the looping channels are set to right now.
-    const tracks: SoundscapeTrack[] = (["music", "ambience"] as SoundCategory[])
+    const tracks: SoundscapeTrack[] = LOOP_CHANNELS
       .filter((category) => soundpad.channels[category].asset)
       .map((category) => ({
         category,
@@ -141,34 +144,18 @@ export function Soundpad({
       });
       setScapes((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
       setScapeName("");
+      announce();
       toast.success(`Saved "${created.name}"`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Failed to save");
     }
   }
 
-  function applySoundscape(scape: Soundscape) {
-    if (!soundpad) return;
-    const assigned = new Set<SoundCategory>();
-    for (const track of scape.tracks) {
-      const asset = assets.find((a) => a.id === track.soundAssetId);
-      if (!asset) continue;
-      soundpad.setVolume(track.category, track.volume);
-      soundpad.play(track.category, asset);
-      assigned.add(track.category);
-    }
-    // Channels the soundscape doesn't mention go quiet, so switching scenes
-    // doesn't leave the last one's rain playing under the new music.
-    for (const category of ["music", "ambience"] as SoundCategory[]) {
-      if (!assigned.has(category)) soundpad.play(category, null);
-    }
-    toast.success(`Playing "${scape.name}"`);
-  }
-
   async function removeSoundscape(id: number) {
     try {
       await api.delete(`/api/soundscapes/${id}`);
       setScapes((prev) => prev.filter((s) => s.id !== id));
+      announce();
     } catch {
       toast.error("Failed to delete the soundscape");
     }
@@ -268,6 +255,7 @@ export function Soundpad({
                       >
                         <Play className="size-3.5" />
                       </Button>
+                      <HotkeyMenu target={{ type: "sound", id: asset.id }} name={asset.name} />
                       <DeleteIconButton
                         label="sound"
                         title={`Delete "${asset.name}"?`}
@@ -287,6 +275,7 @@ export function Soundpad({
         <div>
           <h3 className="mb-2 text-sm font-medium text-muted-foreground">Mixer</h3>
           <ChannelMixer assets={assets} />
+          <CrossfadeSetting />
         </div>
 
         <div>
@@ -320,7 +309,7 @@ export function Soundpad({
                       variant="outline"
                       size="sm"
                       className="min-w-0 flex-1 justify-start"
-                      onClick={() => applySoundscape(scape)}
+                      onClick={() => soundpad?.loadSoundscape(scape)}
                     >
                       <Play className="size-3" />
                       <span className="truncate">{scape.name}</span>
@@ -328,6 +317,7 @@ export function Soundpad({
                         {scape.tracks.length}
                       </Badge>
                     </Button>
+                    <HotkeyMenu target={{ type: "soundscape", id: scape.id }} name={scape.name} />
                     <DeleteIconButton
                       label="soundscape"
                       title={`Delete "${scape.name}"?`}
@@ -340,6 +330,10 @@ export function Soundpad({
           </div>
         </div>
 
+        <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
+          <Keyboard className="mt-0.5 size-3 shrink-0" />
+          {t("soundpad.hotkeyHint")}
+        </p>
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <Trash2 className="mt-0.5 size-3 shrink-0" />
           Deleting a sound removes it from the library. The uploaded file stays on

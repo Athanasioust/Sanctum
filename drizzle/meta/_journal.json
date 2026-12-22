@@ -183,6 +183,13 @@
       "when": 1797946746572,
       "tag": "0025_wandering_deathbird",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "6",
+      "when": 1797947579188,
+      "tag": "0026_nifty_trauma",
+      "breakpoints": true
     }
   ]
 }

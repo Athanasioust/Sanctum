@@ -12,13 +12,10 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { ChannelMixer } from "@/components/soundpad/channel-mixer";
-import { useSoundpad } from "@/components/soundpad/soundpad-context";
+import { SOUND_LIBRARY_CHANGED_EVENT, useSoundpad } from "@/components/soundpad/soundpad-context";
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import type { SoundAsset } from "@/db/schema";
-
-/** Dispatched by the soundpad page when its library changes. */
-export const SOUND_LIBRARY_CHANGED_EVENT = "sanctum:sound-library-changed";
 
 /**
  * The floating mixer, sitting beside the dice roller and rules reference.

@@ -833,8 +833,10 @@ export function CombatTracker({
   });
   useEffect(() => {
     const listener = (event: KeyboardEvent) => keyHandler.current(event);
-    window.addEventListener("keydown", listener);
-    return () => window.removeEventListener("keydown", listener);
+    // On document, so these are handled before the app-wide keys on window
+    // (see src/lib/keyboard.ts).
+    document.addEventListener("keydown", listener);
+    return () => document.removeEventListener("keydown", listener);
   }, []);
 
   const rowHandlers: RowHandlers = {

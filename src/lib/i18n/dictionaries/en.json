@@ -805,5 +805,18 @@
   "noteTemplate.location.title": "Location",
   "noteTemplate.location.body": "**First impression**\nWhat do they see, hear and smell on the way in?\n\n**Who is here**\n\n| Name | Doing what | Attitude |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n\n**Things to find**\n\n- [ ] Something in plain sight\n- [ ] Something that takes a search\n\n:::secret\nWhat is really going on here.\n:::",
   "noteTemplate.shop.title": "Shop",
-  "noteTemplate.shop.body": "**Keeper**\nWho runs it, and what are they like?\n\n**For sale**\n\n| Item | Price | Stock |\n| --- | --: | --: |\n| Potion of Healing | 50 gp | 3 |\n| Torch | 1 cp | 20 |\n\n**Rumours at the counter**\n\n- [ ] Something a customer let slip\n\n:::secret\nWhat is kept under the counter.\n:::"
+  "noteTemplate.shop.body": "**Keeper**\nWho runs it, and what are they like?\n\n**For sale**\n\n| Item | Price | Stock |\n| --- | --: | --: |\n| Potion of Healing | 50 gp | 3 |\n| Torch | 1 cp | 20 |\n\n**Rumours at the counter**\n\n- [ ] Something a customer let slip\n\n:::secret\nWhat is kept under the counter.\n:::",
+  "soundpad.playing": "Playing \"{name}\"",
+  "soundpad.paused": "Paused \"{name}\"",
+  "soundpad.cantPlay": "This sound couldn't be played. Its file may be missing.",
+  "soundpad.crossfade": "Crossfade",
+  "soundpad.crossfadeSeconds": "{n} s",
+  "soundpad.crossfadeOff": "Off",
+  "soundpad.crossfadeHint": "How long music and ambience take to fade in, out and into each other.",
+  "soundpad.hotkey": "Number key",
+  "soundpad.hotkeyFor": "Number key for {name}",
+  "soundpad.hotkeyNone": "No key",
+  "soundpad.hotkeyMoved": "Key {key} moved here from \"{name}\"",
+  "soundpad.hotkeyFailed": "Couldn't change the key",
+  "soundpad.hotkeyHint": "Number keys work on every campaign page: effects fire, tracks play and pause, soundscapes load."
 }

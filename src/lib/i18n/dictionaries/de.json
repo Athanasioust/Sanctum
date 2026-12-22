@@ -805,5 +805,18 @@
   "noteTemplate.location.title": "Ort",
   "noteTemplate.location.body": "**Erster Eindruck**\nWas sehen, hören und riechen sie beim Betreten?\n\n**Wer ist hier**\n\n| Name | Tut gerade | Haltung |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n\n**Zu entdecken**\n\n- [ ] Etwas gut Sichtbares\n- [ ] Etwas, das man suchen muss\n\n:::secret\nWas hier wirklich vor sich geht.\n:::",
   "noteTemplate.shop.title": "Laden",
-  "noteTemplate.shop.body": "**Inhaber**\nWer führt den Laden, und wie ist die Person?\n\n**Im Angebot**\n\n| Ware | Preis | Vorrat |\n| --- | --: | --: |\n| Heiltrank | 50 GM | 3 |\n| Fackel | 1 KM | 20 |\n\n**Gerüchte am Tresen**\n\n- [ ] Etwas, das ein Kunde ausgeplaudert hat\n\n:::secret\nWas unter dem Tresen liegt.\n:::"
+  "noteTemplate.shop.body": "**Inhaber**\nWer führt den Laden, und wie ist die Person?\n\n**Im Angebot**\n\n| Ware | Preis | Vorrat |\n| --- | --: | --: |\n| Heiltrank | 50 GM | 3 |\n| Fackel | 1 KM | 20 |\n\n**Gerüchte am Tresen**\n\n- [ ] Etwas, das ein Kunde ausgeplaudert hat\n\n:::secret\nWas unter dem Tresen liegt.\n:::",
+  "soundpad.playing": "„{name}“ läuft",
+  "soundpad.paused": "„{name}“ pausiert",
+  "soundpad.cantPlay": "Dieser Klang konnte nicht abgespielt werden. Vielleicht fehlt die Datei.",
+  "soundpad.crossfade": "Überblendung",
+  "soundpad.crossfadeSeconds": "{n} s",
+  "soundpad.crossfadeOff": "Aus",
+  "soundpad.crossfadeHint": "Wie lange Musik und Ambiente brauchen, um ein-, aus- und ineinander überzublenden.",
+  "soundpad.hotkey": "Zifferntaste",
+  "soundpad.hotkeyFor": "Zifferntaste für {name}",
+  "soundpad.hotkeyNone": "Keine Taste",
+  "soundpad.hotkeyMoved": "Taste {key} wurde von „{name}“ hierher verschoben",
+  "soundpad.hotkeyFailed": "Die Taste konnte nicht geändert werden",
+  "soundpad.hotkeyHint": "Zifferntasten funktionieren auf jeder Kampagnenseite: Effekte werden ausgelöst, Titel gestartet und pausiert, Klangkulissen geladen."
 }

@@ -778,6 +778,8 @@ export const soundAssets = sqliteTable("sound_assets", {
   name: text("name").notNull(),
   category: text("category", { enum: SOUND_CATEGORIES }).notNull().default("ambience"),
   url: text("url").notNull(),
+  /** Number key ("1" to "9", "0") that plays it. One owner per key in a campaign. */
+  hotkey: text("hotkey"),
   ...timestamps,
 });
 
@@ -792,6 +794,23 @@ export const soundscapes = sqliteTable("soundscapes", {
     .notNull()
     .$type<SoundscapeTrack[]>()
     .$defaultFn(() => []),
+  /** Number key that loads it; shares the keys with `soundAssets.hotkey`. */
+  hotkey: text("hotkey"),
+  ...timestamps,
+});
+
+/** How a campaign's soundpad was left: volumes and loaded tracks. */
+export type MixerState = {
+  music: { assetId: number | null; volume: number };
+  ambience: { assetId: number | null; volume: number };
+  sfx: { volume: number };
+};
+
+export const soundpadMixers = sqliteTable("soundpad_mixers", {
+  campaignId: integer("campaign_id")
+    .primaryKey()
+    .references(() => campaigns.id, { onDelete: "cascade" }),
+  state: text("state", { mode: "json" }).notNull().$type<MixerState>(),
   ...timestamps,
 });
 

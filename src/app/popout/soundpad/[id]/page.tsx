@@ -32,7 +32,7 @@ export default async function PopoutSoundpadPage({
 
   return (
     <I18nProvider locale={locale}>
-      <SoundpadProvider campaignId={id}>
+      <SoundpadProvider campaignId={id} popout>
         <PopoutShell campaignName={campaign.name} title="Soundpad">
           <Soundpad campaignId={id} assets={assets} soundscapes={scapes} />
         </PopoutShell>

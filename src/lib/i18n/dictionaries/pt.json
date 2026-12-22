@@ -805,5 +805,18 @@
   "noteTemplate.location.title": "Local",
   "noteTemplate.location.body": "**Primeira impressão**\nO que veem, ouvem e cheiram ao entrar?\n\n**Quem está aqui**\n\n| Nome | A fazer o quê | Atitude |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n\n**Para descobrir**\n\n- [ ] Algo à vista de todos\n- [ ] Algo que é preciso procurar\n\n:::secret\nO que se passa realmente aqui.\n:::",
   "noteTemplate.shop.title": "Loja",
-  "noteTemplate.shop.body": "**Responsável**\nQuem gere a loja, e como é essa pessoa?\n\n**À venda**\n\n| Artigo | Preço | Stock |\n| --- | --: | --: |\n| Poção de cura | 50 po | 3 |\n| Tocha | 1 pc | 20 |\n\n**Rumores ao balcão**\n\n- [ ] Algo que um cliente deixou escapar\n\n:::secret\nO que está guardado debaixo do balcão.\n:::"
+  "noteTemplate.shop.body": "**Responsável**\nQuem gere a loja, e como é essa pessoa?\n\n**À venda**\n\n| Artigo | Preço | Stock |\n| --- | --: | --: |\n| Poção de cura | 50 po | 3 |\n| Tocha | 1 pc | 20 |\n\n**Rumores ao balcão**\n\n- [ ] Algo que um cliente deixou escapar\n\n:::secret\nO que está guardado debaixo do balcão.\n:::",
+  "soundpad.playing": "A tocar \"{name}\"",
+  "soundpad.paused": "\"{name}\" em pausa",
+  "soundpad.cantPlay": "Não foi possível tocar este som. O ficheiro pode estar em falta.",
+  "soundpad.crossfade": "Transição gradual",
+  "soundpad.crossfadeSeconds": "{n} s",
+  "soundpad.crossfadeOff": "Desligada",
+  "soundpad.crossfadeHint": "Quanto tempo a música e o ambiente demoram a entrar, a sair e a misturar-se.",
+  "soundpad.hotkey": "Tecla numérica",
+  "soundpad.hotkeyFor": "Tecla numérica de {name}",
+  "soundpad.hotkeyNone": "Sem tecla",
+  "soundpad.hotkeyMoved": "A tecla {key} passou de \"{name}\" para aqui",
+  "soundpad.hotkeyFailed": "Não foi possível mudar a tecla",
+  "soundpad.hotkeyHint": "As teclas numéricas funcionam em todas as páginas da campanha: disparam efeitos, tocam e pausam faixas e carregam paisagens sonoras."
 }

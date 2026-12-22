@@ -805,5 +805,18 @@
   "noteTemplate.location.title": "Lieu",
   "noteTemplate.location.body": "**Première impression**\nQue voient, entendent et sentent-ils en arrivant ?\n\n**Qui est là**\n\n| Nom | Occupation | Attitude |\n| --- | --- | --- |\n|  |  |  |\n|  |  |  |\n\n**À découvrir**\n\n- [ ] Quelque chose de bien visible\n- [ ] Quelque chose qu'il faut chercher\n\n:::secret\nCe qui se passe vraiment ici.\n:::",
   "noteTemplate.shop.title": "Boutique",
-  "noteTemplate.shop.body": "**Gérant**\nQui tient la boutique, et à quoi ressemble cette personne ?\n\n**En vente**\n\n| Objet | Prix | Stock |\n| --- | --: | --: |\n| Potion de guérison | 50 po | 3 |\n| Torche | 1 pc | 20 |\n\n**Rumeurs au comptoir**\n\n- [ ] Ce qu'un client a laissé échapper\n\n:::secret\nCe qui est gardé sous le comptoir.\n:::"
+  "noteTemplate.shop.body": "**Gérant**\nQui tient la boutique, et à quoi ressemble cette personne ?\n\n**En vente**\n\n| Objet | Prix | Stock |\n| --- | --: | --: |\n| Potion de guérison | 50 po | 3 |\n| Torche | 1 pc | 20 |\n\n**Rumeurs au comptoir**\n\n- [ ] Ce qu'un client a laissé échapper\n\n:::secret\nCe qui est gardé sous le comptoir.\n:::",
+  "soundpad.playing": "Lecture de « {name} »",
+  "soundpad.paused": "« {name} » en pause",
+  "soundpad.cantPlay": "Impossible de lire ce son. Son fichier est peut-être manquant.",
+  "soundpad.crossfade": "Fondu enchaîné",
+  "soundpad.crossfadeSeconds": "{n} s",
+  "soundpad.crossfadeOff": "Désactivé",
+  "soundpad.crossfadeHint": "Le temps que mettent la musique et l'ambiance à apparaître, disparaître et s'enchaîner.",
+  "soundpad.hotkey": "Touche numérique",
+  "soundpad.hotkeyFor": "Touche numérique pour {name}",
+  "soundpad.hotkeyNone": "Aucune touche",
+  "soundpad.hotkeyMoved": "La touche {key} a été reprise à « {name} »",
+  "soundpad.hotkeyFailed": "Impossible de changer la touche",
+  "soundpad.hotkeyHint": "Les touches numériques marchent sur toutes les pages de la campagne : les effets se déclenchent, les pistes se lancent et se mettent en pause, les ambiances se chargent."
 }
