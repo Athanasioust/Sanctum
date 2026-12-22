@@ -28,7 +28,7 @@ import { api } from "@/lib/client";
 import { announceCombatChange } from "@/lib/combat-sync";
 import { CombatLogExport } from "@/components/combat/combat-log-export";
 import type { Encounter, EncounterPlan } from "@/db/schema";
-import { DIFFICULTY_STYLES, difficultyKey, type Difficulty } from "@/lib/encounter";
+import { DIFFICULTY_STYLES, difficultyKey, planMatchesRoster, type Difficulty } from "@/lib/encounter";
 import { useT } from "@/components/i18n/i18n-provider";
 
 export function NewEncounterButton({
@@ -240,17 +240,19 @@ export function SavedEncounters({
         <Bookmark className="size-4" /> Saved encounters
       </h2>
       <div className="space-y-2">
-        {saved.map((e) => (
+        {saved.map((e) => {
+          const plan = e.plan && planMatchesRoster(e.plan, e.combatants) ? e.plan : null;
+          return (
           <div key={e.id} data-record={`encounter-${e.id}`} className="flex items-center justify-between gap-3 rounded-lg border border-border bg-card p-3">
             <div className="min-w-0">
               <p className="truncate font-medium">{e.name}</p>
               <p className="text-xs text-muted-foreground">
                 {e.combatants} combatant{e.combatants === 1 ? "" : "s"}
-                {e.plan ? <PlanSummary plan={e.plan} /> : null}
+                {plan ? <PlanSummary plan={plan} /> : null}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              {e.plan ? (
+              {plan ? (
                 <Button size="sm" variant="outline" asChild>
                   <Link href={`/campaign/${campaignId}/combat/builder?plan=${e.id}`}>
                     <Scale className="size-4" /> {t("builder.openPlan")}
@@ -268,7 +270,8 @@ export function SavedEncounters({
               <EntityActions deleteEndpoint={`/api/encounters/${e.id}`} entityLabel="Saved encounter" />
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

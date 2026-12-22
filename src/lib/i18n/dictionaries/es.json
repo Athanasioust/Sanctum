@@ -93,7 +93,7 @@
   "encounter.addOneHint": "La dificultad del combate si añades uno más",
   "encounter.fits": "encaja con tu grupo",
   "encounter.fitsHint": "Por sí sola, esta criatura es un combate medio o difícil para el grupo elegido",
-  "encounter.liveHint": "Calculado con los personajes jugadores y las criaturas del bestiario de este combate. Las criaturas añadidas rápidamente no tienen PX y no cuentan.",
+  "encounter.liveHint": "Calculado con los personajes jugadores de este combate, los jugadores adicionales de su plan y todos los monstruos con PX. Las criaturas añadidas rápidamente no tienen PX y no cuentan.",
   "combat.lair": "Guarida",
   "combat.lairUsed": "Acción de guarida",
   "combat.lairRow": "Acciones de guarida",

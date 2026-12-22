@@ -93,7 +93,7 @@
   "encounter.addOneHint": "Schwierigkeit des Kampfes, wenn du noch eines davon hinzufügst",
   "encounter.fits": "passt zur Gruppe",
   "encounter.fitsHint": "Allein ist diese Kreatur ein mittlerer oder schwerer Kampf für die gewählte Gruppe",
-  "encounter.liveHint": "Bewertet anhand der Spielercharaktere und Bestiarium-Kreaturen in diesem Kampf. Schnell hinzugefügte Kreaturen haben keine EP und zählen nicht.",
+  "encounter.liveHint": "Bewertet anhand der Spielercharaktere in diesem Kampf, zusätzlicher Spieler aus dem Plan und aller Monster mit EP. Schnell hinzugefügte Kreaturen haben keine EP und zählen nicht.",
   "combat.lair": "Hort",
   "combat.lairUsed": "Hortaktion",
   "combat.lairRow": "Hortaktionen",

@@ -219,9 +219,9 @@ export function EncounterBuilder({
   }
 
   /**
-   * Create the encounter and its combatants. `saveForLater` files it in the
-   * saved-encounter library (with its plan) instead of starting it. Saving a
-   * reopened plan replaces the saved copy it was opened from.
+   * Create the encounter and its combatants, with the plan they came from.
+   * `saveForLater` files it in the saved-encounter library instead of starting
+   * it. Saving a reopened plan replaces the saved copy it was opened from.
    */
   async function start(saveForLater = false) {
     const hasCombatants = monsterTotal > 0 || included.size > 0;
@@ -235,7 +235,8 @@ export function EncounterBuilder({
       const encounter = await api.post<{ id: number }>("/api/encounters", {
         campaignId,
         name: encounterName,
-        ...(saveForLater ? { isTemplate: true, status: "completed", plan: buildPlan() } : {}),
+        plan: buildPlan(),
+        ...(saveForLater ? { isTemplate: true, status: "completed" } : {}),
       });
 
       type PartPayload = {
@@ -250,6 +251,7 @@ export function EncounterBuilder({
         turnOrder: number;
         groupId?: string | null;
         groupLabel?: string | null;
+        xp?: number;
       };
       const payloads: PartPayload[] = [];
 
@@ -269,7 +271,7 @@ export function EncounterBuilder({
       const addGroup = (
         base: string,
         n: number,
-        stats: { entityId: number | null; hp: number; ac: number; init: number },
+        stats: { entityId: number | null; hp: number; ac: number; init: number; xp: number },
       ) => {
         const groupId = groupSame && n > 1 ? crypto.randomUUID() : null;
         for (let i = 0; i < n; i++) {
@@ -285,6 +287,7 @@ export function EncounterBuilder({
             turnOrder: payloads.length,
             groupId,
             groupLabel: groupId ? base : null,
+            xp: stats.xp,
           });
         }
       };
@@ -296,6 +299,7 @@ export function EncounterBuilder({
           hp: m.hpMax,
           ac: m.armorClass,
           init: m.initiativeMod,
+          xp: m.xp,
         });
       }
       // CR-only monsters get the DMG's typical numbers for their CR, to edit in the tracker.
@@ -306,6 +310,7 @@ export function EncounterBuilder({
           hp: typical.hp,
           ac: typical.ac,
           init: 0,
+          xp: CR_XP[m.cr] ?? 0,
         });
       }
 

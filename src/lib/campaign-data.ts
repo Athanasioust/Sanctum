@@ -41,7 +41,7 @@ import {
   generatorLists,
   savedRolls,
 } from "@/db/schema";
-import type { AtlasLinkType, BattleToken, MindMapNode, SoundscapeTrack } from "@/db/schema";
+import type { AtlasLinkType, BattleToken, EncounterPlan, MindMapNode, SoundscapeTrack } from "@/db/schema";
 import { ApiError } from "@/lib/api";
 import {
   campaignCreateSchema,
@@ -252,6 +252,30 @@ function mapIds(ids: unknown, map: Map<number, number>): number[] {
 }
 
 /**
+ * Point a plan's characters and monsters at the imported copies, so the tracker
+ * and the builder recognise them. An entry whose record didn't come across
+ * keeps its name, level and XP but loses the id.
+ */
+function remapPlan(
+  plan: EncounterPlan | null,
+  charMap: Map<number, number>,
+  npcMap: Map<number, number>,
+): EncounterPlan | null {
+  if (!plan) return null;
+  return {
+    ...plan,
+    party: plan.party.map((m) => ({
+      ...m,
+      characterId: m.characterId === undefined ? undefined : charMap.get(m.characterId),
+    })),
+    monsters: plan.monsters.map((m) => ({
+      ...m,
+      npcId: m.npcId === undefined ? undefined : npcMap.get(m.npcId),
+    })),
+  };
+}
+
+/**
  * Per-entity import schemas, derived from the create schemas with the columns
  * that the importer re-derives (foreign keys, id-array links) omitted. Every
  * imported row is validated against one of these before it is inserted: unknown
@@ -438,7 +462,8 @@ export async function importCampaign(raw: unknown): Promise<number> {
     // Encounters & participants
     for (const { raw: r, data } of validateRows(ImportSchemas.encounter, bundle.encounters)) {
       const id = rowId(r);
-      const created = tx.insert(encounters).values({ ...data, campaignId } as never).returning().all()[0] as { id: number };
+      const plan = remapPlan(data.plan ?? null, charMap, npcMap);
+      const created = tx.insert(encounters).values({ ...data, plan, campaignId } as never).returning().all()[0] as { id: number };
       if (id !== null) encMap.set(id, created.id);
     }
     for (const { raw: r, data } of validateRows(ImportSchemas.participant, bundle.combatParticipants)) {

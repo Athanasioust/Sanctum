@@ -4,6 +4,7 @@ import { z } from "zod";
 import { db } from "@/db";
 import { combatParticipants, encounters } from "@/db/schema";
 import { ApiError, apiRoute, json, parseBody, readJson, requireId } from "@/lib/api";
+import { plannedXp } from "@/lib/encounter";
 
 const cloneSchema = z.object({
   /** True saves a reusable copy; false starts a live fight from this one. */
@@ -38,8 +39,8 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
         isTemplate: template,
         // A saved encounter is never "the fight in progress".
         status: template ? "completed" : "active",
-        // A saved copy keeps the builder's plan; a live fight doesn't need it.
-        plan: template ? source.plan : null,
+        // The plan goes along both ways: the tracker rates the live fight by it.
+        plan: source.plan,
       })
       .returning()
       .all();
@@ -73,6 +74,7 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
           hasLairAction: p.hasLairAction,
           groupId,
           groupLabel: groupId ? p.groupLabel : null,
+          xp: p.xp ?? (p.entityType === "npc" ? plannedXp(source.plan, p) : null),
         })
         .run();
     });

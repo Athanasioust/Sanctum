@@ -102,7 +102,7 @@ import {
 } from "@/lib/conditions";
 import { rollDie } from "@/lib/dnd";
 import { cn } from "@/lib/utils";
-import { rateEncounter, difficultyKey, DIFFICULTY_STYLES } from "@/lib/encounter";
+import { rateLiveFight, difficultyKey, DIFFICULTY_STYLES } from "@/lib/encounter";
 import {
   actedProgress,
   currentSlotIndex,
@@ -116,7 +116,7 @@ import { useT } from "@/components/i18n/i18n-provider";
 import { portraitKey } from "@/lib/portrait-key";
 import { applyHpDelta, concentrationDc } from "@/lib/combat-hp";
 import { announceCombatChange, useCombatChanges } from "@/lib/combat-sync";
-import type { CombatParticipant, CombatLogEntry, Encounter } from "@/db/schema";
+import type { CombatParticipant, CombatLogEntry, Encounter, EncounterPlan } from "@/db/schema";
 
 export type Addable = {
   id: number;
@@ -892,7 +892,12 @@ export function CombatTracker({
               Next turn <ChevronRight className="size-4" />
             </Button>
           </div>
-          <LiveDifficulty parts={parts} partyLevels={partyLevels} npcXp={npcXp} />
+          <LiveDifficulty
+            plan={encounter.plan}
+            parts={parts}
+            partyLevels={partyLevels}
+            npcXp={npcXp}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -1082,39 +1087,45 @@ export function CombatTracker({
  * one, so the DM can see at a glance whether reinforcements tipped it over.
  */
 function LiveDifficulty({
+  plan,
   parts,
   partyLevels,
   npcXp,
 }: {
+  plan: EncounterPlan | null;
   parts: CombatParticipant[];
   partyLevels: Record<number, number>;
   npcXp: Record<number, number>;
 }) {
   const t = useT();
-  const levels: number[] = [];
-  const xps: number[] = [];
-  for (const p of parts) {
-    if (p.entityId == null) continue;
-    if (p.entityType === "character" && partyLevels[p.entityId]) {
-      levels.push(partyLevels[p.entityId]);
-    } else if (p.entityType === "npc" && npcXp[p.entityId]) {
-      xps.push(npcXp[p.entityId]);
-    }
+  const rating = rateLiveFight(plan, parts, partyLevels, npcXp);
+  if (!rating) return null;
+  const is2024 = rating.ruleset === "2024";
+  // 2024 bands are budgets (the most XP each may spend); 2014's are where each starts.
+  const bands = rating.bands.map(
+    (b) => `${t(difficultyKey(b.band))} ${is2024 ? "≤ " : ""}${b.xp.toLocaleString()}`,
+  );
+  if (is2024) {
+    const high = rating.bands[rating.bands.length - 1].xp;
+    bands.push(`${t(difficultyKey("Deadly"))} > ${high.toLocaleString()}`);
   }
-  if (levels.length === 0 || xps.length === 0) return null;
-  const rating = rateEncounter(xps, levels);
-  const th = rating.thresholds;
   return (
     <div
       className="hidden text-center sm:block"
-      title={`${t("encounter.liveHint")}
-${t("difficulty.easy")} ${th.easy} · ${t("difficulty.medium")} ${th.medium} · ${t("difficulty.hard")} ${th.hard} · ${t("difficulty.deadly")} ${th.deadly}`}
+      data-testid="live-difficulty"
+      data-ruleset={rating.ruleset}
+      data-band={rating.difficulty}
+      title={[
+        t(is2024 ? "encounter.ruleset2024" : "encounter.ruleset2014"),
+        t("encounter.liveHint"),
+        bands.join(" · "),
+      ].join("\n")}
     >
       <p className="text-xs uppercase text-muted-foreground">{t("encounter.difficulty")}</p>
       <p className={cn("text-sm font-semibold", DIFFICULTY_STYLES[rating.difficulty])}>
         {t(difficultyKey(rating.difficulty))}
         <span className="ml-1 font-normal text-muted-foreground tabular-nums">
-          {rating.adjustedXp.toLocaleString()} XP
+          {rating.comparedXp.toLocaleString()} XP
         </span>
       </p>
     </div>

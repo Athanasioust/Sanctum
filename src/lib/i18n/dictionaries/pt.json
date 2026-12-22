@@ -93,7 +93,7 @@
   "encounter.addOneHint": "A dificuldade do combate se adicionar mais um",
   "encounter.fits": "adequado ao grupo",
   "encounter.fitsHint": "Sozinha, esta criatura é um combate médio ou difícil para o grupo escolhido",
-  "encounter.liveHint": "Calculado a partir das personagens jogadoras e criaturas do bestiário neste combate. Criaturas adicionadas rapidamente não têm XP e não contam.",
+  "encounter.liveHint": "Calculado a partir das personagens jogadoras deste combate, dos jogadores extra do plano e de todos os monstros com XP. Criaturas adicionadas rapidamente não têm XP e não contam.",
   "combat.lair": "Covil",
   "combat.lairUsed": "Ação de covil",
   "combat.lairRow": "Ações de covil",

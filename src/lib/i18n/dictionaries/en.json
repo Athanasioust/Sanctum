@@ -93,7 +93,7 @@
   "encounter.addOneHint": "The fight's difficulty if you add one more of these",
   "encounter.fits": "fits your party",
   "encounter.fitsHint": "On its own this creature is a Medium or Hard fight for the selected party",
-  "encounter.liveHint": "Rated from the player characters and bestiary creatures in this fight. Quick-added creatures have no XP and aren't counted.",
+  "encounter.liveHint": "Rated from the player characters in this fight, any extra players in its plan, and every monster with XP. Quick-added creatures have no XP and aren't counted.",
   "combat.lair": "Lair",
   "combat.lairUsed": "Lair action",
   "combat.lairRow": "Lair Actions",

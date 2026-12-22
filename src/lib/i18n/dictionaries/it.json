@@ -93,7 +93,7 @@
   "encounter.addOneHint": "La difficoltà dello scontro se ne aggiungi un altro",
   "encounter.fits": "adatto al gruppo",
   "encounter.fitsHint": "Da sola, questa creatura è uno scontro medio o difficile per il gruppo scelto",
-  "encounter.liveHint": "Valutato sui personaggi giocanti e sulle creature del bestiario in questo scontro. Le creature aggiunte al volo non hanno PE e non contano.",
+  "encounter.liveHint": "Valutato sui personaggi giocanti in questo scontro, sugli eventuali giocatori extra del piano e su tutti i mostri con PE. Le creature aggiunte al volo non hanno PE e non contano.",
   "combat.lair": "Tana",
   "combat.lairUsed": "Azione di tana",
   "combat.lairRow": "Azioni di tana",

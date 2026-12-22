@@ -176,6 +176,13 @@
       "when": 1797521655274,
       "tag": "0024_lyrical_the_call",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "6",
+      "when": 1797946746572,
+      "tag": "0025_wandering_deathbird",
+      "breakpoints": true
     }
   ]
 }

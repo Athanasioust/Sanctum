@@ -541,7 +541,11 @@ export const encounters = sqliteTable("encounters", {
   lairTurnActive: integer("lair_turn_active", { mode: "boolean" })
     .notNull()
     .default(false),
-  /** The Encounter Builder's plan, for a saved encounter planned there (1.4). */
+  /**
+   * The Encounter Builder's plan, for an encounter planned there. A saved one
+   * has had it since 1.4; since 1.5 a live fight keeps it too, so the tracker
+   * can rate the fight by the plan's rules and extra players.
+   */
   plan: text("plan", { mode: "json" }).$type<EncounterPlan | null>(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
@@ -609,6 +613,12 @@ export const combatParticipants = sqliteTable("combat_participants", {
    * always shown by name whatever this says.
    */
   nameRevealed: integer("name_revealed", { mode: "boolean" }).notNull().default(false),
+  /**
+   * XP this creature adds to the fight's difficulty, set by the Encounter
+   * Builder. It is the only record of it for a monster planned by CR alone,
+   * which has no stat block to look up. Null on everything added by other means.
+   */
+  xp: integer("xp"),
 });
 
 /* -------------------------------------------------------------------------- */

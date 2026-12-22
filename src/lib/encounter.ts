@@ -1,16 +1,21 @@
 /**
  * 5e encounter-difficulty math, in two rulesets:
  *
- *  - 2024 (the default in the Encounter Builder): the 2024 Dungeon Master's
- *    Guide XP-budget method. See `XP_BUDGET_2024` below.
+ *  - 2024 (the default): the 2024 Dungeon Master's Guide XP-budget method. See
+ *    `XP_BUDGET_2024` below.
  *  - 2014: the 2014 DMG XP-threshold method with its encounter multiplier.
- *    The combat tracker's live difficulty badge uses this one.
+ *
+ * The Encounter Builder rates a plan with `ratePlan`, under the ruleset the DM
+ * picked. The combat tracker's live badge rates the running fight with
+ * `rateLiveFight`, which applies the same function under the plan's ruleset,
+ * or 2024 when the fight wasn't planned.
  *
  * Monster XP by challenge rating is the shared `CR_XP` table in
  * `src/lib/constants.ts`; the 2024 Monster Manual keeps the same values.
  */
 
 import { CR_XP } from "@/lib/constants";
+import type { CombatParticipant, EncounterPlan } from "@/db/schema";
 
 export type Difficulty = "Trivial" | "Easy" | "Medium" | "Hard" | "Deadly";
 
@@ -271,6 +276,102 @@ export function ratePlan(ruleset: Ruleset, monsterXps: number[], partyLevels: nu
       { band: "Hard", xp: budget.high },
     ],
   };
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Rating the fight in progress                                               */
+/* -------------------------------------------------------------------------- */
+
+type FightParticipant = Pick<CombatParticipant, "entityId" | "entityType" | "xp">;
+
+/**
+ * The levels of everyone fighting on the party's side: each player character in
+ * the fight once, then the plan's "N players at level X" rows.
+ *
+ * Those rows stand for players without a campaign character. If the DM later
+ * adds a character the plan didn't list, that is taken to be one of them, so
+ * the character fills the extra seat closest to its level rather than being
+ * counted on top of it.
+ */
+function livePartyLevels(
+  plan: EncounterPlan | null,
+  participants: FightParticipant[],
+  partyLevels: Record<number, number>,
+): number[] {
+  const planned = new Map<number, number>();
+  for (const m of plan?.party ?? []) {
+    if (m.characterId !== undefined) planned.set(m.characterId, m.level);
+  }
+  const seats = (plan?.extraParty ?? []).flatMap((e) => Array<number>(e.count).fill(e.level));
+
+  const levels: number[] = [];
+  const seen = new Set<number>();
+  for (const p of participants) {
+    if (p.entityType !== "character" || p.entityId === null || seen.has(p.entityId)) continue;
+    seen.add(p.entityId);
+    // A character deleted since still counts at the level planned.
+    const level = partyLevels[p.entityId] ?? planned.get(p.entityId);
+    if (!level) continue;
+    levels.push(level);
+    if (!planned.has(p.entityId) && seats.length > 0) {
+      const distances = seats.map((seat) => Math.abs(seat - level));
+      seats.splice(distances.indexOf(Math.min(...distances)), 1);
+    }
+  }
+  return [...levels, ...seats];
+}
+
+/**
+ * Rate the running fight the way the builder rated its plan. Null when there is
+ * nothing to weigh: no players with a level, or no monsters with XP.
+ *
+ * `xp` on a participant marks a monster the builder put there, counted even at
+ * 0 XP because 2014's multiplier counts heads. Other creatures count when their
+ * stat block has XP. A stat block's current XP wins over the recorded one, as
+ * it does when the plan is reopened in the builder.
+ */
+export function rateLiveFight(
+  plan: EncounterPlan | null,
+  participants: FightParticipant[],
+  partyLevels: Record<number, number>,
+  npcXp: Record<number, number>,
+): PlanRating | null {
+  const xps: number[] = [];
+  for (const p of participants) {
+    if (p.entityType === "character") continue;
+    const current = p.entityId === null ? undefined : npcXp[p.entityId];
+    if (p.xp === null && !current) continue;
+    xps.push(current ?? p.xp ?? 0);
+  }
+  const levels = livePartyLevels(plan, participants, partyLevels);
+  if (levels.length === 0 || xps.length === 0) return null;
+  return ratePlan(plan?.ruleset ?? "2024", xps, levels);
+}
+
+/**
+ * Whether a saved encounter still holds exactly who its plan lists. A fight
+ * saved after reinforcements joined doesn't, and reopening its plan in the
+ * builder would lose them.
+ */
+export function planMatchesRoster(plan: EncounterPlan, combatants: number): boolean {
+  return combatants === plan.party.length + plan.monsters.reduce((n, m) => n + m.count, 0);
+}
+
+/**
+ * The XP of a monster in a plan saved before participants recorded their own
+ * (1.4), found by the name the builder gave it. Null when nothing matches.
+ */
+export function plannedXp(
+  plan: EncounterPlan | null,
+  participant: { name: string; groupLabel: string | null },
+): number | null {
+  const match = plan?.monsters.find(
+    (m) =>
+      m.name === participant.groupLabel ||
+      m.name === participant.name ||
+      (m.count > 1 && m.name === participant.name.replace(/ \d+$/, "")),
+  );
+  return match?.xp ?? null;
 }
 
 /* -------------------------------------------------------------------------- */

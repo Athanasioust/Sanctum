@@ -93,7 +93,7 @@
   "encounter.addOneHint": "Difficulté du combat si vous en ajoutez un de plus",
   "encounter.fits": "adapté au groupe",
   "encounter.fitsHint": "Seule, cette créature représente un combat moyen ou difficile pour le groupe choisi",
-  "encounter.liveHint": "Évalué d'après les personnages joueurs et les créatures du bestiaire de ce combat. Les créatures ajoutées rapidement n'ont pas de PX et ne comptent pas.",
+  "encounter.liveHint": "Évalué d'après les personnages joueurs de ce combat, les joueurs supplémentaires prévus dans son plan et tous les monstres ayant des PX. Les créatures ajoutées rapidement n'ont pas de PX et ne comptent pas.",
   "combat.lair": "Antre",
   "combat.lairUsed": "Action d'antre",
   "combat.lairRow": "Actions d'antre",
