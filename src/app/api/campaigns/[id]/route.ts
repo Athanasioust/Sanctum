@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
+import { deleteOwnedByCampaign } from "@/db/owned";
 import { campaigns } from "@/db/schema";
 import { ApiError, apiRoute, json, readJson, parseBody, requireId } from "@/lib/api";
 import { campaignUpdateSchema } from "@/lib/validators";
@@ -27,7 +28,12 @@ export const PATCH = apiRoute<Params>(async (req, { params }) => {
 
 export const DELETE = apiRoute<Params>(async (_req, { params }) => {
   const id = requireId((await params).id);
-  const [row] = await db.delete(campaigns).where(eq(campaigns.id, id)).returning();
+  // Characters and NPCs go with the campaign by foreign key; what they own has
+  // none, so it is deleted first, in the same transaction.
+  const row = db.transaction((tx) => {
+    deleteOwnedByCampaign(tx, id);
+    return tx.delete(campaigns).where(eq(campaigns.id, id)).returning().get();
+  });
   if (!row) throw new ApiError("Campaign not found", 404);
   return json({ success: true });
 });

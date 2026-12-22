@@ -3,10 +3,10 @@ import { randomUUID } from "node:crypto";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { db } from "@/db";
+import { deleteOwned, OWNED_TABLES } from "@/db/owned";
 import {
   characterResources,
   characters,
-  inventoryItems,
   magicItems,
   notes,
   npcRelationships,
@@ -14,8 +14,6 @@ import {
   quests,
   rumors,
   shops,
-  spellSlots,
-  spells,
 } from "@/db/schema";
 import { ApiError } from "@/lib/api";
 
@@ -122,7 +120,7 @@ export function bulkDelete(entity: BulkEntity, campaignId: number, ids: number[]
 
     const children: Snapshot["children"] = [];
     if (cfg.ownerType) {
-      for (const table of [spells, spellSlots, inventoryItems]) {
+      for (const table of OWNED_TABLES) {
         const owned = tx
           .select()
           .from(table)
@@ -162,11 +160,7 @@ export function bulkDelete(entity: BulkEntity, campaignId: number, ids: number[]
     // Polymorphic children have no foreign key, so they go by hand; the rest
     // cascade or are nulled by the database.
     if (cfg.ownerType) {
-      for (const table of [spells, spellSlots, inventoryItems]) {
-        tx.delete(table)
-          .where(and(inArray(table.ownerId, found), eq(table.ownerType, cfg.ownerType)))
-          .run();
-      }
+      deleteOwned(tx, cfg.ownerType, found);
     }
     tx.delete(cfg.table).where(inArray(cfg.idColumn, found)).run();
 

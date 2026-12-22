@@ -2,6 +2,7 @@ import { and, asc, desc, eq, type SQL } from "drizzle-orm";
 import type { SQLiteColumn, SQLiteTable } from "drizzle-orm/sqlite-core";
 import type { ZodType } from "zod";
 import { db } from "@/db";
+import { deleteOwned, type OwnerType } from "@/db/owned";
 import {
   ApiError,
   apiRoute,
@@ -25,17 +26,11 @@ type CrudConfig = {
   /** Numeric filter columns supported as query params, e.g. { ownerId: spells.ownerId }. */
   numericFilterColumns?: Record<string, SQLiteColumn>;
   /**
-   * Owner-scoped child tables to delete alongside the row. These use a
-   * polymorphic ownerId/ownerType (no DB foreign key), so they must be cleaned
-   * up manually on delete to avoid orphaned rows. Requires `ownerTypeValue`.
+   * Set when this entity owns spells, spell slots and inventory. Those rows use
+   * a polymorphic ownerId/ownerType (no DB foreign key), so deleting the entity
+   * deletes them too, in the same transaction.
    */
-  cascadeOwned?: {
-    table: SQLiteTable;
-    ownerIdColumn: SQLiteColumn;
-    ownerTypeColumn: SQLiteColumn;
-  }[];
-  /** The ownerType value matching this entity (e.g. "character" or "npc"). */
-  ownerTypeValue?: string;
+  ownerType?: OwnerType;
 };
 
 /** Build GET (list) and POST (create) handlers for a collection route. */
@@ -129,20 +124,10 @@ export function itemHandlers(cfg: CrudConfig) {
 
     // When the entity owns polymorphic child rows (spells, inventory, etc.),
     // delete them and the row together in one transaction so nothing is orphaned.
-    if (cfg.cascadeOwned?.length && cfg.ownerTypeValue) {
-      const owned = cfg.cascadeOwned;
-      const ownerTypeValue = cfg.ownerTypeValue;
+    if (cfg.ownerType) {
+      const { ownerType } = cfg;
       const deleted = db.transaction((tx) => {
-        for (const child of owned) {
-          tx.delete(child.table)
-            .where(
-              and(
-                eq(child.ownerIdColumn, id),
-                eq(child.ownerTypeColumn, ownerTypeValue),
-              ),
-            )
-            .run();
-        }
+        deleteOwned(tx, ownerType, [id]);
         const [row] = tx
           .delete(cfg.table)
           .where(eq(cfg.idColumn, id))
