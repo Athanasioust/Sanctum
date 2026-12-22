@@ -489,21 +489,30 @@ function closeSplash() {
   splashWindow = null;
 }
 
-/**
- * Whether `target` is one of Sanctum's own pop-out panels (the combat tracker
- * or soundpad in a window of its own) on the server this app is running.
- */
 /** Exposes the few desktop-only calls pages may make (see preload.js). */
 const PRELOAD = path.join(__dirname, "preload.js");
 
-function isPopoutUrl(target) {
+/** Whether `target` is on the server this app is running. */
+function isOwnUrl(target) {
   if (!serverUrl) return false;
   try {
-    const url = new URL(target);
-    return url.origin === new URL(serverUrl).origin && url.pathname.startsWith("/popout/");
+    return new URL(target).origin === new URL(serverUrl).origin;
   } catch {
     return false;
   }
+}
+
+/**
+ * Whether `target` is one of Sanctum's own pop-out panels (the combat tracker
+ * or soundpad in a window of its own).
+ */
+function isPopoutUrl(target) {
+  return isOwnUrl(target) && new URL(target).pathname.startsWith("/popout/");
+}
+
+/** Hand a web or mail link to the system. Any other scheme is ignored. */
+function openOutside(target) {
+  if (/^(https?|mailto):/i.test(target)) shell.openExternal(target);
 }
 
 /**
@@ -534,10 +543,15 @@ function routeWindowOpens(contents) {
         },
       };
     }
-    if (target.startsWith("http://") || target.startsWith("https://")) {
-      shell.openExternal(target);
-    }
+    openOutside(target);
     return { action: "deny" };
+  });
+  // The same goes for a plain navigation (a link dragged onto the window, or
+  // one opened in place): the window only ever shows Sanctum itself.
+  contents.on("will-navigate", (event) => {
+    if (isOwnUrl(event.url)) return;
+    event.preventDefault();
+    openOutside(event.url);
   });
   contents.on("did-create-window", (child) => {
     routeWindowOpens(child.webContents);

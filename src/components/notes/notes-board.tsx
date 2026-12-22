@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Pin, PinOff, Pencil, Plus } from "lucide-react";
+import { useRef, useState } from "react";
+import { ChevronDown, Pin, PinOff, Pencil, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,7 +14,14 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Field } from "@/components/shared/form";
+import { MarkdownHelp } from "@/components/shared/markdown-help";
 import { SaveStatus, useAutosave } from "@/components/shared/autosave";
 import { useT } from "@/components/i18n/i18n-provider";
 import { DeleteIconButton } from "@/components/shared/delete-icon-button";
@@ -28,7 +35,8 @@ import {
 } from "@/components/shared/bulk-select";
 import { NOTE_COLORS } from "@/lib/constants";
 import { noteColorClasses } from "@/lib/ui";
-import { renderMarkdown } from "@/lib/markdown";
+import { renderMarkdown, toggleTask } from "@/lib/markdown";
+import { NOTE_TEMPLATES, noteFromTemplate, noteTemplateTitle, type NoteTemplate } from "@/lib/note-templates";
 import { cn } from "@/lib/utils";
 import { StickyNote } from "lucide-react";
 import type { Note } from "@/db/schema";
@@ -66,6 +74,47 @@ export function NotesBoard({
     }
   }
 
+  // Saves for one note go out in order, so quick clicks can't land reversed.
+  const taskSaves = useRef(new Map<number, Promise<void>>());
+
+  /** Tick a checklist box in place: the note's text changes, and is saved. */
+  function toggleBox(event: React.MouseEvent<HTMLElement>, note: Note) {
+    const box = event.target;
+    if (!(box instanceof HTMLInputElement) || !box.dataset.task) return;
+    const line = Number(box.dataset.task);
+    const board = event.currentTarget;
+    const content = toggleTask(note.content, line);
+    upsert({ ...note, content });
+    // The text is drawn afresh, which would drop a keyboard user's place in it.
+    requestAnimationFrame(() => {
+      board.querySelector<HTMLElement>(`[data-task="${line}"]`)?.focus({ preventScroll: true });
+    });
+    const previous = taskSaves.current.get(note.id) ?? Promise.resolve();
+    taskSaves.current.set(
+      note.id,
+      previous.then(async () => {
+        try {
+          await api.patch(`/api/notes/${note.id}`, { content });
+        } catch {
+          toast.error(t("notes.taskFailed"));
+          setNotes((prev) =>
+            prev.map((n) => (n.id === note.id ? { ...n, content: toggleTask(n.content, line) } : n)),
+          );
+        }
+      }),
+    );
+  }
+
+  async function createFromTemplate(template: NoteTemplate) {
+    try {
+      const note = await api.post<Note>("/api/notes", { ...noteFromTemplate(t, template), campaignId });
+      upsert(note);
+      toast.success(t("notes.templateCreated").replace("{name}", note.title));
+    } catch {
+      toast.error(t("notes.templateFailed"));
+    }
+  }
+
   const selection = useBulkSelection(sorted.map((n) => n.id));
   const deleteMany = useBulkDelete<Note>({
     entity: "notes",
@@ -88,6 +137,20 @@ export function NotesBoard({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-end gap-2">
         <BulkToolbar selection={selection} total={sorted.length} onDelete={deleteMany} />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline">
+              {t("notes.fromTemplate")} <ChevronDown className="size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {NOTE_TEMPLATES.map((template) => (
+              <DropdownMenuItem key={template} onSelect={() => void createFromTemplate(template)}>
+                {noteTemplateTitle(t, template)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
         <NoteDialog campaignId={campaignId} onSaved={upsert} />
       </div>
 
@@ -147,7 +210,13 @@ export function NotesBoard({
               {note.content ? (
                 <div
                   className="prose prose-invert prose-sm mt-2 text-sm text-muted-foreground"
-                  dangerouslySetInnerHTML={{ __html: renderMarkdown(note.content, { secretLabel: t("secret.label") }) }}
+                  onClick={(e) => toggleBox(e, note)}
+                  dangerouslySetInnerHTML={{
+                    __html: renderMarkdown(note.content, {
+                      secretLabel: t("secret.label"),
+                      interactiveTasks: true,
+                    }),
+                  }}
                 />
               ) : null}
             </div>
@@ -267,6 +336,7 @@ function NoteDialog({
                 rows={6}
               />
             )}
+            <MarkdownHelp />
           </Field>
           <Field label="Color">
             <div className="flex flex-wrap gap-2">

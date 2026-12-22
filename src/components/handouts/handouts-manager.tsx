@@ -24,6 +24,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Field } from "@/components/shared/form";
+import { MarkdownHelp } from "@/components/shared/markdown-help";
 import { useT } from "@/components/i18n/i18n-provider";
 import { EmptyState } from "@/components/shared/empty-state";
 import { api } from "@/lib/client";
@@ -127,6 +128,7 @@ function HandoutDialog({
                 className="font-mono text-sm"
               />
             )}
+            <MarkdownHelp />
             <p className="mt-1 text-xs text-muted-foreground">{t("secret.hint")}</p>
           </Field>
           <label className="flex cursor-pointer items-center gap-2 text-sm">

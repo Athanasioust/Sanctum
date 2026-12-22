@@ -638,6 +638,27 @@
   margin-bottom: 0.25em;
 }
 
+/* Tables, checklists and links from renderMarkdown. Borders follow the text
+   colour, so they fit every theme, note colour and the parchment handout. The
+   offline atlas file has its own copy of these (src/lib/atlas/export.ts). */
+.md-table { overflow-x: auto; max-width: 100%; margin: 0.6em 0; }
+.md-table table { border-collapse: collapse; }
+.md-table th, .md-table td {
+  border: 1px solid color-mix(in oklab, currentColor 28%, transparent);
+  padding: 0.3em 0.65em;
+  text-align: left;
+  vertical-align: top;
+}
+.md-table th { font-weight: 600; background: color-mix(in oklab, currentColor 9%, transparent); }
+.md-table td:empty::after { content: "\00a0"; }
+.md-tasks { list-style: none; padding-left: 0; margin: 0.3em 0; }
+.md-task label { display: flex; align-items: baseline; gap: 0.5em; }
+.md-task input { flex: none; accent-color: var(--primary); translate: 0 0.12em; }
+.md-task input[data-task] { cursor: pointer; }
+.md-task span { min-width: 0; overflow-wrap: anywhere; }
+.md-link { color: var(--primary); text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.atlas-popup .atlas-popup-body a.md-link { color: var(--primary); }
+
 /* -------------------------------------------------------------------------- */
 /*  Handout export (/print/handout/[id])                                       */
 /* -------------------------------------------------------------------------- */
@@ -738,6 +759,14 @@
 .handout-doc-body pre code { background: none; padding: 0; }
 .handout-doc-body .md-secret { border-color: #9a7428; background: rgba(184, 145, 62, 0.12); }
 .handout-doc-body .md-secret-label { color: #7a5a1c; }
+.handout-doc-body ul.md-tasks { list-style: none; padding-left: 0; }
+.handout-doc-body .md-task input { color-scheme: light; }
+.handout-doc-body .md-link { color: #7a5a1c; }
+.handout-doc-body .md-table th, .handout-doc-body .md-table td { border-color: rgba(120, 90, 40, 0.45); }
+.handout-doc-body .md-table th { background: rgba(120, 90, 40, 0.12); }
+/* A saved page or picture can't be scrolled: let a wide table wrap instead. */
+.handout-doc-body .md-table { overflow-x: visible; }
+.handout-doc-body .md-table tr { break-inside: avoid; }
 .handout-doc-dm-copy {
   text-align: center;
   font-size: 0.75rem;
