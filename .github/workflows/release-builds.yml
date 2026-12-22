@@ -9,6 +9,10 @@
 #     does NOT fire a push event, so without this trigger nothing would build.
 #   - every tag matching v* pushed with git push (e.g. git push origin v1.2.0)
 #   - by hand: gh workflow run release-builds.yml -f tag=v1.1.0
+#     Add -f platform=linux or -f platform=macos to build just one of them, and
+#     -f mac_runner=macos-15-intel when GitHub has no Apple Silicon runner free.
+#     Either runner builds both Mac versions. Let one run finish before starting
+#     another for the same tag: the newer run cancels the older one.
 #
 # Pushing a tag and then publishing its release fires two runs. They share a
 # concurrency group per tag and the newer one cancels the older, so only the
@@ -39,6 +43,23 @@ on:
         description: "Existing tag to build, e.g. v1.1.0"
         required: false
         type: string
+      platform:
+        description: "Which builds to run"
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - linux
+          - macos
+      mac_runner:
+        description: "Runner for the macOS build (both build Intel and Apple Silicon)"
+        required: false
+        type: choice
+        default: macos-latest
+        options:
+          - macos-latest
+          - macos-15-intel
 
 permissions:
   contents: write
@@ -54,7 +75,9 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  # The inputs are empty for release and tag triggers, so those build both.
   linux:
+    if: inputs.platform != 'macos'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -166,7 +189,8 @@ jobs:
           "$b" push dist/*.tar.gz   athanasioust/sanctum:linux-tar      --userversion "$VERSION"
 
   macos:
-    runs-on: macos-latest
+    if: inputs.platform != 'linux'
+    runs-on: ${{ inputs.mac_runner || 'macos-latest' }}
     timeout-minutes: 60
     steps:
       - name: Check out the tag
@@ -246,6 +270,32 @@ jobs:
           [ "$found" -ge 2 ] || { echo "::error::expected an x64 and an arm64 app, found $found"; exit 1; }
           echo "Leak guard passed (build succeeded)."
 
+      # One run packages both architectures, so one of them never matches the
+      # runner. A wrong-architecture better-sqlite3 or a broken signature only
+      # shows up when a user opens the app, so stop here, before any upload.
+      - name: Check architectures and signatures
+        shell: bash
+        run: |
+          check() {
+            local app="$1" want="$2" got count=0 f
+            test -d "$app" || { echo "::error::$app not found"; ls dist/; exit 1; }
+            got="$(lipo -archs "$app/Contents/MacOS/Sanctum")"
+            echo "$app: main executable is $got"
+            [ "$got" = "$want" ] || { echo "::error::$app is $got, expected $want"; exit 1; }
+            while IFS= read -r f; do
+              got="$(lipo -archs "$f")"
+              echo "  $got  ${f#"$app"/}"
+              [ "$got" = "$want" ] || { echo "::error::$f is $got, expected $want"; exit 1; }
+              count=$((count+1))
+            done < <(find "$app" -name '*.node')
+            # node_modules/better-sqlite3 and the copy under .next/node_modules.
+            [ "$count" -ge 2 ] || { echo "::error::$app has $count .node files, expected at least 2"; exit 1; }
+            codesign --verify --deep --verbose=2 "$app" || { echo "::error::$app has an invalid signature"; exit 1; }
+          }
+          echo "Runner: $(uname -m)"
+          check dist/mac/Sanctum.app x86_64
+          check dist/mac-arm64/Sanctum.app arm64
+
       - name: List dist/
         run: ls -la dist/
 
@@ -292,7 +342,12 @@ jobs:
             echo "BUTLER_API_KEY is not set; skipping the itch push. The files are on the Release and in this run's artifacts."
             exit 0
           fi
-          curl -sSfL -o butler.zip https://broth.itch.zone/butler/darwin-arm64/LATEST/archive/default
+          case "$(uname -m)" in
+            arm64)  butler_platform=darwin-arm64 ;;
+            x86_64) butler_platform=darwin-amd64 ;;
+            *) echo "::error::no butler build for $(uname -m)"; exit 1 ;;
+          esac
+          curl -sSfL -o butler.zip "https://broth.itch.zone/butler/$butler_platform/LATEST/archive/default"
           unzip -q butler.zip -d "$RUNNER_TEMP/butler" && chmod +x "$RUNNER_TEMP/butler/butler"
           b="$RUNNER_TEMP/butler/butler"
           # DMG names come from electron-builder.yml: Sanctum-${version}-${arch}.dmg
