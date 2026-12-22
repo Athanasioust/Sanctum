@@ -839,5 +839,8 @@
   "shortcuts.pdfNext": "Página siguiente del PDF abierto",
   "shortcuts.undo": "Deshacer",
   "shortcuts.redo": "Rehacer",
-  "shortcuts.deleteSelected": "Eliminar lo seleccionado"
+  "shortcuts.deleteSelected": "Eliminar lo seleccionado",
+  "atlas.exportSkipped": "No se incluyeron en el archivo porque su imagen falta o aún no está lista: {names}",
+  "atlas.exportUnreadable": "No se encuentra el archivo de imagen de este mapa, así que no hay nada que exportar. Vuelve a subir la imagen.",
+  "atlas.exportFailed": "La exportación ha fallado"
 }

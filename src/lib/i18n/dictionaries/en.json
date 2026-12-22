@@ -839,5 +839,8 @@
   "shortcuts.pdfNext": "Next page of the open PDF",
   "shortcuts.undo": "Undo",
   "shortcuts.redo": "Redo",
-  "shortcuts.deleteSelected": "Delete what is selected"
+  "shortcuts.deleteSelected": "Delete what is selected",
+  "atlas.exportSkipped": "Left out of the file because their image is missing or isn't ready: {names}",
+  "atlas.exportUnreadable": "This map's image file can't be found, so there is nothing to export. Upload the image again.",
+  "atlas.exportFailed": "The export failed"
 }

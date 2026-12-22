@@ -15,13 +15,15 @@ export const GET = apiRoute<Params>(async (req, { params }) => {
   const variant = url.searchParams.get("variant") === "player" ? "player" : "dm";
   const scope = url.searchParams.get("scope") === "tree" ? "tree" : "map";
   const { t } = await getTranslation();
-  const { filename, html } = await buildAtlasExport({ mapId: id, variant, scope, t });
+  const { filename, html, skipped } = await buildAtlasExport({ mapId: id, variant, scope, t });
   return new Response(html, {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
       "Cache-Control": "no-store",
+      // Names of maps that had to be left out, for the DM's page to show.
+      "X-Skipped-Maps": encodeURIComponent(JSON.stringify(skipped)),
     },
   });
 });

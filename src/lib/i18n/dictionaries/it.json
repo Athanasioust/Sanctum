@@ -839,5 +839,8 @@
   "shortcuts.pdfNext": "Pagina successiva del PDF aperto",
   "shortcuts.undo": "Annulla",
   "shortcuts.redo": "Ripeti",
-  "shortcuts.deleteSelected": "Elimina la selezione"
+  "shortcuts.deleteSelected": "Elimina la selezione",
+  "atlas.exportSkipped": "Escluse dal file perché l'immagine manca o non è ancora pronta: {names}",
+  "atlas.exportUnreadable": "Il file immagine di questa mappa non si trova, quindi non c'è nulla da esportare. Carica di nuovo l'immagine.",
+  "atlas.exportFailed": "L'esportazione non è riuscita"
 }

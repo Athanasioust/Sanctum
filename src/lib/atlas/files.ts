@@ -33,11 +33,22 @@ const MIME: Record<string, string> = {
   webp: "image/webp",
 };
 
-/** An uploaded image as a data: URI, for the standalone export. */
-export async function uploadAsDataUri(url: string | null | undefined): Promise<string | null> {
-  const file = uploadFilePath(url);
+/**
+ * One of the sample campaign's own maps, `/sample/<name>.svg`. These ship with
+ * the app in public/ (the packaged server runs from the folder that holds it).
+ * Only SVGs we made ourselves are ever read this way; uploads stay raster.
+ */
+function sampleFilePath(url: string | null | undefined): string | null {
+  const m = /^\/sample\/([a-z0-9-]+\.svg)$/.exec(url ?? "");
+  return m ? path.join(process.cwd(), "public", "sample", m[1]) : null;
+}
+
+/** A map image as a data: URI, for the standalone export. Null if it can't be read. */
+export async function mapImageAsDataUri(url: string | null | undefined): Promise<string | null> {
+  const sample = sampleFilePath(url);
+  const file = sample ?? uploadFilePath(url);
   if (!file) return null;
-  const mime = MIME[path.extname(file).slice(1).toLowerCase()];
+  const mime = sample ? "image/svg+xml" : MIME[path.extname(file).slice(1).toLowerCase()];
   if (!mime) return null;
   try {
     const buf = await fs.readFile(file);

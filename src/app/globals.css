@@ -319,7 +319,8 @@
   --accent-foreground: #ffffff;
   --destructive: #ff5c5c;
   --destructive-foreground: #000000;
-  --danger: #ff5c5c;
+  /* Lighter than --destructive: it has to read on that colour's 30% tint. */
+  --danger: #ff7676;
   --success: #00c853;
   --success-foreground: #000000;
   --warning: #ffab00;

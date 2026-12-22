@@ -839,5 +839,8 @@
   "shortcuts.pdfNext": "Nächste Seite der geöffneten PDF",
   "shortcuts.undo": "Rückgängig",
   "shortcuts.redo": "Wiederholen",
-  "shortcuts.deleteSelected": "Auswahl löschen"
+  "shortcuts.deleteSelected": "Auswahl löschen",
+  "atlas.exportSkipped": "Nicht in der Datei enthalten, weil das Bild fehlt oder noch nicht fertig ist: {names}",
+  "atlas.exportUnreadable": "Die Bilddatei dieser Karte wurde nicht gefunden, daher gibt es nichts zu exportieren. Lade das Bild erneut hoch.",
+  "atlas.exportFailed": "Der Export ist fehlgeschlagen"
 }

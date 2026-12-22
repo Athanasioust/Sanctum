@@ -11,7 +11,7 @@ import { atlasIconSvg } from "@/lib/atlas/icons";
 import { ATLAS_LINK_LABEL_KEYS, atlasDescendantIds } from "@/lib/atlas/links";
 import { atlasPopupHtml } from "@/lib/atlas/popup";
 import { loadAtlasLinkables, markerLook, markerVisibleToPlayers } from "@/lib/atlas/server";
-import { uploadAsDataUri } from "@/lib/atlas/files";
+import { mapImageAsDataUri } from "@/lib/atlas/files";
 
 export type AtlasExportVariant = "dm" | "player";
 
@@ -45,24 +45,25 @@ async function leafletAssets() {
  * The player variant applies the same rules as the player view: unrevealed
  * child maps, hidden or fogged markers and DM notes are left out, and a fogged
  * map ships only its fog-burned image.
+ *
+ * `skipped` names the maps that belong in the file but have no usable image,
+ * for telling the DM. It is not in the file, which may be for the players.
  */
 export async function buildAtlasExport(opts: {
   mapId: number;
   variant: AtlasExportVariant;
   scope: "map" | "tree";
   t: Translate;
-}): Promise<{ filename: string; html: string }> {
+}): Promise<{ filename: string; html: string; skipped: string[] }> {
   const { mapId, variant, scope, t } = opts;
   const [root] = await db.select().from(atlasMaps).where(eq(atlasMaps.id, mapId));
   if (!root) throw new ApiError("Not found", 404);
   const all = await db.select().from(atlasMaps).where(eq(atlasMaps.campaignId, root.campaignId));
 
   const inTree = scope === "tree" ? atlasDescendantIds(all, root.id) : new Set([root.id]);
-  const included = all.filter((m) => {
-    if (!inTree.has(m.id) || !m.imageUrl) return false;
-    if (variant === "dm" || m.id === root.id) return true;
-    return m.revealToPlayers;
-  });
+  const included = all.filter(
+    (m) => inTree.has(m.id) && (variant === "dm" || m.id === root.id || m.revealToPlayers),
+  );
   const playerImage = (m: AtlasMap) => (variant === "player" && m.fogEnabled ? m.playerImageUrl : m.imageUrl);
   if (!playerImage(root)) {
     throw new ApiError(variant === "player" ? t("atlas.exportNeedsRender") : t("atlas.exportNeedsImage"), 409);
@@ -78,9 +79,15 @@ export async function buildAtlasExport(opts: {
   const recordName = new Map(records.map((r) => [`${r.type}:${r.id}`, r.name]));
 
   const maps: ExportMap[] = [];
+  const skipped: string[] = [];
   for (const m of included) {
-    const image = await uploadAsDataUri(playerImage(m));
-    if (!image) continue; // fogged with no render yet, or the file is gone: leave it out
+    const image = await mapImageAsDataUri(playerImage(m));
+    if (!image) {
+      // No picture, fogged with no render yet, or the file is gone.
+      if (m.id === root.id) throw new ApiError(t("atlas.exportUnreadable"), 409);
+      skipped.push(m.name);
+      continue;
+    }
     maps.push({ id: m.id, name: m.name, image, width: m.width, height: m.height, parent: m.parentMapId, markers: [] });
   }
   const exported = new Map(maps.map((m) => [m.id, m]));
@@ -129,6 +136,7 @@ export async function buildAtlasExport(opts: {
   return {
     filename: `${slug}-${variant === "dm" ? "dm" : "players"}.html`,
     html: page({ title, css, js, license, data }),
+    skipped,
   };
 }
 

@@ -55,6 +55,7 @@ const nextConfig: NextConfig = {
       "uploads/**",
       "* outputs/**",
       "docs/**",
+      "promo-video/**",
       "src/**",
       // sharp is traced in as an optional dependency of Next's image optimizer,
       // which Sanctum never uses (nothing imports next/image). It drags in a

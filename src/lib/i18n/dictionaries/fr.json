@@ -839,5 +839,8 @@
   "shortcuts.pdfNext": "Page suivante du PDF ouvert",
   "shortcuts.undo": "Annuler",
   "shortcuts.redo": "Rétablir",
-  "shortcuts.deleteSelected": "Supprimer la sélection"
+  "shortcuts.deleteSelected": "Supprimer la sélection",
+  "atlas.exportSkipped": "Absentes du fichier, car leur image est manquante ou pas encore prête : {names}",
+  "atlas.exportUnreadable": "Le fichier image de cette carte est introuvable, il n'y a donc rien à exporter. Importez l'image à nouveau.",
+  "atlas.exportFailed": "L'export a échoué"
 }

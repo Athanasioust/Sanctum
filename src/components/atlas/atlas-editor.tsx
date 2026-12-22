@@ -345,12 +345,25 @@ export function AtlasEditor({
         }
       }
     }
-    const a = document.createElement("a");
-    a.href = `/api/atlas-maps/${map.id}/export?variant=${variant}&scope=${scope}`;
-    a.download = "";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    try {
+      const res = await fetch(`/api/atlas-maps/${map.id}/export?variant=${variant}&scope=${scope}`);
+      if (!res.ok) throw new Error((await res.json().catch(() => null))?.error);
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "map.html";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // Long enough for a save dialog left open.
+      setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
+      const skipped: string[] = JSON.parse(decodeURIComponent(res.headers.get("X-Skipped-Maps") ?? "[]"));
+      if (skipped.length > 0) {
+        toast.warning(t("atlas.exportSkipped").replace("{names}", skipped.join(", ")), { duration: 15_000 });
+      }
+    } catch (err) {
+      toast.error((err instanceof Error && err.message) || t("atlas.exportFailed"));
+    }
   }
 
   /* ------------------------------ view model ------------------------------ */
