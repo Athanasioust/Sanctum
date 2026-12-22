@@ -14,6 +14,20 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.5.0",
+    date: "2026-12-22",
+    highlights: [
+      "Better notes: notes, handouts, mind maps and atlas markers now understand tables, checklists and links. Tick a checklist box right on the notes board and it saves itself; players and exports see it as it stands. Links open in your browser. Text inside code blocks is now left exactly as you typed it.",
+      "Note templates: \"New from template\" on the notes board starts you off with a session prep, session recap, NPC, location or shop note. \"Formatting help\" next to the editor shows everything you can type, including :::secret.",
+      "Soundpad crossfade: music and ambience now fade into each other when you change track, start, stop or load a soundscape. Set it from 0 to 10 seconds on the Soundpad page; 0 brings back the hard cut. \"Stop everything\" is still instant.",
+      "Soundpad number keys: give 1 to 9 and 0 to any sound or soundscape and play it from any campaign page, even in the middle of a fight. Keys are saved per campaign and travel with campaign export.",
+      "The soundpad's volumes and tracks, and the way you left the sidebar, are now remembered between launches of the desktop app. Nothing starts playing by itself.",
+      "Keyboard shortcuts: press ? on any campaign page to see them all. d opens the dice, m the soundpad, n a new note, and g followed by a letter goes to a section. They work on Greek and other non-Latin keyboard layouts too, and the combat keys are unchanged.",
+      "The difficulty shown during a fight now matches the Encounter Builder: it uses the rules you planned with (2024 or 2014) and counts extra players and monsters you added by CR alone.",
+      "Fixes: loading a soundscape now really plays it at its saved volumes. Offline atlas exports include the sample campaign's maps, and tell you if a map had to be left out. Error text is easier to read in the High Contrast theme. Deleting a campaign also removes its characters' spells, spell slots and items, and leftovers from campaigns deleted earlier are cleaned up once, after a backup.",
+    ],
+  },
+  {
     version: "1.4.0",
     date: "2026-12-17",
     highlights: [
