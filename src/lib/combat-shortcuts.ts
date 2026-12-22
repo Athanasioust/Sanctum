@@ -1,17 +1,19 @@
+import type { TranslationKey } from "@/lib/i18n";
+
 /**
  * The combat tracker's keyboard shortcuts — listed once here so the "?"
  * cheat-sheet and the rules reference never disagree with what the keys do.
  */
-export const COMBAT_SHORTCUTS: { keys: string[]; action: string }[] = [
-  { keys: ["Space", "→"], action: "Next turn" },
-  { keys: ["←"], action: "Previous turn" },
-  { keys: ["↑", "k"], action: "Select the previous combatant" },
-  { keys: ["↓", "j"], action: "Select the next combatant" },
-  { keys: ["+"], action: "Heal the selected combatant 1 HP (hold for 5 at a time)" },
-  { keys: ["-"], action: "Damage the selected combatant 1 HP (hold for 5 at a time)" },
-  { keys: ["Esc"], action: "Clear the selection (back to whoever's turn it is)" },
-  { keys: ["d"], action: "Open the dice roller" },
-  { keys: ["?"], action: "Show these shortcuts" },
+export const COMBAT_SHORTCUTS: { keys: string[]; actionKey: TranslationKey }[] = [
+  { keys: ["Space", "→"], actionKey: "shortcuts.nextTurn" },
+  { keys: ["←"], actionKey: "shortcuts.previousTurn" },
+  { keys: ["↑", "k"], actionKey: "shortcuts.selectPrevious" },
+  { keys: ["↓", "j"], actionKey: "shortcuts.selectNext" },
+  { keys: ["+"], actionKey: "shortcuts.heal" },
+  { keys: ["-"], actionKey: "shortcuts.damage" },
+  { keys: ["Esc"], actionKey: "shortcuts.clearSelection" },
+  { keys: ["d"], actionKey: "shortcuts.dice" },
+  { keys: ["?"], actionKey: "shortcuts.show" },
 ];
 
 /**

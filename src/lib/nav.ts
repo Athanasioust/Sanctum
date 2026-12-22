@@ -52,6 +52,11 @@ export type NavItem = {
   group: NavGroupId | null;
 };
 
+export type SidebarItem = NavItem & {
+  /** The letter that goes here after `g` (see src/lib/shortcuts.ts). Each is used once. */
+  goKey: string;
+};
+
 /**
  * The sidebar.
  *
@@ -62,10 +67,11 @@ export type NavItem = {
  * still routes, and all still listed in `ALL_DESTINATIONS` below so the command
  * palette can find them.
  */
-export const CAMPAIGN_NAV: NavItem[] = [
+export const CAMPAIGN_NAV: SidebarItem[] = [
   {
     label: "Dashboard",
     labelKey: "nav.dashboard",
+    goKey: "h",
     href: (id) => `/campaign/${id}`,
     icon: LayoutDashboard,
     segment: null,
@@ -76,6 +82,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Combat",
     labelKey: "nav.combat",
+    goKey: "c",
     href: (id) => `/campaign/${id}/combat`,
     icon: Swords,
     segment: "combat",
@@ -84,6 +91,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Battle Map",
     labelKey: "nav.battleMap",
+    goKey: "b",
     href: (id) => `/campaign/${id}/battle-map`,
     icon: Grid3x3,
     segment: "battle-map",
@@ -92,6 +100,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Soundpad",
     labelKey: "nav.soundpad",
+    goKey: "m",
     href: (id) => `/campaign/${id}/soundpad`,
     icon: Music,
     segment: "soundpad",
@@ -100,6 +109,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Generators",
     labelKey: "nav.generators",
+    goKey: "g",
     href: (id) => `/campaign/${id}/generators`,
     icon: WandSparkles,
     segment: "generators",
@@ -110,6 +120,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Characters",
     labelKey: "nav.characters",
+    goKey: "p",
     href: (id) => `/campaign/${id}/characters`,
     icon: Users,
     segment: "characters",
@@ -118,6 +129,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "NPCs & Monsters",
     labelKey: "nav.npcs",
+    goKey: "n",
     href: (id) => `/campaign/${id}/npcs`,
     icon: Skull,
     segment: "npcs",
@@ -128,6 +140,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "World",
     labelKey: "nav.world",
+    goKey: "w",
     href: (id) => `/campaign/${id}/world`,
     icon: Map,
     segment: "world",
@@ -136,6 +149,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Factions",
     labelKey: "nav.factions",
+    goKey: "f",
     href: (id) => `/campaign/${id}/factions`,
     icon: Flag,
     segment: "factions",
@@ -144,6 +158,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Calendar",
     labelKey: "nav.calendar",
+    goKey: "a",
     href: (id) => `/campaign/${id}/calendar`,
     icon: Calendar,
     segment: "calendar",
@@ -154,6 +169,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Story",
     labelKey: "nav.story",
+    goKey: "t",
     href: (id) => `/campaign/${id}/story`,
     icon: ScrollText,
     segment: "story",
@@ -162,6 +178,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Sessions",
     labelKey: "nav.sessions",
+    goKey: "s",
     href: (id) => `/campaign/${id}/sessions`,
     icon: ClipboardList,
     segment: "sessions",
@@ -170,6 +187,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Quests",
     labelKey: "nav.quests",
+    goKey: "q",
     href: (id) => `/campaign/${id}/quests`,
     icon: ListTodo,
     segment: "quests",
@@ -178,6 +196,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Rumors",
     labelKey: "nav.rumors",
+    goKey: "r",
     href: (id) => `/campaign/${id}/rumors`,
     icon: MessageCircleQuestion,
     segment: "rumors",
@@ -186,6 +205,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Mind Map",
     labelKey: "nav.mindMap",
+    goKey: "k",
     href: (id) => `/campaign/${id}/mind-map`,
     icon: Waypoints,
     segment: "mind-map",
@@ -196,6 +216,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Magic Items",
     labelKey: "nav.magicItems",
+    goKey: "i",
     href: (id) => `/campaign/${id}/magic-items`,
     icon: Sparkles,
     segment: "magic-items",
@@ -204,6 +225,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Homebrew",
     labelKey: "nav.homebrew",
+    goKey: "e",
     href: (id) => `/campaign/${id}/homebrew`,
     icon: FlaskConical,
     segment: "homebrew",
@@ -212,6 +234,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Handouts",
     labelKey: "nav.handouts",
+    goKey: "u",
     href: (id) => `/campaign/${id}/handouts`,
     icon: Image,
     segment: "handouts",
@@ -220,6 +243,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Documents",
     labelKey: "nav.documents",
+    goKey: "d",
     href: (id) => `/campaign/${id}/documents`,
     icon: FileText,
     segment: "documents",
@@ -228,6 +252,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Notes",
     labelKey: "nav.notes",
+    goKey: "o",
     href: (id) => `/campaign/${id}/notes`,
     icon: StickyNote,
     segment: "notes",
@@ -237,6 +262,7 @@ export const CAMPAIGN_NAV: NavItem[] = [
   {
     label: "Settings",
     labelKey: "nav.settings",
+    goKey: "x",
     href: (id) => `/campaign/${id}/settings`,
     icon: Settings,
     segment: "settings",

@@ -10,6 +10,7 @@ import { CampaignOptionsProvider } from "@/components/campaigns/campaign-options
 import { Suspense } from "react";
 import { CommandPalette } from "@/components/search/command-palette";
 import { RecordFocus } from "@/components/search/record-focus";
+import { KeyboardShortcuts } from "@/components/shared/keyboard-shortcuts";
 import { RulesReference } from "@/components/shared/rules-reference";
 import { HelpMenu } from "@/components/tour/help-menu";
 import { DiceRoller } from "@/components/dice/dice-roller";
@@ -96,6 +97,7 @@ export default async function CampaignLayout({
             <main className="flex-1">{children}</main>
           </div>
           <CommandPalette campaignId={campaign.id} />
+          <KeyboardShortcuts campaignId={campaign.id} />
           <Suspense fallback={null}>
             <RecordFocus />
           </Suspense>

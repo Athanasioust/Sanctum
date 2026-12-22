@@ -10,6 +10,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { useT } from "@/components/i18n/i18n-provider";
 import { COMBAT_SHORTCUTS } from "@/lib/combat-shortcuts";
 
 type RuleSection = {
@@ -88,18 +89,12 @@ const PROFICIENCY_BONUS: RuleSection = {
   ],
 };
 
-const SHORTCUTS: RuleSection = {
-  title: "Combat Keyboard Shortcuts",
-  entries: COMBAT_SHORTCUTS.map((s) => ({ term: s.keys.join(" / "), detail: s.action })),
-};
-
 const SECTIONS = [
   COMBAT_RULES,
   CONDITION_RULES,
   EXHAUSTION_RULES,
   RESTS_RULES,
   PROFICIENCY_BONUS,
-  SHORTCUTS,
 ];
 
 function CollapsibleSection({ section }: { section: RuleSection }) {
@@ -132,6 +127,11 @@ function CollapsibleSection({ section }: { section: RuleSection }) {
 }
 
 export function RulesReference() {
+  const t = useT();
+  const shortcuts: RuleSection = {
+    title: t("shortcuts.combatTitle"),
+    entries: COMBAT_SHORTCUTS.map((s) => ({ term: s.keys.join(" / "), detail: t(s.actionKey) })),
+  };
   return (
     <Sheet>
       <SheetTrigger asChild>
@@ -146,7 +146,7 @@ export function RulesReference() {
           </SheetTitle>
         </SheetHeader>
         <div>
-          {SECTIONS.map((s) => (
+          {[...SECTIONS, shortcuts].map((s) => (
             <CollapsibleSection key={s.title} section={s} />
           ))}
         </div>

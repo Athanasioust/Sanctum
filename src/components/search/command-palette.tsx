@@ -12,6 +12,7 @@ import {
   Grid3x3,
   Hourglass,
   Image,
+  Keyboard,
   ListTodo,
   Map as MapIcon,
   MapPin,
@@ -36,6 +37,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { OPEN_DICE_EVENT, rollDice } from "@/components/dice/dice-roller";
+import { OPEN_SHORTCUTS_EVENT } from "@/components/shared/keyboard-shortcuts";
 import { useT } from "@/components/i18n/i18n-provider";
 import type { TranslationKey } from "@/lib/i18n";
 import { api } from "@/lib/client";
@@ -120,6 +122,7 @@ const ACTIONS: Action[] = [
   { id: "reveal-handout", labelKey: "palette.action.revealHandout", keywords: "reveal show players handout", icon: Eye, run: ({ campaignId, go }) => go(`${base(campaignId)}/handouts`) },
   { id: "show-map", labelKey: "palette.action.showBattleMap", keywords: "reveal show players battle map", icon: Grid3x3, run: ({ campaignId, go }) => go(`${base(campaignId)}/battle-map`) },
   { id: "settings", labelKey: "palette.action.openSettings", keywords: "settings preferences options language", icon: Settings, run: ({ campaignId, go }) => go(`${base(campaignId)}/settings`) },
+  { id: "shortcuts", labelKey: "shortcuts.title", keywords: "keyboard shortcuts keys hotkeys help", icon: Keyboard, run: () => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)) },
   ...GENERATORS.map<Action>((g) => ({
     id: `gen-${g.id}`,
     labelKey: g.nameKey,
@@ -313,9 +316,10 @@ export function CommandPalette({ campaignId }: { campaignId: number }) {
     } else if (e.key === "Enter") {
       const option = options[activeIndex];
       if (!option) return;
+      // Or the same press goes on to click whatever the action puts in focus.
+      e.preventDefault();
       // Shift+Enter on a handout or clock reveals it to players.
       if (e.shiftKey && option.kind === "result" && REVEALABLE[option.result.type]) {
-        e.preventDefault();
         void reveal(option.result);
         return;
       }

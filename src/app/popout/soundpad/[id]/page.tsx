@@ -5,6 +5,7 @@ import { campaigns, soundAssets, soundscapes } from "@/db/schema";
 import { I18nProvider } from "@/components/i18n/i18n-provider";
 import { SoundpadProvider } from "@/components/soundpad/soundpad-context";
 import { Soundpad } from "@/components/soundpad/soundpad";
+import { KeyboardShortcuts } from "@/components/shared/keyboard-shortcuts";
 import { PopoutShell } from "@/components/layout/popout-shell";
 import { getLocale } from "@/lib/i18n/server";
 
@@ -36,6 +37,7 @@ export default async function PopoutSoundpadPage({
         <PopoutShell campaignName={campaign.name} title="Soundpad">
           <Soundpad campaignId={id} assets={assets} soundscapes={scapes} />
         </PopoutShell>
+        <KeyboardShortcuts campaignId={id} popout="soundpad" />
       </SoundpadProvider>
     </I18nProvider>
   );

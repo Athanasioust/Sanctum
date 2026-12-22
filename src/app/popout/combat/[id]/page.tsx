@@ -7,6 +7,7 @@ import { I18nProvider } from "@/components/i18n/i18n-provider";
 import { CombatTracker } from "@/components/combat/combat-tracker";
 import { CombatRefresher } from "@/components/combat/combat-refresher";
 import { EmptyState } from "@/components/shared/empty-state";
+import { KeyboardShortcuts } from "@/components/shared/keyboard-shortcuts";
 import { PopoutShell } from "@/components/layout/popout-shell";
 import { DiceRoller } from "@/components/dice/dice-roller";
 import { loadCombatData } from "@/lib/combat-data";
@@ -52,6 +53,7 @@ export default async function PopoutCombatPage({
           />
         )}
         <CombatRefresher />
+        <KeyboardShortcuts campaignId={id} popout="combat" />
         <div className="fixed bottom-4 right-4 z-40 rounded-lg border border-border bg-card/90 p-0.5 shadow-lg backdrop-blur">
           <DiceRoller campaignId={id} />
         </div>

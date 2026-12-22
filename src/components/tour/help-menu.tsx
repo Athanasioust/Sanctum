@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CircleHelp, Compass, Sparkles } from "lucide-react";
+import { CircleHelp, Compass, Keyboard, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,6 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { OPEN_SHORTCUTS_EVENT } from "@/components/shared/keyboard-shortcuts";
 import { useT } from "@/components/i18n/i18n-provider";
 import { useTour } from "@/components/tour/tour-provider";
 import { WhatsNewDialog } from "@/components/shared/whats-new";
@@ -32,6 +33,9 @@ export function HelpMenu() {
           <DropdownMenuLabel>{t("help.title")}</DropdownMenuLabel>
           <DropdownMenuItem onSelect={startTour} disabled={starting}>
             <Compass className="size-4" /> {t("help.takeTour")}
+          </DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT))}>
+            <Keyboard className="size-4" /> {t("shortcuts.title")}
           </DropdownMenuItem>
           <DropdownMenuItem onSelect={() => setWhatsNew(true)}>
             <Sparkles className="size-4" /> {t("whatsNew.button")}

@@ -87,7 +87,9 @@ import { HpBar } from "@/components/shared/hp-bar";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { COMBAT_LOG_ADDED_EVENT, OPEN_DICE_EVENT, rollDice } from "@/components/dice/dice-roller";
-import { COMBAT_SHORTCUTS, keyBelongsToFocus } from "@/lib/combat-shortcuts";
+import { OPEN_SHORTCUTS_EVENT } from "@/components/shared/keyboard-shortcuts";
+import { keyBelongsToFocus } from "@/lib/combat-shortcuts";
+import { shortcutKey } from "@/lib/keyboard";
 import { SaveEncounterButton } from "@/components/combat/encounter-controls";
 import { CombatLogExport } from "@/components/combat/combat-log-export";
 import { api } from "@/lib/client";
@@ -226,7 +228,6 @@ export function CombatTracker({
   // Keyboard selection: the combatant +/- act on. Null means "whoever's turn
   // it is".
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [logEntries, setLogEntries] = useState<CombatLogEntry[]>([]);
   const [logOpen, setLogOpen] = useState(false);
   const [autoRemove, setAutoRemoveState] = useState(false);
@@ -777,7 +778,7 @@ export function CombatTracker({
   function onKey(event: KeyboardEvent) {
     if (event.defaultPrevented || keyBelongsToFocus(event)) return;
     const index = focusId === null ? -1 : parts.findIndex((p) => p.id === focusId);
-    switch (event.key) {
+    switch (shortcutKey(event)) {
       case " ":
       case "ArrowRight":
         if (event.repeat) break;
@@ -817,7 +818,7 @@ export function CombatTracker({
         window.dispatchEvent(new Event(OPEN_DICE_EVENT));
         break;
       case "?":
-        setShortcutsOpen(true);
+        window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT));
         break;
       default:
         return;
@@ -927,7 +928,7 @@ export function CombatTracker({
           <Button
             variant="ghost"
             size="icon"
-            onClick={() => setShortcutsOpen(true)}
+            onClick={() => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT))}
             aria-label={t("shortcuts.title")}
             title={`${t("shortcuts.title")} (?)`}
           >
@@ -1008,34 +1009,6 @@ export function CombatTracker({
           </SortableContext>
         </DndContext>
       )}
-
-      <Dialog open={shortcutsOpen} onOpenChange={setShortcutsOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Keyboard className="size-4 text-primary" /> {t("shortcuts.title")}
-            </DialogTitle>
-          </DialogHeader>
-          <dl className="space-y-2 text-sm">
-            {COMBAT_SHORTCUTS.map((s) => (
-              <div key={s.action} className="flex items-center justify-between gap-4">
-                <dt className="flex shrink-0 gap-1">
-                  {s.keys.map((k) => (
-                    <kbd
-                      key={k}
-                      className="rounded border border-border bg-muted px-1.5 py-0.5 font-mono text-xs"
-                    >
-                      {k}
-                    </kbd>
-                  ))}
-                </dt>
-                <dd className="text-right text-muted-foreground">{s.action}</dd>
-              </div>
-            ))}
-          </dl>
-          <p className="text-xs text-muted-foreground">{t("shortcuts.hint")}</p>
-        </DialogContent>
-      </Dialog>
 
       <ConfirmDialog
         open={endOpen}

@@ -17,6 +17,9 @@ import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import type { SoundAsset } from "@/db/schema";
 
+/** Opens the floating mixer. */
+export const OPEN_SOUNDPAD_EVENT = "sanctum:open-soundpad";
+
 /**
  * The floating mixer, sitting beside the dice roller and rules reference.
  * Available on every campaign page so the DM can duck the music mid-scene
@@ -44,6 +47,15 @@ export function SoundpadButton({ campaignId }: { campaignId: number }) {
     }
     window.addEventListener(SOUND_LIBRARY_CHANGED_EVENT, onChanged);
     return () => window.removeEventListener(SOUND_LIBRARY_CHANGED_EVENT, onChanged);
+  }, [load]);
+
+  useEffect(() => {
+    function onOpen() {
+      setOpen(true);
+      void load();
+    }
+    window.addEventListener(OPEN_SOUNDPAD_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_SOUNDPAD_EVENT, onOpen);
   }, [load]);
 
   return (
