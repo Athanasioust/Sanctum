@@ -4,6 +4,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { I18nProvider } from "@/components/i18n/i18n-provider";
 import { LaunchDialogs } from "@/components/tour/welcome-dialog";
 import { TourProvider } from "@/components/tour/tour-provider";
+import { BackupNoticeOnLaunch } from "@/components/shared/backup-notice";
 import { UpdateNoticeOnLaunch } from "@/components/shared/update-notice";
 import { getLocale } from "@/lib/i18n/server";
 import { getTheme } from "@/lib/theme-server";
@@ -50,6 +51,7 @@ export default async function RootLayout({
             {children}
             <LaunchDialogs />
             <UpdateNoticeOnLaunch />
+            <BackupNoticeOnLaunch />
           </TourProvider>
         </I18nProvider>
         <Toaster richColors position="bottom-right" theme={theme.mode} />

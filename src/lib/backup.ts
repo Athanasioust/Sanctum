@@ -3,9 +3,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { desc, eq } from "drizzle-orm";
 import { db, sqlite } from "@/db";
+import { isCompleteDatabase } from "@/db/pre-update-backup";
 import { backups } from "@/db/schema";
 import { ApiError } from "@/lib/api";
-import { BACKUPS_DIR, DB_PATH } from "@/lib/paths";
+import { BACKUPS_DIR, DB_PATH, PENDING_RESTORE_PATH } from "@/lib/paths";
 
 function timestamp() {
   const now = new Date();
@@ -55,17 +56,20 @@ export async function deleteBackup(id: number) {
 }
 
 /**
- * Restore a backup over the live database. A safety copy of the current state
- * is taken first. The running connection keeps the previous data until the app
- * is restarted, at which point the restored file is loaded.
+ * Restore a backup. A safety copy of the current state is taken first, and the
+ * chosen backup is put in place at the next start, before the database opens
+ * (see `applyPendingRestore` in src/db). The live file can't be swapped while
+ * this process has it open: Windows locks its write-ahead log, and a leftover
+ * log must never be replayed onto a different database.
  */
 export async function restoreBackup(id: number) {
   const [row] = await db.select().from(backups).where(eq(backups.id, id));
   if (!row) throw new ApiError("Backup not found", 404);
   const source = backupFilePath(row.filePath);
   if (!fs.existsSync(source)) throw new ApiError("Backup file is missing", 410);
+  if (!isCompleteDatabase(source)) throw new ApiError("This backup file is damaged", 422);
 
-  // Safety snapshot of the current database before overwriting it.
+  // Safety snapshot of the current database before it is replaced.
   try {
     sqlite.pragma("wal_checkpoint(TRUNCATE)");
   } catch {
@@ -74,11 +78,10 @@ export async function restoreBackup(id: number) {
   const safety = `sanctum-pre-restore-${timestamp()}.db`;
   fs.copyFileSync(DB_PATH, path.join(BACKUPS_DIR, safety));
 
-  // Overwrite the main database file and drop stale WAL/SHM sidecars.
-  fs.copyFileSync(source, DB_PATH);
-  for (const sidecar of [`${DB_PATH}-wal`, `${DB_PATH}-shm`]) {
-    if (fs.existsSync(sidecar)) fs.rmSync(sidecar);
-  }
+  // Written under another name first, so a cut-short copy is never applied.
+  const partial = `${PENDING_RESTORE_PATH}.partial`;
+  fs.copyFileSync(source, partial);
+  fs.renameSync(partial, PENDING_RESTORE_PATH);
 
   return { safetyBackup: safety };
 }

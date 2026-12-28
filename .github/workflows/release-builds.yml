@@ -9,10 +9,13 @@
 #     does NOT fire a push event, so without this trigger nothing would build.
 #   - every tag matching v* pushed with git push (e.g. git push origin v1.2.0)
 #   - by hand: gh workflow run release-builds.yml -f tag=v1.1.0
-#     Add -f platform=linux or -f platform=macos to build just one of them, and
-#     -f mac_runner=macos-15-intel when GitHub has no Apple Silicon runner free.
-#     Either runner builds both Mac versions. Let one run finish before starting
-#     another for the same tag: the newer run cancels the older one.
+#     Add -f platform=linux or -f platform=macos to build just one of them. Let
+#     one run finish before starting another for the same tag: the newer run
+#     cancels the older one.
+#
+# macOS builds on an Intel runner (macos-15-intel) by default, for every kind of
+# trigger, because GitHub often has no Apple Silicon runner free. Either runner
+# builds both Mac versions; add -f mac_runner=macos-latest to use Apple Silicon.
 #
 # Pushing a tag and then publishing its release fires two runs. They share a
 # concurrency group per tag and the newer one cancels the older, so only the
@@ -56,10 +59,10 @@ on:
         description: "Runner for the macOS build (both build Intel and Apple Silicon)"
         required: false
         type: choice
-        default: macos-latest
+        default: macos-15-intel
         options:
-          - macos-latest
           - macos-15-intel
+          - macos-latest
 
 permissions:
   contents: write
@@ -75,7 +78,8 @@ env:
   TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
-  # The inputs are empty for release and tag triggers, so those build both.
+  # The inputs are empty for release and tag triggers, so those build both
+  # platforms, macOS on the default Intel runner.
   linux:
     if: inputs.platform != 'macos'
     runs-on: ubuntu-latest
@@ -190,7 +194,7 @@ jobs:
 
   macos:
     if: inputs.platform != 'linux'
-    runs-on: ${{ inputs.mac_runner || 'macos-latest' }}
+    runs-on: ${{ inputs.mac_runner || 'macos-15-intel' }}
     timeout-minutes: 60
     steps:
       - name: Check out the tag

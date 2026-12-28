@@ -842,5 +842,7 @@
   "shortcuts.deleteSelected": "Supprimer la sélection",
   "atlas.exportSkipped": "Absentes du fichier, car leur image est manquante ou pas encore prête : {names}",
   "atlas.exportUnreadable": "Le fichier image de cette carte est introuvable, il n'y a donc rien à exporter. Importez l'image à nouveau.",
-  "atlas.exportFailed": "L'export a échoué"
+  "atlas.exportFailed": "L'export a échoué",
+  "backup.preUpdateFailedTitle": "Aucune sauvegarde n'a été faite avant cette mise à jour",
+  "backup.preUpdateFailedBody": "Sanctum a mis à jour votre base de données sans pouvoir la copier avant. Le disque est peut-être plein. Libérez de l'espace, puis faites une sauvegarde dans les Paramètres."
 }

@@ -21,6 +21,8 @@ export const DATA_ROOT_DIR = DATA_ROOT;
 
 export const DATA_DIR = path.join(DATA_ROOT, "data");
 export const DB_PATH = path.join(DATA_DIR, "sanctum.db");
+/** A backup waiting to replace the database at the next start (see lib/backup.ts). */
+export const PENDING_RESTORE_PATH = path.join(DATA_DIR, "sanctum.restore.db");
 export const BACKUPS_DIR = path.join(DATA_ROOT, "backups");
 
 // Uploaded images live under the writable root (not inside `public/`, which is

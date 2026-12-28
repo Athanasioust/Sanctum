@@ -2,11 +2,18 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import Database from "better-sqlite3";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { drizzle, type BetterSQLite3Database } from "drizzle-orm/better-sqlite3";
 import { migrate } from "drizzle-orm/better-sqlite3/migrator";
-import { BACKUPS_DIR, DATA_DIR, DB_PATH, MIGRATIONS_DIR } from "@/lib/paths";
+import { BACKUPS_DIR, DATA_DIR, DB_PATH, MIGRATIONS_DIR, PENDING_RESTORE_PATH } from "@/lib/paths";
+import { APP_VERSION } from "@/lib/changelog";
 import { deleteOrphans } from "./owned";
+import {
+  copyBeforeUpdate,
+  hasPendingMigrations,
+  isCompleteDatabase,
+  preUpdateLabel,
+} from "./pre-update-backup";
 import * as schema from "./schema";
 
 type Db = BetterSQLite3Database<typeof schema>;
@@ -44,34 +51,14 @@ function ensureDailyBackup(db: Db, sqlite: Database.Database) {
   }
 }
 
-/**
- * Whether a file is a whole SQLite database: the right header, and as long as
- * that header says. A copy cut short by a full disk fails this. Read from the
- * bytes rather than opened, which would leave WAL sidecars in the folder.
- */
-function isCompleteDatabase(file: string): boolean {
-  const header = Buffer.alloc(100);
-  const fd = fs.openSync(file, "r");
-  try {
-    if (fs.readSync(fd, header, 0, 100, 0) < 100) return false;
-    if (header.toString("latin1", 0, 16) !== "SQLite format 3\0") return false;
-    const rawPageSize = header.readUInt16BE(16);
-    const pageSize = rawPageSize === 1 ? 65536 : rawPageSize;
-    const pages = header.readUInt32BE(28);
-    return pages > 0 && fs.fstatSync(fd).size >= pages * pageSize;
-  } finally {
-    fs.closeSync(fd);
-  }
-}
-
 const ORPHAN_CLEANUP_KEY = "ownedOrphansRemoved";
 
 /**
  * One-time cleanup (1.5): until then, deleting a campaign left the spells,
  * spell slots and items of its characters and NPCs behind.
  *
- * Not a migration, because migrations run before the day's backup exists. This
- * runs after it, and only if there is a whole backup from today to go back to;
+ * Not a migration, because it deletes rows. It runs after the day's backup, and
+ * only if there is a whole backup from today to go back to;
  * otherwise it waits for the next launch. It never stops the app from starting.
  */
 function removeOldOrphans(db: Db) {
@@ -100,8 +87,112 @@ function removeOldOrphans(db: Db) {
   }
 }
 
+/** What the sample campaign was called up to 1.5, and what it is called now. */
+const OLD_SAMPLE_NAME = "The Lost Souls: Sample Campaign (you can delete this)";
+const SAMPLE_NAME = "The Lost Souls (sample)";
+
+/**
+ * Give an already loaded sample campaign its shorter name (1.6). Only the
+ * campaign Sanctum recorded as its sample, and only if the DM never renamed it.
+ */
+function renameSampleCampaign(db: Db) {
+  try {
+    const { appSettings, campaigns } = schema;
+    const row = db.select().from(appSettings).where(eq(appSettings.key, "sampleCampaignId")).get();
+    const id = Number(row?.value);
+    if (!Number.isInteger(id) || id <= 0) return;
+    db.update(campaigns)
+      .set({ name: SAMPLE_NAME })
+      .where(and(eq(campaigns.id, id), eq(campaigns.name, OLD_SAMPLE_NAME)))
+      .run();
+  } catch (err) {
+    console.error("[db] could not rename the sample campaign:", err);
+  }
+}
+
+/** app_settings key: the version whose pre-update backup failed, until dismissed. */
+const PRE_UPDATE_BACKUP_FAILED_KEY = "preUpdateBackupFailed";
+
+/** The same fact in memory, for when the disk is too full to write even that. */
+const globalForNotice = globalThis as unknown as { __sanctumPreUpdateBackupFailed?: boolean };
+
+export function preUpdateBackupFailed(): boolean {
+  if (globalForNotice.__sanctumPreUpdateBackupFailed) return true;
+  const { appSettings } = schema;
+  return !!db
+    .select()
+    .from(appSettings)
+    .where(eq(appSettings.key, PRE_UPDATE_BACKUP_FAILED_KEY))
+    .get();
+}
+
+export function clearPreUpdateBackupFailure(): void {
+  globalForNotice.__sanctumPreUpdateBackupFailed = false;
+  const { appSettings } = schema;
+  db.delete(appSettings).where(eq(appSettings.key, PRE_UPDATE_BACKUP_FAILED_KEY)).run();
+}
+
+/**
+ * Copy the database before migrations change it. Returns the copy's filename,
+ * null when nothing is pending, or "failed" (a full disk, for example): the
+ * update still goes ahead so the DM isn't locked out, and the app says so.
+ */
+function backUpBeforeUpdate(sqlite: Database.Database): string | null | "failed" {
+  try {
+    if (!hasPendingMigrations(sqlite, MIGRATIONS_DIR)) return null;
+    const filename = copyBeforeUpdate(sqlite, BACKUPS_DIR, APP_VERSION);
+    console.log(`[db] saved ${filename} before updating the database`);
+    return filename;
+  } catch (err) {
+    console.error("[db] backup before the database update failed:", err);
+    return "failed";
+  }
+}
+
+/** List the pre-update copy in Settings, or note that it couldn't be made. */
+function recordPreUpdateBackup(db: Db, result: string | null | "failed") {
+  if (result === null) return;
+  try {
+    if (result === "failed") {
+      globalForNotice.__sanctumPreUpdateBackupFailed = true;
+      const value = APP_VERSION;
+      db.insert(schema.appSettings)
+        .values({ key: PRE_UPDATE_BACKUP_FAILED_KEY, value })
+        .onConflictDoUpdate({ target: schema.appSettings.key, set: { value, updatedAt: new Date() } })
+        .run();
+    } else {
+      db.insert(schema.backups)
+        .values({ filePath: result, label: preUpdateLabel(APP_VERSION) })
+        .run();
+    }
+  } catch (err) {
+    console.error("[db] could not record the backup made before the update:", err);
+  }
+}
+
+/**
+ * Put a backup the DM chose to restore in place, before the database is opened.
+ * The old write-ahead log goes first: it belongs to the replaced database.
+ */
+function applyPendingRestore() {
+  try {
+    if (!fs.existsSync(PENDING_RESTORE_PATH)) return;
+    if (!isCompleteDatabase(PENDING_RESTORE_PATH)) {
+      console.error("[db] the backup waiting to be restored is damaged; keeping the current data");
+      fs.rmSync(PENDING_RESTORE_PATH, { force: true });
+      return;
+    }
+    for (const sidecar of [`${DB_PATH}-wal`, `${DB_PATH}-shm`]) fs.rmSync(sidecar, { force: true });
+    fs.renameSync(PENDING_RESTORE_PATH, DB_PATH);
+    console.log("[db] restored the chosen backup");
+  } catch (err) {
+    console.error("[db] could not restore the chosen backup:", err);
+  }
+}
+
 function createDb() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
+  applyPendingRestore();
 
   let sqlite: Database.Database;
   try {
@@ -126,12 +217,22 @@ function createDb() {
   // Auto-apply migrations on first connection so the local-first app is always
   // ready without a manual migrate step.
   if (fs.existsSync(MIGRATIONS_DIR)) {
+    const preUpdate = backUpBeforeUpdate(sqlite);
     try {
       migrate(db, { migrationsFolder: MIGRATIONS_DIR });
-      ensureDailyBackup(db, sqlite);
-      removeOldOrphans(db);
     } catch (err) {
       console.error("[db] auto-migration failed:", err);
+      // The copy matters most now, so it still has to show up in Settings.
+      recordPreUpdateBackup(db, preUpdate);
+      return { db, sqlite };
+    }
+    recordPreUpdateBackup(db, preUpdate);
+    try {
+      ensureDailyBackup(db, sqlite);
+      removeOldOrphans(db);
+      renameSampleCampaign(db);
+    } catch (err) {
+      console.error("[db] startup tasks failed:", err);
     }
   }
 

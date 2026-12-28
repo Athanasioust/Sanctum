@@ -842,5 +842,7 @@
   "shortcuts.deleteSelected": "Eliminar a seleção",
   "atlas.exportSkipped": "Ficaram fora do ficheiro porque a imagem está em falta ou ainda não está pronta: {names}",
   "atlas.exportUnreadable": "O ficheiro de imagem deste mapa não foi encontrado, por isso não há nada para exportar. Carrega a imagem outra vez.",
-  "atlas.exportFailed": "A exportação falhou"
+  "atlas.exportFailed": "A exportação falhou",
+  "backup.preUpdateFailedTitle": "Não foi feita uma cópia de segurança antes desta atualização",
+  "backup.preUpdateFailedBody": "O Sanctum atualizou a sua base de dados, mas não conseguiu copiá-la antes. O disco pode estar cheio. Liberte espaço e faça uma cópia de segurança nas Definições."
 }

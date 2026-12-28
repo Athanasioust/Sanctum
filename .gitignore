@@ -53,6 +53,8 @@ next-env.d.ts
 /public/uploads
 # uploads made by `next dev` / `next start` land here (see src/lib/paths.ts)
 /uploads
+# design drafts kept beside the repo
+/design/
 # personal notes kept beside the repo
 /* outputs/
 *.db

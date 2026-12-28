@@ -842,5 +842,7 @@
   "shortcuts.deleteSelected": "Auswahl löschen",
   "atlas.exportSkipped": "Nicht in der Datei enthalten, weil das Bild fehlt oder noch nicht fertig ist: {names}",
   "atlas.exportUnreadable": "Die Bilddatei dieser Karte wurde nicht gefunden, daher gibt es nichts zu exportieren. Lade das Bild erneut hoch.",
-  "atlas.exportFailed": "Der Export ist fehlgeschlagen"
+  "atlas.exportFailed": "Der Export ist fehlgeschlagen",
+  "backup.preUpdateFailedTitle": "Vor diesem Update wurde keine Sicherung erstellt",
+  "backup.preUpdateFailedBody": "Sanctum hat deine Datenbank aktualisiert, konnte sie vorher aber nicht kopieren. Vielleicht ist der Datenträger voll. Schaffe Platz und erstelle dann in den Einstellungen eine Sicherung."
 }

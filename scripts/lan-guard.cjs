@@ -12,7 +12,8 @@
  *       · app code and public assets (`/_next/static/*`, icons, `/leaflet/*`),
  *         which carry no campaign data, without a token;
  *       · the player view (`/screen/*`, `/api/screen/*`) and the images it
- *         points at (`/uploads/*`) only with the share token from lan.json;
+ *         points at (`/uploads/*` and the sample campaign's two maps) only
+ *         with the share token from lan.json;
  *       · anything else: 403.
  *
  * "Which machine" is decided from the TCP socket's remote address, never from
@@ -130,8 +131,15 @@ function isPlayerPage(pathname) {
   return pathname === "/screen" || pathname.startsWith("/screen/");
 }
 
+/** The sample campaign's own maps, by exact name. Nothing else in /sample/. */
+const SAMPLE_MAPS = new Set(["/sample/crypt-map.svg", "/sample/duskmere-vale.svg"]);
+
 function isPlayerResource(pathname) {
-  return pathname.startsWith("/api/screen/") || pathname.startsWith("/uploads/");
+  return (
+    pathname.startsWith("/api/screen/") ||
+    pathname.startsWith("/uploads/") ||
+    SAMPLE_MAPS.has(pathname)
+  );
 }
 
 /**
