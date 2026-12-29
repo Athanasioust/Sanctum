@@ -9,13 +9,15 @@
 // In development (`app.isPackaged === false`) no server is spawned — the window
 // simply loads a `next dev` instance (default http://localhost:3000).
 
-const { app, BrowserWindow, Menu, screen, shell, dialog } = require("electron");
+const { app, BrowserWindow, Menu, screen, session, shell, dialog } = require("electron");
 const path = require("node:path");
 const fs = require("node:fs");
 const net = require("node:net");
 const http = require("node:http");
 const { spawn } = require("node:child_process");
 const { registerHandoutExport } = require("./handout-export");
+
+const { t, loadLanguage, onLanguageChange } = require("./i18n");
 
 const isDev = !app.isPackaged;
 const isMac = process.platform === "darwin";
@@ -229,8 +231,7 @@ function startServer(port) {
     if (!app.isQuitting) {
       dialog.showErrorBox(
         "Sanctum",
-        "The Sanctum server stopped unexpectedly. Please restart the app.\n\n" +
-          `Diagnostic log: ${logFilePath()}`,
+        `${t("desktop.serverStopped")}\n\n${t("desktop.logPath", { path: logFilePath() })}`,
       );
       app.quit();
     }
@@ -371,6 +372,38 @@ function setZoom(factor) {
   saveWindowState();
 }
 
+/** macOS's application menu. Electron names its standard entries in English only. */
+function appMenu() {
+  return {
+    role: "appMenu",
+    submenu: [
+      { role: "about", label: t("desktop.about") },
+      { type: "separator" },
+      { role: "services", label: t("desktop.services") },
+      { type: "separator" },
+      { role: "hide", label: t("desktop.hide") },
+      { role: "hideOthers", label: t("desktop.hideOthers") },
+      { role: "unhide", label: t("desktop.showAll") },
+      { type: "separator" },
+      { role: "quit", label: t("desktop.quitApp") },
+    ],
+  };
+}
+
+/** macOS's window menu. */
+function windowMenu() {
+  return {
+    role: "windowMenu",
+    label: t("desktop.window"),
+    submenu: [
+      { role: "minimize", label: t("desktop.minimize") },
+      { role: "zoom", label: t("desktop.zoomWindow") },
+      { type: "separator" },
+      { role: "front", label: t("desktop.front") },
+    ],
+  };
+}
+
 /**
  * Minimal menu. Zoom lives here (rather than on Electron's stock View role) so
  * the chosen level is remembered between launches.
@@ -387,33 +420,48 @@ function buildMenu() {
   };
 
   return Menu.buildFromTemplate([
-    ...(isMac ? [{ role: "appMenu" }] : []),
+    ...(isMac ? [appMenu()] : []),
     {
-      label: "File",
+      label: t("desktop.file"),
       submenu: [
         {
-          label: "Reload",
+          label: t("desktop.reload"),
           accelerator: "CmdOrCtrl+R",
           click: () => mainWindow?.webContents.reload(),
         },
         { type: "separator" },
         // Quit already lives in the application menu on macOS; File offers
         // Close instead, which leaves the app running in the dock.
-        isMac ? { role: "close" } : { role: "quit" },
+        isMac
+          ? { role: "close", label: t("desktop.closeWindow") }
+          : { role: "quit", label: t(process.platform === "win32" ? "desktop.exit" : "desktop.quit") },
       ],
     },
-    { role: "editMenu" },
     {
-      label: "View",
+      label: t("desktop.edit"),
       submenu: [
-        { label: "Zoom In", accelerator: "CmdOrCtrl+Plus", click: zoomBy(0.1) },
-        { label: "Zoom In", accelerator: "CmdOrCtrl+=", visible: false, click: zoomBy(0.1) },
-        { label: "Zoom Out", accelerator: "CmdOrCtrl+-", click: zoomBy(-0.1) },
-        { label: "Actual Size", accelerator: "CmdOrCtrl+0", click: () => setZoom(1) },
+        { role: "undo", label: t("desktop.undo") },
+        { role: "redo", label: t("desktop.redo") },
         { type: "separator" },
-        { role: "togglefullscreen" },
+        { role: "cut", label: t("desktop.cut") },
+        { role: "copy", label: t("desktop.copy") },
+        { role: "paste", label: t("desktop.paste") },
+        { role: "delete", label: t("common.delete") },
+        { type: "separator" },
+        { role: "selectAll", label: t("desktop.selectAll") },
+      ],
+    },
+    {
+      label: t("desktop.view"),
+      submenu: [
+        { label: t("desktop.zoomIn"), accelerator: "CmdOrCtrl+Plus", click: zoomBy(0.1) },
+        { label: t("desktop.zoomIn"), accelerator: "CmdOrCtrl+=", visible: false, click: zoomBy(0.1) },
+        { label: t("desktop.zoomOut"), accelerator: "CmdOrCtrl+-", click: zoomBy(-0.1) },
+        { label: t("desktop.actualSize"), accelerator: "CmdOrCtrl+0", click: () => setZoom(1) },
+        { type: "separator" },
+        { role: "togglefullscreen", label: t("desktop.fullScreen") },
         {
-          label: "Reset Window Size",
+          label: t("desktop.resetWindow"),
           click: () => {
             if (!mainWindow) return;
             if (mainWindow.isFullScreen()) mainWindow.setFullScreen(false);
@@ -429,19 +477,19 @@ function buildMenu() {
           },
         },
         { type: "separator" },
-        { role: "toggleDevTools" },
+        { role: "toggleDevTools", label: t("desktop.devTools") },
       ],
     },
-    ...(isMac ? [{ role: "windowMenu" }] : []),
+    ...(isMac ? [windowMenu()] : []),
     {
-      label: "Help",
+      label: t("desktop.help"),
       submenu: [
         {
-          label: "Open Data Folder",
+          label: t("desktop.openData"),
           click: () => shell.openPath(app.getPath("userData")),
         },
         {
-          label: "Open Diagnostic Log",
+          label: t("desktop.openLog"),
           click: () => shell.openPath(logFilePath()),
         },
       ],
@@ -481,7 +529,12 @@ function createSplash() {
     splashWindow = null;
   });
 
-  splashWindow.loadFile(path.join(__dirname, "splash.html"));
+  const file = path.join(__dirname, "splash.html");
+  const html = fs
+    .readFileSync(file, "utf8")
+    .replace('lang="en"', `lang="${t.locale()}"`)
+    .replaceAll("Starting Sanctum…", t("desktop.starting"));
+  splashWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(html)}`);
 }
 
 function closeSplash() {
@@ -625,6 +678,8 @@ function createWindow(url) {
 }
 
 async function boot() {
+  // The language is a cookie the app sets; it is on disk from the last run.
+  await loadLanguage(session.defaultSession);
   createSplash();
   openLogStream();
   loadWindowState();
@@ -650,8 +705,8 @@ async function boot() {
     const detail = lastServerError && !message.includes(lastServerError) ? lastServerError : "";
     closeSplash();
     dialog.showErrorBox(
-      "Sanctum failed to start",
-      `${message}${detail ? `\n\n${detail}` : ""}\n\nDiagnostic log: ${logFilePath()}`,
+      t("desktop.startFailed"),
+      `${message}${detail ? `\n\n${detail}` : ""}\n\n${t("desktop.logPath", { path: logFilePath() })}`,
     );
     app.quit();
     return;
@@ -677,6 +732,9 @@ if (!gotLock) {
   });
 
   app.whenReady().then(() => {
+    onLanguageChange(session.defaultSession, () => {
+      if (mainWindow) Menu.setApplicationMenu(buildMenu());
+    });
     registerHandoutExport({
       getServerUrl: () => serverUrl,
       getMainWindow: () => mainWindow,

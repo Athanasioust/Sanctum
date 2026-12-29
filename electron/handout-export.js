@@ -9,6 +9,7 @@
 const { BrowserWindow, dialog, ipcMain, shell, app } = require("electron");
 const fs = require("node:fs");
 const path = require("node:path");
+const { t } = require("./i18n");
 
 /** CSS width of the page the PNG is taken from; captured at 2x for crisp text. */
 const PNG_WIDTH = 860;
@@ -157,7 +158,7 @@ function exportHandout({ baseUrl, parent, id, format, dmCopy }) {
       filters: [
         format === "pdf"
           ? { name: "PDF", extensions: ["pdf"] }
-          : { name: "PNG image", extensions: ["png"] },
+          : { name: t("desktop.pngImage"), extensions: ["png"] },
       ],
     });
     if (canceled || !filePath) return { canceled: true };

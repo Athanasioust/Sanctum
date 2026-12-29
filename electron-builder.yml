@@ -12,6 +12,8 @@ directories:
 # and the server can be spawned as a child process.
 files:
   - electron/**/*
+  # The menu, splash and dialogs are translated from the same dictionaries.
+  - src/lib/i18n/dictionaries/*.json
   - package.json
   # The main process only needs Electron + Node builtins; the app itself runs
   # from the standalone bundle in extraResources. Keep node_modules out of the
