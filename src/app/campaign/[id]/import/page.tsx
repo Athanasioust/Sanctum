@@ -6,6 +6,7 @@ import { campaigns, characters, npcs } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { ImportClient } from "@/components/import/import-client";
 import type { OwnerOption } from "@/components/import/markdown-import";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function ImportPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const [campaign] = await db
     .select()
@@ -44,8 +46,8 @@ export default async function ImportPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Import"
-        description="Bring existing notes and character sheets into this campaign."
+        title={t("nav.import")}
+        description={t("import.pageHint")}
         icon={Upload}
       />
       <ImportClient campaignId={campaignId} owners={owners} />

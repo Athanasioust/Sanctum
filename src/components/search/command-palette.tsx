@@ -39,13 +39,15 @@ import { toast } from "sonner";
 import { OPEN_DICE_EVENT, rollDice } from "@/components/dice/dice-roller";
 import { OPEN_SHORTCUTS_EVENT } from "@/components/shared/keyboard-shortcuts";
 import { useT } from "@/components/i18n/i18n-provider";
-import type { TranslationKey } from "@/lib/i18n";
+import type { Translate, TranslationKey } from "@/lib/i18n";
 import { api } from "@/lib/client";
 import { formulaError } from "@/lib/dice";
 import { ALL_DESTINATIONS } from "@/lib/nav";
 import { GENERATORS } from "@/lib/generators/registry";
 import { cn } from "@/lib/utils";
 import type { SearchResult, SearchType } from "@/lib/search/types";
+import { createTranslator } from "@/lib/i18n";
+import { term, type TermGroup } from "@/lib/i18n/terms";
 
 /** Pages shown as a jump-to list before anything has been typed. */
 const PAGE_PREVIEW_COUNT = 6;
@@ -96,38 +98,57 @@ const REVEALABLE: Partial<Record<SearchType, { url: (id: number) => string; body
 type Action = {
   id: string;
   labelKey: TranslationKey;
-  /** Extra words to match on (English), beyond the label in both languages. */
-  keywords: string;
+  /** Extra words to match on, in the chosen language and in English. */
+  keywordsKey: TranslationKey;
+  /** One more word to match that isn't in the dictionaries. */
+  extra?: string;
   icon: React.ElementType;
   /** A label template with a `{name}` slot the label fills ("Generate {name}"). */
   templateKey?: TranslationKey;
   run: (ctx: { campaignId: number; go: (href: string) => void }) => void;
 };
 
+/** Results whose second line is a stored English value, and the terms that translate it. */
+const SUBLABEL_TERMS: Partial<Record<SearchResult["type"], TermGroup>> = {
+  location: "place",
+  quest: "status",
+  magic_item: "rarity",
+  homebrew_spell: "school",
+};
+
+function sublabelText(t: Translate, result: SearchResult): string {
+  const group = SUBLABEL_TERMS[result.type];
+  return group ? term(t, group, result.sublabel ?? "") : (result.sublabel ?? "");
+}
+
+/** English words match too, whatever language the app is in. */
+const english = createTranslator("en");
+
 const base = (id: number) => `/campaign/${id}`;
 
 const ACTIONS: Action[] = [
-  { id: "new-npc", labelKey: "palette.action.newNpc", keywords: "new create add npc person", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/npcs/new`) },
-  { id: "new-character", labelKey: "palette.action.newCharacter", keywords: "new create add character pc player", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/characters/new`) },
-  { id: "new-quest", labelKey: "palette.action.newQuest", keywords: "new create add quest", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/quests?new=1`) },
-  { id: "new-rumor", labelKey: "palette.action.newRumor", keywords: "new create add rumor rumour", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/rumors?new=1`) },
-  { id: "new-note", labelKey: "palette.action.newNote", keywords: "new create add note", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/notes?new=1`) },
-  { id: "new-handout", labelKey: "palette.action.newHandout", keywords: "new create add handout", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/handouts?new=1`) },
-  { id: "new-faction", labelKey: "palette.action.newFaction", keywords: "new create add faction", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/factions?new=1`) },
-  { id: "new-item", labelKey: "palette.action.newMagicItem", keywords: "new create add magic item", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/magic-items?new=1`) },
-  { id: "new-event", labelKey: "palette.action.newStoryEvent", keywords: "new create add story event timeline", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/story?new=1`) },
-  { id: "roll-d20", labelKey: "palette.action.rollD20", keywords: "roll dice d20 check", icon: Dices, run: () => rollDice({ formula: "1d20" }) },
-  { id: "open-dice", labelKey: "palette.action.openDice", keywords: "dice roller roll", icon: Dices, run: () => window.dispatchEvent(new Event(OPEN_DICE_EVENT)) },
-  { id: "player-view", labelKey: "palette.action.openPlayerView", keywords: "player view screen tv share reveal", icon: Monitor, run: ({ campaignId }) => window.open(`/screen/${campaignId}`, "_blank", "noopener,noreferrer") },
-  { id: "reveal-handout", labelKey: "palette.action.revealHandout", keywords: "reveal show players handout", icon: Eye, run: ({ campaignId, go }) => go(`${base(campaignId)}/handouts`) },
-  { id: "show-map", labelKey: "palette.action.showBattleMap", keywords: "reveal show players battle map", icon: Grid3x3, run: ({ campaignId, go }) => go(`${base(campaignId)}/battle-map`) },
-  { id: "settings", labelKey: "palette.action.openSettings", keywords: "settings preferences options language", icon: Settings, run: ({ campaignId, go }) => go(`${base(campaignId)}/settings`) },
-  { id: "shortcuts", labelKey: "shortcuts.title", keywords: "keyboard shortcuts keys hotkeys help", icon: Keyboard, run: () => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)) },
+  { id: "new-npc", labelKey: "palette.action.newNpc", keywordsKey: "palette.keywords.npc", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/npcs/new`) },
+  { id: "new-character", labelKey: "palette.action.newCharacter", keywordsKey: "palette.keywords.character", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/characters/new`) },
+  { id: "new-quest", labelKey: "palette.action.newQuest", keywordsKey: "palette.keywords.quest", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/quests?new=1`) },
+  { id: "new-rumor", labelKey: "palette.action.newRumor", keywordsKey: "palette.keywords.rumor", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/rumors?new=1`) },
+  { id: "new-note", labelKey: "palette.action.newNote", keywordsKey: "palette.keywords.note", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/notes?new=1`) },
+  { id: "new-handout", labelKey: "palette.action.newHandout", keywordsKey: "palette.keywords.handout", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/handouts?new=1`) },
+  { id: "new-faction", labelKey: "palette.action.newFaction", keywordsKey: "palette.keywords.faction", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/factions?new=1`) },
+  { id: "new-item", labelKey: "palette.action.newMagicItem", keywordsKey: "palette.keywords.magicItem", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/magic-items?new=1`) },
+  { id: "new-event", labelKey: "palette.action.newStoryEvent", keywordsKey: "palette.keywords.storyEvent", icon: Plus, run: ({ campaignId, go }) => go(`${base(campaignId)}/story?new=1`) },
+  { id: "roll-d20", labelKey: "palette.action.rollD20", keywordsKey: "palette.keywords.roll", icon: Dices, run: () => rollDice({ formula: "1d20" }) },
+  { id: "open-dice", labelKey: "palette.action.openDice", keywordsKey: "palette.keywords.dice", icon: Dices, run: () => window.dispatchEvent(new Event(OPEN_DICE_EVENT)) },
+  { id: "player-view", labelKey: "palette.action.openPlayerView", keywordsKey: "palette.keywords.playerView", icon: Monitor, run: ({ campaignId }) => window.open(`/screen/${campaignId}`, "_blank", "noopener,noreferrer") },
+  { id: "reveal-handout", labelKey: "palette.action.revealHandout", keywordsKey: "palette.keywords.revealHandout", icon: Eye, run: ({ campaignId, go }) => go(`${base(campaignId)}/handouts`) },
+  { id: "show-map", labelKey: "palette.action.showBattleMap", keywordsKey: "palette.keywords.showMap", icon: Grid3x3, run: ({ campaignId, go }) => go(`${base(campaignId)}/battle-map`) },
+  { id: "settings", labelKey: "palette.action.openSettings", keywordsKey: "palette.keywords.settings", icon: Settings, run: ({ campaignId, go }) => go(`${base(campaignId)}/settings`) },
+  { id: "shortcuts", labelKey: "shortcuts.title", keywordsKey: "palette.keywords.shortcuts", icon: Keyboard, run: () => window.dispatchEvent(new Event(OPEN_SHORTCUTS_EVENT)) },
   ...GENERATORS.map<Action>((g) => ({
     id: `gen-${g.id}`,
     labelKey: g.nameKey,
     templateKey: "gen.generateLabel",
-    keywords: `generate generator random ${g.id}`,
+    keywordsKey: "palette.keywords.generator",
+    extra: g.id,
     icon: g.icon,
     run: ({ campaignId, go }) => go(`${base(campaignId)}/generators?g=${g.id}`),
   })),
@@ -231,10 +252,10 @@ export function CommandPalette({ campaignId }: { campaignId: number }) {
     if (!trimmedQuery) return ACTIONS.slice(0, ACTION_PREVIEW_COUNT);
     const words = trimmedQuery.toLowerCase().split(/\s+/);
     return ACTIONS.filter((a) => {
-      const hay = `${actionLabel(a)} ${a.keywords}`.toLowerCase();
+      const hay = `${actionLabel(a)} ${t(a.keywordsKey)} ${english(a.labelKey)} ${english(a.keywordsKey)} ${a.extra ?? ""}`.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
-  }, [trimmedQuery, actionLabel]);
+  }, [trimmedQuery, actionLabel, t]);
 
   // Every page in the app, including the ones that are no longer sidebar
   // entries (Bestiary, Relations, Shops, Homebrew, Import). Matched on both
@@ -429,7 +450,7 @@ export function CommandPalette({ campaignId }: { campaignId: number }) {
                           {result.snippet ? (
                             <p className="line-clamp-2 text-xs text-muted-foreground">{result.snippet}</p>
                           ) : result.sublabel ? (
-                            <p className="truncate text-xs capitalize text-muted-foreground">{result.sublabel}</p>
+                            <p className="truncate text-xs capitalize text-muted-foreground">{sublabelText(t, result)}</p>
                           ) : null}
                         </div>
                         <span className={cn("shrink-0 text-xs text-muted-foreground", canReveal && "group-hover:invisible")}>

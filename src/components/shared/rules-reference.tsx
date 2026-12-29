@@ -12,14 +12,15 @@ import {
 } from "@/components/ui/sheet";
 import { useT } from "@/components/i18n/i18n-provider";
 import { COMBAT_SHORTCUTS } from "@/lib/combat-shortcuts";
+import type { TranslationKey } from "@/lib/i18n";
 
 type RuleSection = {
-  title: string;
+  titleKey: TranslationKey;
   entries: { term: string; detail: string }[];
 };
 
 const CONDITION_RULES: RuleSection = {
-  title: "Conditions",
+  titleKey: "char.conditionsTitle",
   entries: [
     { term: "Blinded", detail: "Can't see, auto-fails checks requiring sight, attacks at disadvantage against it, attacks against it at advantage." },
     { term: "Charmed", detail: "Can't attack charmer. Charmer has advantage on social checks against it." },
@@ -39,7 +40,7 @@ const CONDITION_RULES: RuleSection = {
 };
 
 const COMBAT_RULES: RuleSection = {
-  title: "Combat Quick Reference",
+  titleKey: "rules.combat",
   entries: [
     { term: "Initiative", detail: "DEX check at combat start. Higher goes first. Ties: higher DEX modifier. Further ties: simultaneous." },
     { term: "Attack Roll", detail: "d20 + ability modifier + proficiency (if proficient) vs target AC." },
@@ -59,7 +60,7 @@ const COMBAT_RULES: RuleSection = {
 };
 
 const EXHAUSTION_RULES: RuleSection = {
-  title: "Exhaustion Levels",
+  titleKey: "rules.exhaustion",
   entries: [
     { term: "Level 1", detail: "Disadvantage on ability checks." },
     { term: "Level 2", detail: "Speed halved." },
@@ -71,7 +72,7 @@ const EXHAUSTION_RULES: RuleSection = {
 };
 
 const RESTS_RULES: RuleSection = {
-  title: "Rests",
+  titleKey: "rules.rests",
   entries: [
     { term: "Short Rest", detail: "≥1 hour. Spend Hit Dice to regain HP (roll die + CON mod per die). Each die adds that much HP." },
     { term: "Long Rest", detail: "≥8 hours (≤2 hours of activity). Regain all HP. Regain half Hit Dice (min 1). Reset exhaustion by 1 level." },
@@ -79,7 +80,7 @@ const RESTS_RULES: RuleSection = {
 };
 
 const PROFICIENCY_BONUS: RuleSection = {
-  title: "Proficiency Bonus by Level",
+  titleKey: "rules.proficiency",
   entries: [
     { term: "Levels 1–4", detail: "+2" },
     { term: "Levels 5–8", detail: "+3" },
@@ -98,6 +99,7 @@ const SECTIONS = [
 ];
 
 function CollapsibleSection({ section }: { section: RuleSection }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   return (
     <div className="border-b border-border last:border-0">
@@ -105,7 +107,7 @@ function CollapsibleSection({ section }: { section: RuleSection }) {
         onClick={() => setExpanded((v) => !v)}
         className="flex w-full items-center justify-between px-1 py-3 text-left text-sm font-semibold hover:text-primary"
       >
-        {section.title}
+        {t(section.titleKey)}
         {expanded ? (
           <ChevronDown className="size-4 text-muted-foreground" />
         ) : (
@@ -129,25 +131,25 @@ function CollapsibleSection({ section }: { section: RuleSection }) {
 export function RulesReference() {
   const t = useT();
   const shortcuts: RuleSection = {
-    title: t("shortcuts.combatTitle"),
+    titleKey: "shortcuts.combatTitle",
     entries: COMBAT_SHORTCUTS.map((s) => ({ term: s.keys.join(" / "), detail: t(s.actionKey) })),
   };
   return (
     <Sheet>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" title="D&D 5e Rules Reference" aria-label="D&D 5e rules reference">
+        <Button variant="ghost" size="icon" title={t("rules.button")} aria-label={t("rules.buttonLabel")}>
           <BookOpen className="size-4" />
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full max-w-sm overflow-y-auto">
         <SheetHeader className="mb-4">
           <SheetTitle className="flex items-center gap-2">
-            <BookOpen className="size-4 text-primary" /> D&amp;D 5e Quick Reference
+            <BookOpen className="size-4 text-primary" /> {t("rules.title")}
           </SheetTitle>
         </SheetHeader>
         <div>
           {[...SECTIONS, shortcuts].map((s) => (
-            <CollapsibleSection key={s.title} section={s} />
+            <CollapsibleSection key={s.titleKey} section={s} />
           ))}
         </div>
       </SheetContent>

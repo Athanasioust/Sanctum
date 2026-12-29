@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/i18n-provider";
 
 export default function CampaignError({
   error,
@@ -12,6 +13,7 @@ export default function CampaignError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -22,15 +24,15 @@ export default function CampaignError({
         <TriangleAlert className="size-7" />
       </div>
       <div>
-        <h1 className="font-heading text-2xl font-semibold">Something went wrong</h1>
+        <h1 className="font-heading text-2xl font-semibold">{t("page.error.title")}</h1>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          {error.message || "An unexpected error occurred while loading this page."}
+          {error.message || t("page.error.body")}
         </p>
       </div>
       <div className="flex gap-2">
-        <Button onClick={reset}>Try again</Button>
+        <Button onClick={reset}>{t("common.tryAgain")}</Button>
         <Button asChild variant="outline">
-          <Link href="/">All campaigns</Link>
+          <Link href="/">{t("nav.allCampaigns")}</Link>
         </Button>
       </div>
     </div>

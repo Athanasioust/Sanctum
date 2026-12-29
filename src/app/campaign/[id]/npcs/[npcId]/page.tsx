@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { NpcRelationshipsSection } from "@/components/npcs/npc-relationships-section";
 import { PortraitUpload } from "@/components/shared/portrait-upload";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,6 +25,7 @@ export default async function NpcDetailPage({
 }: {
   params: Promise<{ id: string; npcId: string }>;
 }) {
+  const { t } = await getTranslation();
   const { id, npcId } = await params;
   const campaignId = Number(id);
   const npcIdNum = Number(npcId);
@@ -43,7 +45,7 @@ export default async function NpcDetailPage({
         href={`/campaign/${campaignId}/npcs`}
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> Back to NPCs
+        <ArrowLeft className="size-4" /> {t("page.npc.back")}
       </Link>
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -52,7 +54,7 @@ export default async function NpcDetailPage({
           <div className="flex items-center gap-3">
             <h1 className="font-heading text-3xl font-semibold tracking-tight">{npc.name}</h1>
             <Badge variant={npc.type === "monster" ? "destructive" : "secondary"}>
-              {npc.type === "monster" ? "Monster" : "NPC"}
+              {npc.type === "monster" ? t("npc.kindMonster") : t("atlas.link.npc")}
             </Badge>
           </div>
         </div>
@@ -61,12 +63,12 @@ export default async function NpcDetailPage({
           <SaveToBestiaryButton npc={npc} />
           <Button asChild variant="outline">
             <Link href={`/campaign/${campaignId}/npcs/${npc.id}/edit`}>
-              <Pencil className="size-4" /> Edit
+              <Pencil className="size-4" /> {t("action.edit")}
             </Link>
           </Button>
           <EntityActions
             deleteEndpoint={`/api/npcs/${npc.id}`}
-            entityLabel="NPC"
+            kind="npc"
             redirectTo={`/campaign/${campaignId}/npcs`}
           />
         </div>

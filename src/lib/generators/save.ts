@@ -7,6 +7,7 @@ import type { AtlasLinkType } from "@/lib/atlas/link-types";
 import { api } from "@/lib/client";
 import { NONE, type GeneratedResult, type SaveTarget } from "@/lib/generators/registry";
 import { MAGIC_ITEMS, SETTLEMENT_SIZES, TREASURE_TIERS } from "@/lib/generators/tables";
+import type { Translate } from "@/lib/i18n";
 
 export type SavedRecord = {
   id: number;
@@ -26,6 +27,7 @@ const sentence = (s: string) => (/[.!?]$/.test(s) ? s : `${s}.`);
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export async function saveResult(
+  t: Translate,
   target: SaveTarget,
   result: GeneratedResult,
   campaignId: number,
@@ -57,16 +59,16 @@ export async function saveResult(
         class: v.occupation,
         ...stats,
         notes: lines(
-          ["Pronouns", v.pronouns],
-          ["Occupation", v.occupation],
-          ["Appearance", v.appearance],
-          ["Personality", v.trait],
-          ["Ideal", v.ideal],
-          ["Bond", v.bond],
-          ["Flaw", v.flaw],
-          ["Secret", v.secret],
-          ["Hook", v.hook],
-          ["Stat block", v.statBlock ? `${v.statBlock} (SRD)` : undefined],
+          [t("gen.field.pronouns"), v.pronouns],
+          [t("gen.field.occupation"), v.occupation],
+          [t("gen.field.appearance"), v.appearance],
+          [t("gen.field.trait"), v.trait],
+          [t("gen.field.ideal"), v.ideal],
+          [t("gen.field.bond"), v.bond],
+          [t("gen.field.flaw"), v.flaw],
+          [t("gen.field.secret"), v.secret],
+          [t("gen.field.hook"), v.hook],
+          [t("gen.field.statBlock"), v.statBlock ? `${v.statBlock} (SRD)` : undefined],
         ),
       });
       return { id: npc.id, name: npc.name, href: `${base}/npcs/${npc.id}`, linkType: "npc" };
@@ -76,8 +78,8 @@ export async function saveResult(
       const shop = await api.post<{ id: number; name: string }>("/api/shops", {
         campaignId,
         name: v.name,
-        description: `${sentence(v.vibe)}\n\n**House specialty:** ${v.specialty}`,
-        notes: lines(["Barkeep", v.barkeep], ["Patron", v.patron], ["Rumor", v.rumor]),
+        description: `${sentence(v.vibe)}\n\n**${t("gen.field.specialty")}:** ${v.specialty}`,
+        notes: lines([t("gen.field.barkeep"), v.barkeep], [t("gen.field.patron"), v.patron], [t("gen.field.rumor"), v.rumor]),
       });
       return { id: shop.id, name: shop.name, href: `${base}/shops/${shop.id}`, linkType: "shop" };
     }
@@ -89,7 +91,7 @@ export async function saveResult(
         name: v.name,
         type: size?.type ?? "town",
         description: `${sentence(v.size)}\n\n${sentence(v.feature)}`,
-        notes: lines(["Problem", v.problem], ["Local power", v.power]),
+        notes: lines([t("gen.field.problem"), v.problem], [t("gen.field.power"), v.power]),
       });
       return { id: loc.id, name: loc.name, href: `${base}/world/${loc.id}`, linkType: "location" };
     }
@@ -101,7 +103,7 @@ export async function saveResult(
         title: title.slice(0, 200),
         description: `${v.patron} asks the party to ${v.task} ${v.place}.`,
         reward: v.reward,
-        notes: lines(["Twist", v.twist]),
+        notes: lines([t("gen.field.twist"), v.twist]),
       });
       return { id: quest.id, name: quest.title, href: `${base}/quests?focus=quest-${quest.id}`, linkType: "quest" };
     }
@@ -116,9 +118,9 @@ export async function saveResult(
     }
 
     case "shop_stock": {
-      if (!extra.shopId) throw new Error("Pick a shop first");
+      if (!extra.shopId) throw new Error(t("err.pickShop"));
       const known = new Map(
-        TREASURE_TIERS.flatMap((t) => MAGIC_ITEMS[t]).map((i) => [i.name, i] as const),
+        TREASURE_TIERS.flatMap((tier) => MAGIC_ITEMS[tier]).map((i) => [i.name, i] as const),
       );
       const items = (v.items ?? "").split("\n").map((s) => s.trim()).filter((s) => s && s !== NONE);
       for (const name of items) {
@@ -147,11 +149,12 @@ const MARKER_ICONS: Partial<Record<AtlasLinkType, string>> = {
  * ready to be dragged into place.
  */
 export async function addRecordToMap(
+  t: Translate,
   campaignId: number,
   mapId: number,
   record: SavedRecord,
 ): Promise<string> {
-  if (!record.linkType) throw new Error("This record can't be placed on a map");
+  if (!record.linkType) throw new Error(t("err.notOnMap"));
   const categories = await api.get<AtlasCategory[]>(`/api/atlas-categories?campaignId=${campaignId}`);
   const marker = await api.post<AtlasMarker>("/api/atlas-markers", {
     mapId,

@@ -12,6 +12,7 @@ import { PopoutShell } from "@/components/layout/popout-shell";
 import { DiceRoller } from "@/components/dice/dice-roller";
 import { loadCombatData } from "@/lib/combat-data";
 import { getLocale } from "@/lib/i18n/server";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +26,7 @@ export default async function PopoutCombatPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, id));
@@ -34,7 +36,7 @@ export default async function PopoutCombatPage({
 
   return (
     <I18nProvider locale={locale}>
-      <PopoutShell campaignName={campaign.name} title={data.active?.name ?? "Combat"}>
+      <PopoutShell campaignName={campaign.name} title={data.active?.name ?? t("nav.combat")}>
         {data.active ? (
           <CombatTracker
             encounter={{ ...data.active, participants: data.participants }}
@@ -48,8 +50,8 @@ export default async function PopoutCombatPage({
         ) : (
           <EmptyState
             icon={Swords}
-            title="No active encounter"
-            description="Start one in the main window and it will show up here."
+            title={t("player.noEncounter")}
+            description={t("page.popout.combatHint")}
           />
         )}
         <CombatRefresher />

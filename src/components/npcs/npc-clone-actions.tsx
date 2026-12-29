@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client";
 import type { Encounter, Npc } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /** Build a create payload from an existing npc/template, stripping identity columns. */
 function npcCreatePayload(npc: Npc, overrides: Partial<Npc>) {
@@ -23,6 +24,7 @@ function npcCreatePayload(npc: Npc, overrides: Partial<Npc>) {
 }
 
 export function SaveToBestiaryButton({ npc }: { npc: Npc }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   async function run() {
@@ -32,17 +34,17 @@ export function SaveToBestiaryButton({ npc }: { npc: Npc }) {
         "/api/npcs",
         npcCreatePayload(npc, { isTemplate: true, hpCurrent: npc.hpMax }),
       );
-      toast.success(`"${npc.name}" saved to Bestiary`);
+      toast.success(t("npc.savedToBestiary", { name: npc.name }));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save template");
+      toast.error(err instanceof Error ? err.message : t("npc.templateFailed"));
     } finally {
       setPending(false);
     }
   }
   return (
     <Button variant="outline" onClick={run} disabled={pending}>
-      <BookPlus className="size-4" /> Save to Bestiary
+      <BookPlus className="size-4" /> {t("npc.saveToBestiary")}
     </Button>
   );
 }
@@ -54,6 +56,7 @@ export function AddAsNpcButton({
   npc: Npc;
   campaignId: number;
 }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   async function run() {
@@ -63,18 +66,18 @@ export function AddAsNpcButton({
         "/api/npcs",
         npcCreatePayload(npc, { isTemplate: false, hpCurrent: npc.hpMax }),
       );
-      toast.success(`Added "${npc.name}" to the campaign`);
+      toast.success(t("npc.addedToCampaign", { name: npc.name }));
       router.push(`/campaign/${campaignId}/npcs/${created.id}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add NPC");
+      toast.error(err instanceof Error ? err.message : t("npc.addFailed"));
     } finally {
       setPending(false);
     }
   }
   return (
     <Button variant="outline" onClick={run} disabled={pending}>
-      <UserPlus className="size-4" /> Add to campaign as NPC
+      <UserPlus className="size-4" /> {t("npc.addAsNpc")}
     </Button>
   );
 }
@@ -86,6 +89,7 @@ export function AddToEncounterButton({
   npc: Npc;
   campaignId: number;
 }) {
+  const t = useT();
   const [pending, setPending] = useState(false);
   async function run() {
     setPending(true);
@@ -95,7 +99,7 @@ export function AddToEncounterButton({
       );
       const active = encounters.find((e) => e.status === "active");
       if (!active) {
-        toast.error("No active encounter. Start one in Combat first.");
+        toast.error(t("npc.noActive"));
         return;
       }
       await api.post("/api/participants", {
@@ -107,16 +111,16 @@ export function AddToEncounterButton({
         hpMax: npc.hpMax,
         armorClass: npc.armorClass,
       });
-      toast.success(`Added "${npc.name}" to ${active.name}`);
+      toast.success(t("npc.addedTo", { name: npc.name, encounter: active.name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add to encounter");
+      toast.error(err instanceof Error ? err.message : t("npc.addToFailed"));
     } finally {
       setPending(false);
     }
   }
   return (
     <Button onClick={run} disabled={pending}>
-      <Swords className="size-4" /> Add to encounter
+      <Swords className="size-4" /> {t("npc.addToEncounter")}
     </Button>
   );
 }

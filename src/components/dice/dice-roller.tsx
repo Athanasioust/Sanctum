@@ -298,7 +298,6 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
       <SheetContent
         side="right"
         className="w-full max-w-sm overflow-y-auto"
-        closeLabel={t("action.close")}
       >
         <SheetHeader className="mb-2">
           <SheetTitle className="flex items-center gap-2">

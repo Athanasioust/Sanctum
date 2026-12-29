@@ -4,6 +4,7 @@ import { handouts } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { HandoutsManager } from "@/components/handouts/handouts-manager";
 import { Image } from "lucide-react";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function HandoutsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const id = Number((await params).id);
 
   const allHandouts = await db
@@ -24,8 +26,8 @@ export default async function HandoutsPage({
     <PageContainer>
       <PageHeader
         icon={Image}
-        title="Handouts"
-        description="Create and reveal player-facing handouts: letters, maps, lore excerpts, images."
+        title={t("nav.handouts")}
+        description={t("handout.pageHint")}
       />
       <HandoutsManager campaignId={id} initialHandouts={allHandouts} />
     </PageContainer>

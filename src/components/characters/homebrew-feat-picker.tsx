@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/select";
 import { api } from "@/lib/client";
 import type { FeatEntry, HomebrewFeat } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /**
  * Drops a feat from the campaign's homebrew library onto the sheet, copying its
@@ -26,6 +27,7 @@ export function HomebrewFeatPicker({
   value: FeatEntry[];
   onChange: (next: FeatEntry[]) => void;
 }) {
+  const t = useT();
   const [feats, setFeats] = useState<HomebrewFeat[] | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -45,7 +47,7 @@ export function HomebrewFeatPicker({
     const feat = feats?.find((f) => String(f.id) === id);
     if (!feat) return;
     if (value.some((v) => v.name.toLowerCase() === feat.name.toLowerCase())) {
-      toast.info(`${feat.name} is already on this sheet`);
+      toast.info(t("feat.alreadyOn", { name: feat.name }));
       return;
     }
     onChange([
@@ -53,11 +55,11 @@ export function HomebrewFeatPicker({
       {
         name: feat.name,
         description: feat.prerequisite
-          ? `Prerequisite: ${feat.prerequisite}\n\n${feat.description}`
+          ? t("feat.prerequisiteThen", { prerequisite: feat.prerequisite, description: feat.description })
           : feat.description,
       },
     ]);
-    toast.success(`Added ${feat.name}`);
+    toast.success(t("feat.added", { name: feat.name }));
   }
 
   return (
@@ -66,7 +68,7 @@ export function HomebrewFeatPicker({
       <Select value="" onValueChange={add} onOpenChange={(open) => open && load()}>
         <SelectTrigger className="h-8 w-64">
           <SelectValue
-            placeholder={loading ? "Loading…" : "Add from your homebrew feats"}
+            placeholder={loading ? t("common.loading") : t("feat.addHomebrew")}
           />
         </SelectTrigger>
         <SelectContent>
@@ -78,7 +80,7 @@ export function HomebrewFeatPicker({
             ))
           ) : (
             <div className="px-2 py-3 text-center text-xs text-muted-foreground">
-              {feats ? "No homebrew feats yet." : "Loading…"}
+              {feats ? t("feat.noHomebrew") : t("common.loading")}
             </div>
           )}
         </SelectContent>

@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { sessionPreps } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { SessionsClient } from "@/components/sessions/sessions-client";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function SessionsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const list = await db
     .select()
@@ -22,8 +24,8 @@ export default async function SessionsPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Session Prep"
-        description="Plan upcoming sessions; completed ones become your session history."
+        title={t("session.pageTitle")}
+        description={t("session.pageHint")}
         icon={ClipboardList}
       />
       <SessionsClient campaignId={campaignId} initialSessions={list} />

@@ -13,6 +13,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { VirtualGrid } from "@/components/shared/virtual-grid";
 import type { Character } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /** The character cards, with select mode for deleting several at once. */
 export function CharacterGrid({
@@ -22,6 +23,7 @@ export function CharacterGrid({
   campaignId: number;
   characters: Character[];
 }) {
+  const t = useT();
   const selection = useBulkSelection(characters.map((c) => c.id));
   const deleteMany = useBulkDelete({ entity: "characters", campaignId });
 
@@ -56,20 +58,20 @@ export function CharacterGrid({
                     <div className="min-w-0">
                       <h3 className="truncate font-heading text-lg font-semibold">{c.name}</h3>
                       <p className="truncate text-sm text-muted-foreground">
-                        {classLine || "Adventurer"}
+                        {classLine || t("char.adventurer")}
                       </p>
                     </div>
                   </div>
-                  <Badge variant="secondary">Lv {c.level}</Badge>
+                  <Badge variant="secondary">{t("char.levelShort", { level: c.level })}</Badge>
                 </div>
                 <div className="mt-4 space-y-3">
                   <HpBar current={c.hpCurrent} max={c.hpMax} temp={c.hpTemp} />
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
                     <span className="flex items-center gap-1">
-                      <Shield className="size-4 text-primary" /> AC {c.armorClass}
+                      <Shield className="size-4 text-primary" /> {t("stat.ac", { value: c.armorClass })}
                     </span>
                     <span className="flex items-center gap-1">
-                      <Heart className="size-4 text-danger" /> {c.hpMax} HP
+                      <Heart className="size-4 text-danger" /> {t("stat.hpAfter", { value: c.hpMax })}
                     </span>
                   </div>
                 </div>
@@ -79,7 +81,7 @@ export function CharacterGrid({
                   <EntityActions
                     editHref={`/campaign/${campaignId}/characters/${c.id}/edit`}
                     deleteEndpoint={`/api/characters/${c.id}`}
-                    entityLabel="Character"
+                    kind="character"
                   />
                 </div>
               )}

@@ -6,12 +6,14 @@ import { Upload } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/client";
+import { useT } from "@/components/i18n/i18n-provider";
 
 export function ImportCampaignButton({
   variant = "outline",
 }: {
   variant?: "outline" | "ghost";
 }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -23,14 +25,14 @@ export function ImportCampaignButton({
       try {
         bundle = JSON.parse(text);
       } catch {
-        throw new Error("That file isn't valid JSON.");
+        throw new Error(t("campaign.notJson"));
       }
       const { id } = await api.post<{ id: number }>("/api/campaigns/import", bundle);
-      toast.success("Campaign imported");
+      toast.success(t("campaign.imported"));
       router.push(`/campaign/${id}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to import campaign");
+      toast.error(err instanceof Error ? err.message : t("campaign.importFailed"));
     } finally {
       setPending(false);
     }
@@ -51,7 +53,7 @@ export function ImportCampaignButton({
       />
       <Button asChild variant={variant} disabled={pending}>
         <span>
-          <Upload className="size-4" /> {pending ? "Importing…" : "Import"}
+          <Upload className="size-4" /> {pending ? t("common.importing") : t("nav.import")}
         </span>
       </Button>
     </label>

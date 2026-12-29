@@ -138,7 +138,7 @@ export function GeneratorPanel({
     if (!result) return;
     setSaving(true);
     try {
-      const record = await saveResult(target, result, campaignId, {
+      const record = await saveResult(t, target, result, campaignId, {
         shopId: shopId ? Number(shopId) : undefined,
       });
       setSaved(record);
@@ -158,7 +158,7 @@ export function GeneratorPanel({
     if (!saved || !mapId) return;
     setSaving(true);
     try {
-      const href = await addRecordToMap(campaignId, Number(mapId), saved);
+      const href = await addRecordToMap(t, campaignId, Number(mapId), saved);
       toast.success(t("gen.addedToMap"));
       router.push(href);
     } catch (err) {

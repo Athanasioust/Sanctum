@@ -19,24 +19,28 @@ import {
 import { cn } from "@/lib/utils";
 import { VirtualGrid } from "@/components/shared/virtual-grid";
 import type { Encounter, Npc } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
+import type { DeleteKind } from "@/components/shared/entity-actions";
 
 const FILTERS = [
-  { key: "all", label: "All" },
-  { key: "npc", label: "NPCs" },
-  { key: "monster", label: "Monsters" },
+  { key: "all", labelKey: "common.all" },
+  { key: "npc", labelKey: "npc.filterNpcs" },
+  { key: "monster", labelKey: "builder.monsters" },
 ] as const;
 
 export function NpcGrid({
   campaignId,
   npcs,
   basePath = "npcs",
-  entityLabel = "NPC",
+  kind = "npc",
 }: {
   campaignId: number;
   npcs: Npc[];
   basePath?: "npcs" | "bestiary";
-  entityLabel?: string;
+  kind?: DeleteKind;
 }) {
+  const t = useT();
   const [filter, setFilter] = useState<"all" | "npc" | "monster">("all");
   const filtered = filter === "all" ? npcs : npcs.filter((n) => n.type === filter);
   const selection = useBulkSelection(filtered.map((n) => n.id));
@@ -55,7 +59,7 @@ export function NpcGrid({
               filter === f.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            {f.label}
+            {t(f.labelKey)}
           </button>
         ))}
       </div>
@@ -64,7 +68,13 @@ export function NpcGrid({
 
       {filtered.length === 0 ? (
         <p className="py-10 text-center text-sm text-muted-foreground">
-          No {filter === "all" ? "" : filter === "npc" ? "NPCs" : "monsters"} match this filter.
+          {t(
+            filter === "npc"
+              ? "npc.noneFilterNpcs"
+              : filter === "monster"
+                ? "npc.noneFilterMonsters"
+                : "npc.noneFilter",
+          )}
         </p>
       ) : (
         <VirtualGrid
@@ -77,23 +87,23 @@ export function NpcGrid({
                   <div className="min-w-0">
                     <h3 className="truncate font-heading text-lg font-semibold">{n.name}</h3>
                     <p className="truncate text-sm text-muted-foreground">
-                      {[n.size, n.race].filter(Boolean).join(" ") || (n.type === "monster" ? "Monster" : "NPC")}
+                      {[n.size && term(t, "size", n.size), n.race].filter(Boolean).join(" ") || (n.type === "monster" ? t("npc.kindMonster") : t("atlas.link.npc"))}
                     </p>
                   </div>
                   <div className="flex shrink-0 flex-col items-end gap-1">
                     <Badge variant={n.type === "monster" ? "destructive" : "secondary"}>
-                      {n.type === "monster" ? "Monster" : "NPC"}
+                      {n.type === "monster" ? t("npc.kindMonster") : t("atlas.link.npc")}
                     </Badge>
                     {n.source === "homebrew" ? (
-                      <Badge variant="secondary" className="text-[10px]">Homebrew</Badge>
+                      <Badge variant="secondary" className="text-[10px]">{t("nav.homebrew")}</Badge>
                     ) : null}
                   </div>
                 </div>
                 <div className="mt-4 space-y-3">
                   <HpBar current={n.hpCurrent} max={n.hpMax} />
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                    <span className="flex items-center gap-1"><Shield className="size-4 text-primary" /> AC {n.armorClass}</span>
-                    {n.challengeRating ? <span>CR {n.challengeRating}</span> : null}
+                    <span className="flex items-center gap-1"><Shield className="size-4 text-primary" /> {t("stat.ac", { value: n.armorClass })}</span>
+                    {n.challengeRating ? <span>{t("stat.cr", { cr: n.challengeRating })}</span> : null}
                   </div>
                 </div>
               </Link>
@@ -105,7 +115,7 @@ export function NpcGrid({
                   <EntityActions
                     editHref={`/campaign/${campaignId}/${basePath}/${n.id}/edit`}
                     deleteEndpoint={`/api/npcs/${n.id}`}
-                    entityLabel={entityLabel}
+                    kind={kind}
                   />
                 </div>
               )}
@@ -125,6 +135,7 @@ export function NpcGrid({
  * false) or drops it straight into the active encounter.
  */
 function BestiaryCardActions({ npc, campaignId }: { npc: Npc; campaignId: number }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
 
@@ -138,11 +149,11 @@ function BestiaryCardActions({ npc, campaignId }: { npc: Npc; campaignId: number
         isTemplate: false,
         hpCurrent: npc.hpMax,
       });
-      toast.success(`Added "${npc.name}" to the campaign`);
+      toast.success(t("npc.addedToCampaign", { name: npc.name }));
       router.push(`/campaign/${campaignId}/npcs/${created.id}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add NPC");
+      toast.error(err instanceof Error ? err.message : t("npc.addFailed"));
       setPending(false);
     }
   }
@@ -153,7 +164,7 @@ function BestiaryCardActions({ npc, campaignId }: { npc: Npc; campaignId: number
       const encounters = await api.get<Encounter[]>(`/api/encounters?campaignId=${campaignId}`);
       const active = encounters.find((e) => e.status === "active");
       if (!active) {
-        toast.error("No active encounter. Start one in Combat first.");
+        toast.error(t("npc.noActive"));
         return;
       }
       await api.post("/api/participants", {
@@ -165,9 +176,9 @@ function BestiaryCardActions({ npc, campaignId }: { npc: Npc; campaignId: number
         hpMax: npc.hpMax,
         armorClass: npc.armorClass,
       });
-      toast.success(`Added "${npc.name}" to ${active.name}`);
+      toast.success(t("npc.addedTo", { name: npc.name, encounter: active.name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add to encounter");
+      toast.error(err instanceof Error ? err.message : t("npc.addToFailed"));
     } finally {
       setPending(false);
     }
@@ -176,10 +187,10 @@ function BestiaryCardActions({ npc, campaignId }: { npc: Npc; campaignId: number
   return (
     <div className="flex items-center gap-2 border-t border-border px-5 py-3">
       <Button size="sm" variant="outline" className="flex-1" onClick={addToCampaign} disabled={pending}>
-        <UserPlus className="size-3.5" /> Add to campaign
+        <UserPlus className="size-3.5" /> {t("npc.addToCampaign")}
       </Button>
       <Button size="sm" variant="outline" className="flex-1" onClick={addToEncounter} disabled={pending}>
-        <Swords className="size-3.5" /> To encounter
+        <Swords className="size-3.5" /> {t("npc.toEncounter")}
       </Button>
     </div>
   );

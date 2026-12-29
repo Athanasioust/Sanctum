@@ -29,6 +29,7 @@ import { EntityActions } from "@/components/shared/entity-actions";
 import { api } from "@/lib/client";
 import { weightedPick } from "@/lib/dnd";
 import type { Shop, RollTable, RollTableEntry } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 type Option = { id: number; name: string };
 
@@ -45,6 +46,7 @@ export function ShopsLootClient({
   locations: Option[];
   npcs: Option[];
 }) {
+  const t = useT();
   const [shops, setShops] = useState(initialShops);
   const [tables, setTables] = useState(initialRollTables);
 
@@ -52,10 +54,10 @@ export function ShopsLootClient({
     <Tabs defaultValue="shops">
       <TabsList className="mb-5">
         <TabsTrigger value="shops">
-          <Store className="size-4" /> Shops
+          <Store className="size-4" /> {t("shop.tab")}
         </TabsTrigger>
         <TabsTrigger value="tables" data-focus-tab="roll_table">
-          <Dices className="size-4" /> Roll Tables
+          <Dices className="size-4" /> {t("shop.tablesTab")}
         </TabsTrigger>
       </TabsList>
 
@@ -64,7 +66,7 @@ export function ShopsLootClient({
           <ShopDialog campaignId={campaignId} locations={locations} npcs={npcs} onSaved={(s) => setShops((p) => [...p, s])} />
         </div>
         {shops.length === 0 ? (
-          <EmptyState icon={Store} title="No shops yet" description="Create shops and stock them with goods, loot and curiosities." />
+          <EmptyState icon={Store} title={t("shop.none")} description={t("shop.noneHint")} />
         ) : (
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {shops.map((shop) => (
@@ -74,15 +76,15 @@ export function ShopsLootClient({
                   {shop.description ? <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{shop.description}</p> : null}
                   <div className="mt-3 flex flex-col gap-1 text-xs text-muted-foreground">
                     {shop.ownerNpcId ? (
-                      <span className="flex items-center gap-1"><User className="size-3.5" /> {npcs.find((n) => n.id === shop.ownerNpcId)?.name ?? "Owner"}</span>
+                      <span className="flex items-center gap-1"><User className="size-3.5" /> {npcs.find((n) => n.id === shop.ownerNpcId)?.name ?? t("shop.owner")}</span>
                     ) : null}
                     {shop.locationId ? (
-                      <span className="flex items-center gap-1"><MapPin className="size-3.5" /> {locations.find((l) => l.id === shop.locationId)?.name ?? "Location"}</span>
+                      <span className="flex items-center gap-1"><MapPin className="size-3.5" /> {locations.find((l) => l.id === shop.locationId)?.name ?? t("atlas.link.location")}</span>
                     ) : null}
                   </div>
                 </Link>
                 <div className="absolute right-3 top-3 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                  <EntityActions deleteEndpoint={`/api/shops/${shop.id}`} entityLabel="Shop" />
+                  <EntityActions deleteEndpoint={`/api/shops/${shop.id}`} kind="shop" />
                 </div>
               </div>
             ))}
@@ -95,7 +97,7 @@ export function ShopsLootClient({
           <RollTableDialog campaignId={campaignId} locations={locations} onSaved={(t) => setTables((p) => [...p, t])} />
         </div>
         {tables.length === 0 ? (
-          <EmptyState icon={Dices} title="No roll tables" description="Build weighted random tables for loot, encounters, rumours and more." />
+          <EmptyState icon={Dices} title={t("shop.noTables")} description={t("shop.noTablesHint")} />
         ) : (
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {tables.map((table) => (
@@ -128,11 +130,12 @@ function RollTableCard({
   onUpdated: (t: RollTable) => void;
   onDeleted: (id: number) => void;
 }) {
+  const t = useT();
   const [result, setResult] = useState<string | null>(null);
 
   function roll() {
     if (table.entries.length === 0) {
-      toast.error("Add entries first");
+      toast.error(t("shop.addEntriesFirst"));
       return;
     }
     const idx = weightedPick(table.entries.map((e) => e.weight));
@@ -151,23 +154,23 @@ function RollTableCard({
               className="mt-1 inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
             >
               <MapPin className="size-3.5" />
-              {locations.find((l) => l.id === table.locationId)?.name ?? "Location"}
+              {locations.find((l) => l.id === table.locationId)?.name ?? t("atlas.link.location")}
             </Link>
           ) : null}
         </div>
         <div className="flex items-center gap-1">
-          <RollTableDialog campaignId={campaignId} table={table} locations={locations} onSaved={onUpdated} trigger={<Button size="sm" variant="outline">Edit</Button>} />
-          <EntityActions deleteEndpoint={`/api/roll-tables/${table.id}`} entityLabel="Roll table" redirectTo={undefined} />
+          <RollTableDialog campaignId={campaignId} table={table} locations={locations} onSaved={onUpdated} trigger={<Button size="sm" variant="outline">{t("action.edit")}</Button>} />
+          <EntityActions deleteEndpoint={`/api/roll-tables/${table.id}`} kind="rollTable" redirectTo={undefined} />
         </div>
       </div>
 
       <div className="mt-3">
         <Button onClick={roll} className="w-full">
-          <Dices className="size-4" /> Roll
+          <Dices className="size-4" /> {t("dice.roll")}
         </Button>
         {result ? (
           <div className="mt-3 rounded-lg border border-primary/40 bg-primary/10 p-3 text-center">
-            <p className="text-xs text-muted-foreground">Result</p>
+            <p className="text-xs text-muted-foreground">{t("shop.result")}</p>
             <p className="font-medium">{result}</p>
           </div>
         ) : null}
@@ -198,6 +201,7 @@ function ShopDialog({
   npcs: Option[];
   onSaved: (s: Shop) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", locationId: "none", ownerNpcId: "none", notes: "" });
@@ -208,7 +212,7 @@ function ShopDialog({
 
   async function save() {
     if (!form.name.trim()) {
-      toast.error("Shop name is required");
+      toast.error(t("shop.nameRequired"));
       return;
     }
     setPending(true);
@@ -221,12 +225,12 @@ function ShopDialog({
         locationId: form.locationId === "none" ? null : Number(form.locationId),
         ownerNpcId: form.ownerNpcId === "none" ? null : Number(form.ownerNpcId),
       });
-      toast.success("Shop created");
+      toast.success(t("shop.created"));
       onSaved(saved);
       setOpen(false);
       setForm({ name: "", description: "", locationId: "none", ownerNpcId: "none", notes: "" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -235,44 +239,44 @@ function ShopDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button><Plus className="size-4" /> New Shop</Button>
+        <Button><Plus className="size-4" /> {t("shop.newButton")}</Button>
       </DialogTrigger>
       <DialogContent>
-        <DialogHeader><DialogTitle>New shop</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t("shop.new")}</DialogTitle></DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Name" required>
+          <Field label={t("common.name")} required>
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={2} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Location">
+            <Field label={t("atlas.link.location")}>
               <Select value={form.locationId} onValueChange={(v) => set("locationId", v)}>
                 <SelectTrigger className="w-full"><SelectValue placeholder="-" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{t("common.none")}</SelectItem>
                   {locations.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Owner NPC">
+            <Field label={t("shop.ownerNpc")}>
               <Select value={form.ownerNpcId} onValueChange={(v) => set("ownerNpcId", v)}>
                 <SelectTrigger className="w-full"><SelectValue placeholder="-" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
+                  <SelectItem value="none">{t("common.none")}</SelectItem>
                   {npcs.map((n) => <SelectItem key={n.id} value={String(n.id)}>{n.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
           </div>
-          <Field label="Notes">
+          <Field label={t("common.notes")}>
             <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -292,6 +296,7 @@ function RollTableDialog({
   onSaved: (t: RollTable) => void;
   trigger?: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [name, setName] = useState(table?.name ?? "");
@@ -305,7 +310,7 @@ function RollTableDialog({
 
   async function save() {
     if (!name.trim()) {
-      toast.error("Table name is required");
+      toast.error(t("shop.tableNameRequired"));
       return;
     }
     setPending(true);
@@ -320,11 +325,11 @@ function RollTableDialog({
       const saved = table
         ? await api.patch<RollTable>(`/api/roll-tables/${table.id}`, payload)
         : await api.post<RollTable>("/api/roll-tables", payload);
-      toast.success(table ? "Table saved" : "Table created");
+      toast.success(table ? t("shop.tableSaved") : t("shop.tableCreated"));
       onSaved(saved);
       setOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -333,21 +338,21 @@ function RollTableDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        {trigger ?? <Button><Plus className="size-4" /> New Table</Button>}
+        {trigger ?? <Button><Plus className="size-4" /> {t("shop.newTableButton")}</Button>}
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{table ? "Edit roll table" : "New roll table"}</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{table ? t("shop.editTable") : t("shop.newTable")}</DialogTitle></DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Name" required>
+          <Field label={t("common.name")} required>
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Input value={description} onChange={(e) => setDescription(e.target.value)} />
           </Field>
           {locations.length > 0 ? (
             <Field
-              label="Random encounters for"
-              hint="Link it to a location to roll it from that location's page and turn the result into a fight."
+              label={t("shop.randomFor")}
+              hint={t("shop.randomForHint")}
             >
               <Select
                 value={locationId ? String(locationId) : "none"}
@@ -355,7 +360,7 @@ function RollTableDialog({
               >
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">No location</SelectItem>
+                  <SelectItem value="none">{t("shop.noLocation")}</SelectItem>
                   {locations.map((l) => (
                     <SelectItem key={l.id} value={String(l.id)}>{l.name}</SelectItem>
                   ))}
@@ -364,7 +369,7 @@ function RollTableDialog({
             </Field>
           ) : null}
           <div>
-            <p className="mb-2 text-sm font-medium">Entries</p>
+            <p className="mb-2 text-sm font-medium">{t("gen.custom.count")}</p>
             <div className="space-y-2">
               {entries.map((e, i) => (
                 <div key={i} className="flex items-center gap-2">
@@ -374,27 +379,27 @@ function RollTableDialog({
                     value={e.weight}
                     onChange={(ev) => updateEntry(i, { weight: Number(ev.target.value || 0) })}
                     className="w-20"
-                    aria-label="Weight"
+                    aria-label={t("shop.weight")}
                   />
                   <Input
                     value={e.result}
                     onChange={(ev) => updateEntry(i, { result: ev.target.value })}
-                    placeholder="Result"
+                    placeholder={t("shop.result")}
                   />
-                  <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => setEntries((p) => p.filter((_, idx) => idx !== i))} aria-label="Remove entry">
+                  <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => setEntries((p) => p.filter((_, idx) => idx !== i))} aria-label={t("shop.removeEntry")}>
                     <Trash2 className="size-4" />
                   </Button>
                 </div>
               ))}
               <Button type="button" variant="outline" size="sm" onClick={() => setEntries((p) => [...p, { weight: 1, result: "" }])}>
-                <Plus className="size-4" /> Add entry
+                <Plus className="size-4" /> {t("common.addEntry")}
               </Button>
             </div>
           </div>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

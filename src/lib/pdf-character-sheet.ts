@@ -188,6 +188,11 @@ export type ParsedSpell = {
   isConcentration: boolean;
 };
 
+/** Something for the DM to check, as a dictionary key. */
+export type SheetWarning =
+  | { key: "sheet.warn.guessed" | "sheet.warn.unknown"; count: number }
+  | { key: "sheet.warn.noClass" | "sheet.warn.noHp" | "sheet.warn.prepared"; count?: undefined };
+
 export type ParsedInventoryItem = {
   name: string;
   quantity: number;
@@ -238,7 +243,7 @@ export type ParsedCharacterSheet = {
   spells: ParsedSpell[];
   spellSlots: { slotLevel: number; total: number; used: number }[];
   inventory: ParsedInventoryItem[];
-  warnings: string[];
+  warnings: SheetWarning[];
   fieldCount: number;
 };
 
@@ -353,7 +358,7 @@ function appendSection(parts: string[], heading: string, body: string | undefine
  * appended to the character's notes so the import is lossless.
  */
 export function mapSheetToCharacter(fields: SheetFields): ParsedCharacterSheet {
-  const warnings: string[] = [];
+  const warnings: SheetWarning[] = [];
 
   const name =
     pick(fields, ["CharacterName", "CharacterName 2", "Character Name", "charname", "PC Name", "name"]) ??
@@ -568,20 +573,16 @@ export function mapSheetToCharacter(fields: SheetFields): ParsedCharacterSheet {
   );
 
   /* --- warnings ------------------------------------------------------------ */
-  if (!classLevelRaw) warnings.push("No class/level field found. Set the class manually after import.");
-  if (hpMax === 0) warnings.push("No hit points found on the sheet.");
+  if (!classLevelRaw) warnings.push({ key: "sheet.warn.noClass" });
+  if (hpMax === 0) warnings.push({ key: "sheet.warn.noHp" });
   if (guessedLevels > 0) {
-    warnings.push(
-      `${guessedLevels} spell${guessedLevels === 1 ? " isn't" : "s aren't"} in the SRD list, so ${guessedLevels === 1 ? "its" : "their"} level is a best guess from where ${guessedLevels === 1 ? "it sits" : "they sit"} on the sheet. Check before playing.`,
-    );
+    warnings.push({ key: "sheet.warn.guessed", count: guessedLevels });
   }
   if (unknownLevels > 0) {
-    warnings.push(
-      `${unknownLevels} spell${unknownLevels === 1 ? "" : "s"} came from a field Sanctum doesn't recognise and ${unknownLevels === 1 ? "was" : "were"} imported as level 0. Set the level manually.`,
-    );
+    warnings.push({ key: "sheet.warn.unknown", count: unknownLevels });
   }
   if (spells.length > 0) {
-    warnings.push("Prepared/known checkmarks aren't read from the PDF. Mark prepared spells after import.");
+    warnings.push({ key: "sheet.warn.prepared" });
   }
 
   return {

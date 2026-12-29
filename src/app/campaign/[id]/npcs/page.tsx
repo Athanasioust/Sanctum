@@ -12,6 +12,8 @@ import { GenerateButton } from "@/components/generators/generate-button";
 import { SeedBestiaryButton } from "@/components/npcs/seed-bestiary-button";
 import { RelationsGraph } from "@/components/relations/relations-graph";
 import { Button } from "@/components/ui/button";
+import { getTranslation } from "@/lib/i18n/server";
+import { Rich } from "@/components/i18n/rich";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,7 @@ export default async function NpcsPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const tab = normalizeTab((await searchParams).tab);
   const base = `/campaign/${campaignId}/npcs`;
@@ -47,9 +50,9 @@ export default async function NpcsPage({
         className="mb-5"
         active={tab}
         tabs={[
-          { value: "cast", label: "Cast", href: base, icon: Skull },
-          { value: "bestiary", label: "Bestiary", href: `${base}?tab=bestiary`, icon: BookOpen },
-          { value: "relations", label: "Relations", href: `${base}?tab=relations`, icon: Network },
+          { value: "cast", label: t("tab.cast"), href: base, icon: Skull },
+          { value: "bestiary", label: t("nav.bestiary"), href: `${base}?tab=bestiary`, icon: BookOpen },
+          { value: "relations", label: t("nav.relations"), href: `${base}?tab=relations`, icon: Network },
         ]}
       />
 
@@ -62,6 +65,7 @@ export default async function NpcsPage({
 
 /** The living NPCs and monsters actually in play. */
 async function CastTab({ campaignId }: { campaignId: number }) {
+  const { t } = await getTranslation();
   const list = await db
     .select()
     .from(npcs)
@@ -71,8 +75,8 @@ async function CastTab({ campaignId }: { campaignId: number }) {
   return (
     <>
       <PageHeader
-        title="NPCs & Monsters"
-        description="The living cast of this campaign: the specific characters and creatures in play."
+        title={t("nav.npcs")}
+        description={t("page.npc.hint")}
         icon={Skull}
         actions={
           list.length > 0 ? (
@@ -80,7 +84,7 @@ async function CastTab({ campaignId }: { campaignId: number }) {
               <GenerateButton campaignId={campaignId} generatorId="npc" />
               <Button asChild>
                 <Link href={`/campaign/${campaignId}/npcs/new`}>
-                  <Plus className="size-4" /> New NPC / Monster
+                  <Plus className="size-4" /> {t("page.npc.new")}
                 </Link>
               </Button>
             </div>
@@ -89,24 +93,24 @@ async function CastTab({ campaignId }: { campaignId: number }) {
       />
       {list.length > 0 ? (
         <InfoCallout>
-          These are the actual NPCs and monsters in your campaign. For a reusable
-          library of stat blocks (including 140+ SRD monsters), see the{" "}
-          <strong className="text-foreground">Bestiary</strong> tab. Save any NPC
-          there from its page to reuse it later.
+          <Rich
+            text={t("page.npc.callout")}
+            parts={{ bestiary: <strong className="text-foreground">{t("tab.bestiary")}</strong> }}
+          />
         </InfoCallout>
       ) : null}
 
       {list.length === 0 ? (
         <EmptyState
           icon={Skull}
-          title="No NPCs or monsters yet"
-          description="Create NPCs and monsters with full 5e stat blocks, or generate a random one to improvise on the spot."
+          title={t("page.npc.none")}
+          description={t("page.npc.noneHint")}
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <GenerateButton campaignId={campaignId} generatorId="npc" variant="default" />
               <Button variant="outline" asChild>
                 <Link href={`/campaign/${campaignId}/npcs/new`}>
-                  <Plus className="size-4" /> New NPC / Monster
+                  <Plus className="size-4" /> {t("page.npc.new")}
                 </Link>
               </Button>
             </div>
@@ -121,6 +125,7 @@ async function CastTab({ campaignId }: { campaignId: number }) {
 
 /** The reusable stat-block library. */
 async function BestiaryTab({ campaignId }: { campaignId: number }) {
+  const { t } = await getTranslation();
   const list = await db
     .select()
     .from(npcs)
@@ -130,8 +135,8 @@ async function BestiaryTab({ campaignId }: { campaignId: number }) {
   return (
     <>
       <PageHeader
-        title="Bestiary"
-        description="Your reusable library of stat-block templates, the monster manual you draw from."
+        title={t("nav.bestiary")}
+        description={t("page.bestiary.hint")}
         icon={BookOpen}
         actions={
           list.length > 0 ? (
@@ -139,7 +144,7 @@ async function BestiaryTab({ campaignId }: { campaignId: number }) {
               <SeedBestiaryButton campaignId={campaignId} />
               <Button asChild>
                 <Link href={`/campaign/${campaignId}/bestiary/new`}>
-                  <Plus className="size-4" /> New Template
+                  <Plus className="size-4" /> {t("page.bestiary.new")}
                 </Link>
               </Button>
             </div>
@@ -148,33 +153,35 @@ async function BestiaryTab({ campaignId }: { campaignId: number }) {
       />
       {list.length > 0 ? (
         <InfoCallout>
-          Templates here aren&apos;t in play; they&apos;re a library. Use{" "}
-          <strong className="text-foreground">Add to campaign</strong> to create a
-          living NPC/monster (it appears under the{" "}
-          <strong className="text-foreground">Cast</strong> tab), or{" "}
-          <strong className="text-foreground">To encounter</strong> to drop one
-          into an active fight.
+          <Rich
+            text={t("page.bestiary.callout")}
+            parts={{
+              addToCampaign: <strong className="text-foreground">{t("npc.addToCampaign")}</strong>,
+              cast: <strong className="text-foreground">{t("tab.cast")}</strong>,
+              toEncounter: <strong className="text-foreground">{t("npc.toEncounter")}</strong>,
+            }}
+          />
         </InfoCallout>
       ) : null}
 
       {list.length === 0 ? (
         <EmptyState
           icon={BookOpen}
-          title="Your Bestiary is empty"
-          description="Add 140+ ready-to-use SRD monsters in one click, create your own reusable templates, or save existing NPCs to the Bestiary from their page."
+          title={t("page.bestiary.none")}
+          description={t("page.bestiary.noneHint")}
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <SeedBestiaryButton campaignId={campaignId} variant="default" />
               <Button variant="outline" asChild>
                 <Link href={`/campaign/${campaignId}/bestiary/new`}>
-                  <Plus className="size-4" /> New Template
+                  <Plus className="size-4" /> {t("page.bestiary.new")}
                 </Link>
               </Button>
             </div>
           }
         />
       ) : (
-        <NpcGrid campaignId={campaignId} npcs={list} basePath="bestiary" entityLabel="Template" />
+        <NpcGrid campaignId={campaignId} npcs={list} basePath="bestiary" kind="template" />
       )}
     </>
   );
@@ -182,6 +189,7 @@ async function BestiaryTab({ campaignId }: { campaignId: number }) {
 
 /** The web of relationships between NPCs. */
 async function RelationsTab({ campaignId }: { campaignId: number }) {
+  const { t } = await getTranslation();
   const [allRelationships, allNpcs] = await Promise.all([
     db
       .select()
@@ -198,8 +206,8 @@ async function RelationsTab({ campaignId }: { campaignId: number }) {
     <>
       <PageHeader
         icon={Network}
-        title="NPC Relations"
-        description="Visualize the web of relationships between your NPCs: allies, enemies, family, and more."
+        title={t("page.rel.title")}
+        description={t("page.rel.hint")}
       />
       <RelationsGraph
         campaignId={campaignId}

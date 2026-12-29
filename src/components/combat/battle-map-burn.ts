@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import type { BattleMap } from "@/db/schema";
 import { fogForGrid, fogRects } from "@/lib/battle-map";
 import { battleFogKey } from "@/lib/battle-map-player";
-import { api, ApiClientError } from "@/lib/client";
+import { api, ApiClientError, browserTranslator } from "@/lib/client";
 
 /** Wait this long after the last fog change, so a brush drag renders once, not per stroke. */
 const BURN_DELAY_MS = 1200;
@@ -15,7 +15,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Could not load the map image"));
+    img.onerror = () => reject(new Error(browserTranslator()("err.mapImage")));
     img.src = url;
   });
 }
@@ -43,7 +43,7 @@ async function burn(map: BattleMap): Promise<Blob> {
     ctx.fillRect(r.x * cell, r.y * cell, r.w * cell, r.h * cell);
   }
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.88));
-  if (!blob) throw new Error("Could not render the player map");
+  if (!blob) throw new Error(browserTranslator()("err.mapRender"));
   return blob;
 }
 

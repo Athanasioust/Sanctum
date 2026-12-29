@@ -31,10 +31,10 @@ import { api } from "@/lib/client";
 import { SPELL_SCHOOLS } from "@/lib/constants";
 import { SRD_SPELLS, type SeedSpell } from "@/lib/srd-spells";
 import type { HomebrewSpell, Spell, SpellSlot } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
 
 type OwnerType = "character" | "npc";
-
-const LEVEL_LABEL = (lvl: number) => (lvl === 0 ? "Cantrips" : `Level ${lvl}`);
 
 export function SpellsTab({
   ownerId,
@@ -46,6 +46,7 @@ export function SpellsTab({
   /** Enables the campaign's homebrew spells in the compendium picker. */
   campaignId?: number;
 }) {
+  const t = useT();
   const [spells, setSpells] = useState<Spell[]>([]);
   const [slots, setSlots] = useState<SpellSlot[]>([]);
   const [loading, setLoading] = useState(true);
@@ -88,7 +89,7 @@ export function SpellsTab({
     try {
       await api.patch(`/api/spell-slots/${slot.id}`, { used });
     } catch {
-      toast.error("Failed to update slot");
+      toast.error(t("spells.slotFailed"));
       load();
     }
   }
@@ -101,7 +102,7 @@ export function SpellsTab({
     try {
       await api.patch(`/api/spells/${spell.id}`, { isPrepared });
     } catch {
-      toast.error("Failed to update spell");
+      toast.error(t("spells.updateFailed"));
       load();
     }
   }
@@ -110,9 +111,9 @@ export function SpellsTab({
     try {
       await api.delete(`/api/spells/${id}`);
       setSpells((prev) => prev.filter((s) => s.id !== id));
-      toast.success("Spell removed");
+      toast.success(t("spells.removed"));
     } catch {
-      toast.error("Failed to remove spell");
+      toast.error(t("spells.removeFailed"));
     }
   }
 
@@ -124,7 +125,7 @@ export function SpellsTab({
   const levels = [...byLevel.keys()].sort((a, b) => a - b);
 
   if (loading) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Loading spells…</p>;
+    return <p className="py-8 text-center text-sm text-muted-foreground">{t("spells.loading")}</p>;
   }
 
   return (
@@ -132,11 +133,11 @@ export function SpellsTab({
       {/* Spell slots */}
       <div className="rounded-xl border border-border bg-card p-4">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="font-medium">Spell Slots</h3>
+          <h3 className="font-medium">{t("spells.slots")}</h3>
           <SlotDialog ownerId={ownerId} ownerType={ownerType} existing={slots} onSaved={load} />
         </div>
         {slots.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No spell slots configured.</p>
+          <p className="text-sm text-muted-foreground">{t("spells.noSlots")}</p>
         ) : (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {slots
@@ -144,16 +145,16 @@ export function SpellsTab({
               .sort((a, b) => a.slotLevel - b.slotLevel)
               .map((slot) => (
                 <div key={slot.id} className="rounded-lg border border-border bg-muted/30 p-3 text-center">
-                  <p className="text-xs text-muted-foreground">Level {slot.slotLevel}</p>
+                  <p className="text-xs text-muted-foreground">{t("spells.levelN", { level: slot.slotLevel })}</p>
                   <p className="my-1 text-lg font-semibold tabular-nums">
                     {slot.total - slot.used}
                     <span className="text-sm text-muted-foreground">/{slot.total}</span>
                   </p>
                   <div className="flex items-center justify-center gap-1">
-                    <Button size="icon" variant="outline" className="size-7" onClick={() => adjustSlot(slot, 1)} aria-label="Use slot">
+                    <Button size="icon" variant="outline" className="size-7" onClick={() => adjustSlot(slot, 1)} aria-label={t("spells.useSlot")}>
                       <Minus className="size-3.5" />
                     </Button>
-                    <Button size="icon" variant="outline" className="size-7" onClick={() => adjustSlot(slot, -1)} aria-label="Recover slot">
+                    <Button size="icon" variant="outline" className="size-7" onClick={() => adjustSlot(slot, -1)} aria-label={t("spells.recoverSlot")}>
                       <Plus className="size-3.5" />
                     </Button>
                   </div>
@@ -165,7 +166,7 @@ export function SpellsTab({
 
       {/* Spell list */}
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-medium">Spells</h3>
+        <h3 className="font-medium">{t("char.tab.spells")}</h3>
         <div className="flex items-center gap-2">
           <SpellCompendium
             ownerId={ownerId}
@@ -179,13 +180,13 @@ export function SpellsTab({
       </div>
 
       {spells.length === 0 ? (
-        <EmptyState icon={Sparkles} title="No spells" description="Add spells this character knows or can prepare." />
+        <EmptyState icon={Sparkles} title={t("spells.none")} description={t("spells.noneHint")} />
       ) : (
         <div className="space-y-5">
           {levels.map((level) => (
             <div key={level}>
               <h4 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
-                {LEVEL_LABEL(level)}
+                {level === 0 ? t("spells.cantrips") : t("spells.levelN", { level })}
               </h4>
               <div className="space-y-2">
                 {byLevel.get(level)!.map((spell) => (
@@ -194,8 +195,8 @@ export function SpellsTab({
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-medium">{spell.name}</span>
-                          {spell.school ? <Badge variant="secondary">{spell.school}</Badge> : null}
-                          {spell.isConcentration ? <Badge variant="outline">Concentration</Badge> : null}
+                          {spell.school ? <Badge variant="secondary">{term(t, "school", spell.school)}</Badge> : null}
+                          {spell.isConcentration ? <Badge variant="outline">{t("spells.concentration")}</Badge> : null}
                         </div>
                         <p className="mt-0.5 text-xs text-muted-foreground">
                           {[spell.castingTime, spell.range, spell.components, spell.duration].filter(Boolean).join(" · ")}
@@ -208,13 +209,13 @@ export function SpellsTab({
                         {level > 0 ? (
                           <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
                             <Checkbox checked={spell.isPrepared} onCheckedChange={() => togglePrepared(spell)} />
-                            Prepared
+                            {t("spells.prepared")}
                           </label>
                         ) : null}
                         <SpellDialog ownerId={ownerId} ownerType={ownerType} onSaved={load} spell={spell} trigger={
-                          <Button size="icon" variant="ghost" className="size-8" aria-label="Edit spell"><Pencil className="size-4" /></Button>
+                          <Button size="icon" variant="ghost" className="size-8" aria-label={t("spells.edit")}><Pencil className="size-4" /></Button>
                         } />
-                        <DeleteIconButton label="spell" onConfirm={() => deleteSpell(spell.id)} />
+                        <DeleteIconButton kind="spell" onConfirm={() => deleteSpell(spell.id)} />
                       </div>
                     </div>
                   </div>
@@ -241,6 +242,7 @@ function SpellDialog({
   spell?: Spell;
   trigger?: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [form, setForm] = useState({
@@ -261,7 +263,7 @@ function SpellDialog({
 
   async function save() {
     if (!form.name.trim()) {
-      toast.error("Spell name is required");
+      toast.error(t("spells.nameRequired"));
       return;
     }
     setPending(true);
@@ -271,11 +273,11 @@ function SpellDialog({
       } else {
         await api.post("/api/spells", { ...form, ownerId, ownerType });
       }
-      toast.success("Spell saved");
+      toast.success(t("spells.saved"));
       setOpen(false);
       onSaved();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -286,63 +288,63 @@ function SpellDialog({
       <DialogTrigger asChild>
         {trigger ?? (
           <Button size="sm">
-            <Plus className="size-4" /> Add Spell
+            <Plus className="size-4" /> {t("spells.addButton")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{spell ? "Edit spell" : "Add spell"}</DialogTitle>
+          <DialogTitle>{spell ? t("spells.edit") : t("spells.addTitle")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Name" required>
+          <Field label={t("common.name")} required>
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Level">
+            <Field label={t("common.level")}>
               <Select value={String(form.level)} onValueChange={(v) => set("level", Number(v))}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="0">Cantrip</SelectItem>
+                  <SelectItem value="0">{t("spells.cantrip")}</SelectItem>
                   {Array.from({ length: 9 }, (_, i) => i + 1).map((l) => (
-                    <SelectItem key={l} value={String(l)}>Level {l}</SelectItem>
+                    <SelectItem key={l} value={String(l)}>{t("spells.levelN", { level: l })}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="School">
+            <Field label={t("spells.school")}>
               <Select value={form.school || "none"} onValueChange={(v) => set("school", v === "none" ? "" : v)}>
                 <SelectTrigger className="w-full"><SelectValue placeholder="-" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None</SelectItem>
-                  {SPELL_SCHOOLS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                  <SelectItem value="none">{t("common.none")}</SelectItem>
+                  {SPELL_SCHOOLS.map((s) => <SelectItem key={s} value={s}>{term(t, "school", s)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Casting Time">
-              <Input value={form.castingTime} onChange={(e) => set("castingTime", e.target.value)} placeholder="1 action" />
+            <Field label={t("spells.castingTime")}>
+              <Input value={form.castingTime} onChange={(e) => set("castingTime", e.target.value)} placeholder={t("spells.castingTimePlaceholder")} />
             </Field>
-            <Field label="Range">
-              <Input value={form.range} onChange={(e) => set("range", e.target.value)} placeholder="60 ft" />
+            <Field label={t("spells.range")}>
+              <Input value={form.range} onChange={(e) => set("range", e.target.value)} placeholder={t("spells.rangePlaceholder")} />
             </Field>
-            <Field label="Components">
+            <Field label={t("spells.components")}>
               <Input value={form.components} onChange={(e) => set("components", e.target.value)} placeholder="V, S, M" />
             </Field>
-            <Field label="Duration">
+            <Field label={t("spells.duration")}>
               <Input value={form.duration} onChange={(e) => set("duration", e.target.value)} placeholder="Instantaneous" />
             </Field>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={form.isConcentration} onCheckedChange={(c) => set("isConcentration", c === true)} />
-            Requires concentration
+            {t("spells.requiresConcentration")}
           </label>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={4} />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -370,6 +372,7 @@ function SpellCompendium({
   existingNames: Set<string>;
   onSaved: () => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [level, setLevel] = useState("all");
@@ -415,6 +418,7 @@ function SpellCompendium({
     return (
       s.name.toLowerCase().includes(q) ||
       s.school.toLowerCase().includes(q) ||
+      term(t, "school", s.school).toLowerCase().includes(q) ||
       s.classes.some((c) => c.toLowerCase().includes(q))
     );
   });
@@ -438,10 +442,10 @@ function SpellCompendium({
         // on the sheet and in exports.
         source: spell.homebrew ? "homebrew" : "",
       });
-      toast.success(`Added ${spell.name}`);
+      toast.success(t("feat.added", { name: spell.name }));
       onSaved();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add spell");
+      toast.error(err instanceof Error ? err.message : t("spells.addFailed"));
     } finally {
       setBusy(null);
     }
@@ -458,12 +462,12 @@ function SpellCompendium({
     >
       <DialogTrigger asChild>
         <Button size="sm" variant="outline">
-          <BookOpen className="size-4" /> Add from compendium
+          <BookOpen className="size-4" /> {t("spells.fromCompendium")}
         </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[85vh] max-w-lg flex-col">
         <DialogHeader>
-          <DialogTitle>Spell Compendium</DialogTitle>
+          <DialogTitle>{t("spells.compendium")}</DialogTitle>
         </DialogHeader>
         <div className="flex gap-2">
           <div className="relative flex-1">
@@ -471,7 +475,7 @@ function SpellCompendium({
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search by name, school or class…"
+              placeholder={t("spells.searchPlaceholder")}
               className="pl-8"
               autoFocus
             />
@@ -479,22 +483,22 @@ function SpellCompendium({
           <Select value={level} onValueChange={setLevel}>
             <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
             <SelectContent>
-              <SelectItem value="all">All levels</SelectItem>
-              <SelectItem value="0">Cantrips</SelectItem>
+              <SelectItem value="all">{t("spells.allLevels")}</SelectItem>
+              <SelectItem value="0">{t("spells.cantrips")}</SelectItem>
               {Array.from({ length: 9 }, (_, i) => i + 1).map((l) => (
-                <SelectItem key={l} value={String(l)}>Level {l}</SelectItem>
+                <SelectItem key={l} value={String(l)}>{t("spells.levelN", { level: l })}</SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="-mt-1 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted-foreground">
-            Tap a spell to add an editable copy, and add as many as you need.
+            {t("spells.compendiumHint")}
           </p>
           {campaignId ? (
             <CreateHomebrewButton
               campaignId={campaignId}
-              label="Write your own"
+              label={t("spells.writeOwn")}
               variant="ghost"
               size="sm"
             />
@@ -502,7 +506,7 @@ function SpellCompendium({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
           {filtered.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">No spells match.</p>
+            <p className="py-6 text-center text-sm text-muted-foreground">{t("spells.noMatch")}</p>
           ) : (
             <div className="divide-y divide-border">
               {filtered.map((s) => {
@@ -519,19 +523,19 @@ function SpellCompendium({
                       <span className="font-medium">{s.name}</span>
                       {s.homebrew ? (
                         <Badge variant="secondary" className="ml-1.5 text-[10px]">
-                          Homebrew
+                          {t("nav.homebrew")}
                         </Badge>
                       ) : null}
                       {s.isConcentration ? (
                         <span className="ml-1.5 text-xs text-muted-foreground">(C)</span>
                       ) : null}
                       <span className="block truncate text-xs text-muted-foreground">
-                        {s.school}
+                        {term(t, "school", s.school)}
                         {s.classes.length ? ` · ${s.classes.join(", ")}` : ""}
                       </span>
                     </span>
                     <span className="shrink-0 text-xs text-muted-foreground">
-                      {added ? "Added" : s.level === 0 ? "Cantrip" : `Lvl ${s.level}`}
+                      {added ? t("spells.added") : s.level === 0 ? t("spells.cantrip") : t("spells.levelShort", { level: s.level })}
                     </span>
                   </button>
                 );
@@ -555,6 +559,7 @@ function SlotDialog({
   existing: SpellSlot[];
   onSaved: () => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   // totals[level] = total slots
@@ -581,11 +586,11 @@ function SlotDialog({
           await api.post("/api/spell-slots", { ownerId, ownerType, slotLevel: level, total, used: 0 });
         }
       }
-      toast.success("Spell slots updated");
+      toast.success(t("spells.slotsUpdated"));
       setOpen(false);
       onSaved();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save slots");
+      toast.error(err instanceof Error ? err.message : t("spells.slotsFailed"));
     } finally {
       setPending(false);
     }
@@ -594,15 +599,15 @@ function SlotDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">Configure slots</Button>
+        <Button size="sm" variant="outline">{t("spells.configure")}</Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Spell slots per level</DialogTitle>
+          <DialogTitle>{t("spells.slotsPerLevel")}</DialogTitle>
         </DialogHeader>
         <div className="grid grid-cols-3 gap-3 py-2">
           {Array.from({ length: 9 }, (_, i) => i + 1).map((level) => (
-            <Field key={level} label={`Level ${level}`}>
+            <Field key={level} label={t("spells.levelN", { level })}>
               <Input
                 type="number"
                 min={0}
@@ -613,8 +618,8 @@ function SlotDialog({
           ))}
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

@@ -12,6 +12,7 @@ import {
 import { PopOutButton } from "@/components/shared/pop-out-button";
 import { CombatRefresher } from "@/components/combat/combat-refresher";
 import { loadCombatData } from "@/lib/combat-data";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function CombatPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const data = await loadCombatData(campaignId);
   const { active, past, saved } = data;
@@ -27,19 +29,19 @@ export default async function CombatPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Combat Tracker"
-        description={active ? active.name : "Initiative, HP, conditions and turns."}
+        title={t("page.combat.title")}
+        description={active ? active.name : t("page.combat.hint")}
         icon={Swords}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" asChild>
               <Link href={`/campaign/${campaignId}/combat/builder`}>
-                <Calculator className="size-4" /> Plan encounter
+                <Calculator className="size-4" /> {t("page.combat.plan")}
               </Link>
             </Button>
             <Button variant="outline" asChild>
               <a href={`/screen/${campaignId}`} target="_blank" rel="noopener noreferrer">
-                <Monitor className="size-4" /> Player view
+                <Monitor className="size-4" /> {t("player.title")}
               </a>
             </Button>
             <PopOutButton href={`/popout/combat/${campaignId}`} name={`sanctum-combat-${campaignId}`} />
@@ -62,8 +64,8 @@ export default async function CombatPage({
       ) : (
         <EmptyState
           icon={Swords}
-          title="No active encounter"
-          description="Start a new encounter, then add player characters, NPCs and monsters to roll initiative and track the fight."
+          title={t("player.noEncounter")}
+          description={t("page.combat.noneHint")}
           action={<NewEncounterButton campaignId={campaignId} />}
         />
       )}

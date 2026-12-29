@@ -21,6 +21,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { DeleteIconButton } from "@/components/shared/delete-icon-button";
 import { api } from "@/lib/client";
 import type { InventoryItem } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { Rich } from "@/components/i18n/rich";
 
 type OwnerType = "character" | "npc";
 
@@ -31,6 +33,7 @@ export function InventoryTab({
   ownerId: number;
   ownerType: OwnerType;
 }) {
+  const t = useT();
   const [items, setItems] = useState<InventoryItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -65,7 +68,7 @@ export function InventoryTab({
     try {
       await api.patch(`/api/inventory/${item.id}`, { isEquipped });
     } catch {
-      toast.error("Failed to update item");
+      toast.error(t("inv.updateFailed"));
       load();
     }
   }
@@ -74,30 +77,32 @@ export function InventoryTab({
     try {
       await api.delete(`/api/inventory/${id}`);
       setItems((prev) => prev.filter((i) => i.id !== id));
-      toast.success("Item removed");
+      toast.success(t("inv.removed"));
     } catch {
-      toast.error("Failed to remove item");
+      toast.error(t("inv.removeFailed"));
     }
   }
 
   const totalWeight = items.reduce((sum, i) => sum + i.weight * i.quantity, 0);
 
   if (loading) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Loading inventory…</p>;
+    return <p className="py-8 text-center text-sm text-muted-foreground">{t("inv.loading")}</p>;
   }
 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-muted-foreground">
-          Total weight:{" "}
-          <span className="font-medium text-foreground">{totalWeight.toFixed(1)} lb</span>
+          <Rich
+            text={t("inv.totalWeight")}
+            parts={{ weight: <span className="font-medium text-foreground">{t("inv.pounds", { weight: Math.round(totalWeight * 10) / 10 })}</span> }}
+          />
         </p>
         <ItemDialog ownerId={ownerId} ownerType={ownerType} onSaved={load} />
       </div>
 
       {items.length === 0 ? (
-        <EmptyState icon={Backpack} title="No items" description="Track equipment, treasure and consumables here." />
+        <EmptyState icon={Backpack} title={t("inv.none")} description={t("inv.noneHint")} />
       ) : (
         <div className="space-y-2">
           {items.map((item) => (
@@ -107,24 +112,24 @@ export function InventoryTab({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium">{item.name}</span>
                     {item.quantity !== 1 ? <Badge variant="secondary">×{item.quantity}</Badge> : null}
-                    {item.isEquipped ? <Badge className="bg-primary/20 text-primary">Equipped</Badge> : null}
+                    {item.isEquipped ? <Badge className="bg-primary/20 text-primary">{t("inv.equipped")}</Badge> : null}
                   </div>
                   {item.description ? (
                     <p className="mt-0.5 whitespace-pre-wrap text-sm text-muted-foreground">{item.description}</p>
                   ) : null}
                   {item.weight > 0 ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">{item.weight} lb each</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{t("inv.each", { weight: item.weight })}</p>
                   ) : null}
                 </div>
                 <div className="flex shrink-0 items-center gap-1">
                   <label className="flex cursor-pointer items-center gap-1.5 text-xs text-muted-foreground">
                     <Checkbox checked={item.isEquipped} onCheckedChange={() => toggleEquipped(item)} />
-                    Equip
+                    {t("inv.equip")}
                   </label>
                   <ItemDialog ownerId={ownerId} ownerType={ownerType} onSaved={load} item={item} trigger={
-                    <Button size="icon" variant="ghost" className="size-8" aria-label="Edit item"><Pencil className="size-4" /></Button>
+                    <Button size="icon" variant="ghost" className="size-8" aria-label={t("inv.edit")}><Pencil className="size-4" /></Button>
                   } />
-                  <DeleteIconButton label="item" onConfirm={() => remove(item.id)} />
+                  <DeleteIconButton kind="item" onConfirm={() => remove(item.id)} />
                 </div>
               </div>
             </div>
@@ -148,6 +153,7 @@ function ItemDialog({
   item?: InventoryItem;
   trigger?: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [form, setForm] = useState({
@@ -164,18 +170,18 @@ function ItemDialog({
 
   async function save() {
     if (!form.name.trim()) {
-      toast.error("Item name is required");
+      toast.error(t("inv.nameRequired"));
       return;
     }
     setPending(true);
     try {
       if (item) await api.patch(`/api/inventory/${item.id}`, form);
       else await api.post("/api/inventory", { ...form, ownerId, ownerType });
-      toast.success("Item saved");
+      toast.success(t("inv.saved"));
       setOpen(false);
       onSaved();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -186,37 +192,37 @@ function ItemDialog({
       <DialogTrigger asChild>
         {trigger ?? (
           <Button size="sm">
-            <Plus className="size-4" /> Add Item
+            <Plus className="size-4" /> {t("inv.addButton")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{item ? "Edit item" : "Add item"}</DialogTitle>
+          <DialogTitle>{item ? t("inv.edit") : t("inv.addTitle")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Name" required>
+          <Field label={t("common.name")} required>
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Quantity">
+            <Field label={t("inv.quantity")}>
               <Input type="number" min={0} value={form.quantity} onChange={(e) => set("quantity", Number(e.target.value || 0))} />
             </Field>
-            <Field label="Weight (lb each)">
+            <Field label={t("inv.weightEach")}>
               <Input type="number" min={0} step="0.1" value={form.weight} onChange={(e) => set("weight", Number(e.target.value || 0))} />
             </Field>
           </div>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={3} />
           </Field>
           <label className="flex items-center gap-2 text-sm">
             <Checkbox checked={form.isEquipped} onCheckedChange={(c) => set("isEquipped", c === true)} />
-            Equipped
+            {t("inv.equipped")}
           </label>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

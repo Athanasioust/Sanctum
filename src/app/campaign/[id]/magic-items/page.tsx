@@ -7,6 +7,7 @@ import { TabLinks } from "@/components/shared/tab-links";
 import { MagicItemsList } from "@/components/magic-items/magic-items-list";
 import { ShopsLootClient } from "@/components/shops/shops-loot-client";
 import { GenerateButton } from "@/components/generators/generate-button";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -29,6 +30,7 @@ export default async function MagicItemsPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const { t } = await getTranslation();
   const id = Number((await params).id);
   const tab = normalizeTab((await searchParams).tab);
   const base = `/campaign/${id}/magic-items`;
@@ -39,8 +41,8 @@ export default async function MagicItemsPage({
         className="mb-5"
         active={tab}
         tabs={[
-          { value: "items", label: "Magic Items", href: base, icon: Sparkles },
-          { value: "shops", label: "Shops & Loot", href: `${base}?tab=shops`, icon: Coins },
+          { value: "items", label: t("nav.magicItems"), href: base, icon: Sparkles },
+          { value: "shops", label: t("nav.shops"), href: `${base}?tab=shops`, icon: Coins },
         ]}
       />
 
@@ -51,6 +53,7 @@ export default async function MagicItemsPage({
 }
 
 async function ItemsTabContent({ campaignId }: { campaignId: number }) {
+  const { t } = await getTranslation();
   const [allItems, allCharacters] = await Promise.all([
     db
       .select()
@@ -68,8 +71,8 @@ async function ItemsTabContent({ campaignId }: { campaignId: number }) {
     <>
       <PageHeader
         icon={Sparkles}
-        title="Magic Items"
-        description="Track the party's magic items, attunement slots, and charges."
+        title={t("nav.magicItems")}
+        description={t("magic.pageHint")}
       />
       <MagicItemsList
         campaignId={campaignId}
@@ -81,6 +84,7 @@ async function ItemsTabContent({ campaignId }: { campaignId: number }) {
 }
 
 async function ShopsTabContent({ campaignId }: { campaignId: number }) {
+  const { t } = await getTranslation();
   const [shopList, tableList, locationOptions, npcOptions] = await Promise.all([
     db.select().from(shops).where(eq(shops.campaignId, campaignId)).orderBy(asc(shops.name)),
     db.select().from(rollTables).where(eq(rollTables.campaignId, campaignId)).orderBy(asc(rollTables.name)),
@@ -95,8 +99,8 @@ async function ShopsTabContent({ campaignId }: { campaignId: number }) {
   return (
     <>
       <PageHeader
-        title="Shops & Loot"
-        description="Stock shops and roll on weighted loot tables."
+        title={t("nav.shops")}
+        description={t("magic.shopsHint")}
         icon={Coins}
         actions={
           <div className="flex flex-wrap items-center gap-2">

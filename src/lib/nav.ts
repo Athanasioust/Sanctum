@@ -1,3 +1,4 @@
+import type { TranslationKey } from "@/lib/i18n";
 import {
   LayoutDashboard,
   Swords,
@@ -43,7 +44,7 @@ export type NavItem = {
   /** English label, and the fallback if a dictionary is missing the key. */
   label: string;
   /** Key into the i18n dictionaries; see src/lib/i18n/dictionaries. */
-  labelKey: string;
+  labelKey: TranslationKey;
   href: (campaignId: number) => string;
   icon: LucideIcon;
   /** Match the active state on sub-routes too. */

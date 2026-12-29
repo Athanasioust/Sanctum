@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { npcs } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { NpcForm } from "@/components/npcs/npc-form";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function EditBestiaryTemplatePage({
 }: {
   params: Promise<{ id: string; npcId: string }>;
 }) {
+  const { t } = await getTranslation();
   const { id, npcId } = await params;
   const campaignId = Number(id);
   const [npc] = await db.select().from(npcs).where(eq(npcs.id, Number(npcId)));
@@ -20,7 +22,7 @@ export default async function EditBestiaryTemplatePage({
 
   return (
     <PageContainer>
-      <PageHeader title={`Edit ${npc.name}`} icon={Pencil} />
+      <PageHeader title={t("common.editNamed", { name: npc.name })} icon={Pencil} />
       <NpcForm campaignId={campaignId} npc={npc} redirectBase="bestiary" />
     </PageContainer>
   );

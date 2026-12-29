@@ -26,6 +26,7 @@ import {
 } from "@/components/ui/select";
 import { api } from "@/lib/client";
 import { DEFAULT_CUSTOM_CALENDAR } from "@/lib/constants";
+import { useT } from "@/components/i18n/i18n-provider";
 
 type Campaign = { id: number };
 
@@ -33,6 +34,7 @@ type Campaign = { id: number };
 export const OPEN_CREATE_CAMPAIGN_EVENT = "sanctum:create-campaign";
 
 export function CreateCampaignDialog({ trigger }: { trigger?: React.ReactNode }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
@@ -60,7 +62,7 @@ export function CreateCampaignDialog({ trigger }: { trigger?: React.ReactNode })
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!name.trim()) {
-      setError("Campaign name is required.");
+      setError(t("campaign.nameRequired"));
       return;
     }
     setPending(true);
@@ -74,13 +76,13 @@ export function CreateCampaignDialog({ trigger }: { trigger?: React.ReactNode })
         customCalendarConfig:
           calendarType === "custom" ? DEFAULT_CUSTOM_CALENDAR : null,
       });
-      toast.success("Campaign created");
+      toast.success(t("campaign.created"));
       setOpen(false);
       reset();
       router.push(`/campaign/${campaign.id}`);
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to create campaign";
+      const message = err instanceof Error ? err.message : t("campaign.createFailed");
       setError(message);
       toast.error(message);
     } finally {
@@ -100,56 +102,56 @@ export function CreateCampaignDialog({ trigger }: { trigger?: React.ReactNode })
         {trigger ?? (
           <Button>
             <Plus className="size-4" />
-            New Campaign
+            {t("campaign.new")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent>
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Create a campaign</DialogTitle>
+            <DialogTitle>{t("campaign.createTitle")}</DialogTitle>
             <DialogDescription>
-              Start a new world. You can change any of this later.
+              {t("campaign.createHint")}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-4">
             <div className="space-y-2">
               <Label htmlFor="campaign-name">
-                Name <span className="text-danger">*</span>
+                {t("common.name")} <span className="text-danger">*</span>
               </Label>
               <Input
                 id="campaign-name"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="The Lost Mines of Phandelver"
+                placeholder={t("campaign.namePlaceholder")}
                 autoFocus
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="campaign-setting">Setting</Label>
+              <Label htmlFor="campaign-setting">{t("campaign.setting")}</Label>
               <Input
                 id="campaign-setting"
                 value={setting}
                 onChange={(e) => setSetting(e.target.value)}
-                placeholder="Forgotten Realms"
+                placeholder={t("campaign.settingPlaceholder")}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="campaign-description">Description</Label>
+              <Label htmlFor="campaign-description">{t("common.description")}</Label>
               <Textarea
                 id="campaign-description"
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
-                placeholder="A short summary of the campaign…"
+                placeholder={t("campaign.summaryPlaceholder")}
                 rows={3}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="campaign-calendar">Calendar</Label>
+              <Label htmlFor="campaign-calendar">{t("nav.calendar")}</Label>
               <Select
                 value={calendarType}
                 onValueChange={(v) => setCalendarType(v as "real" | "custom")}
@@ -158,14 +160,14 @@ export function CreateCampaignDialog({ trigger }: { trigger?: React.ReactNode })
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="real">Real-world calendar</SelectItem>
-                  <SelectItem value="custom">Custom in-world calendar</SelectItem>
+                  <SelectItem value="real">{t("calendar.realWorld")}</SelectItem>
+                  <SelectItem value="custom">{t("campaign.customCalendar")}</SelectItem>
                 </SelectContent>
               </Select>
               <p className="text-xs text-muted-foreground">
                 {calendarType === "custom"
-                  ? "Starts from a 12-month template you can customise in Campaign Settings."
-                  : "Uses a standard Gregorian calendar for events."}
+                  ? t("campaign.customCalendarOn")
+                  : t("campaign.customCalendarOff")}
               </p>
             </div>
 
@@ -179,10 +181,10 @@ export function CreateCampaignDialog({ trigger }: { trigger?: React.ReactNode })
               onClick={() => setOpen(false)}
               disabled={pending}
             >
-              Cancel
+              {t("action.cancel")}
             </Button>
             <Button type="submit" disabled={pending}>
-              {pending ? "Creating…" : "Create campaign"}
+              {pending ? t("common.creating") : t("campaign.create")}
             </Button>
           </DialogFooter>
         </form>

@@ -5,6 +5,7 @@ import { rollDice } from "@/components/dice/dice-roller";
 import { checkFormula, modifierSuffix } from "@/lib/dice";
 import { formatModifier } from "@/lib/dnd";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /**
  * A save/skill/ability row that rolls `1d20 + bonus` when clicked. Used on
@@ -30,12 +31,13 @@ export function RollableStat({
   actorName?: string;
   className?: string;
 }) {
+  const t = useT();
   const name = rollLabel ?? label;
   return (
     <button
       type="button"
       onClick={() => rollDice({ formula: checkFormula(bonus), label: name, actorName })}
-      title={`Roll ${name}: 1d20${modifierSuffix(bonus)}`}
+      title={t("dice.rollNamed", { name: name, formula: `1d20${modifierSuffix(bonus)}` })}
       className={cn(
         "group flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-sm transition-colors hover:bg-primary/10",
         className,
@@ -78,11 +80,12 @@ export function RollableFormula({
   display?: React.ReactNode;
   className?: string;
 }) {
+  const t = useT();
   return (
     <button
       type="button"
       onClick={() => rollDice({ formula, label, actorName })}
-      title={`Roll ${formula} (${label})`}
+      title={t("dice.rollLabelled", { formula, label })}
       className={cn(
         "inline rounded-sm px-0.5 font-medium text-primary underline decoration-primary/40 decoration-dotted underline-offset-2 transition-colors hover:bg-primary/10 hover:decoration-solid",
         className,

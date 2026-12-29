@@ -21,14 +21,21 @@ import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import type { Graph } from "@/components/mindmap/mind-map-flow";
 import type { MindMap as MindMapRow, MindMapLinkType, MindMapNode } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import type { TranslationKey } from "@/lib/i18n";
+
+function LoadingCanvas() {
+  const t = useT();
+  return (
+    <div className="flex h-[70vh] items-center justify-center rounded-xl border border-border text-sm text-muted-foreground">
+      {t("mind.loading")}
+    </div>
+  );
+}
 
 const MindMapFlow = dynamic(() => import("@/components/mindmap/mind-map-flow"), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-[70vh] items-center justify-center rounded-xl border border-border text-sm text-muted-foreground">
-      Loading canvas…
-    </div>
-  ),
+  loading: () => <LoadingCanvas />,
 });
 
 const NODE_COLORS = [
@@ -36,12 +43,12 @@ const NODE_COLORS = [
 ];
 
 /** Entities a node can point at, and where each one lives. */
-const LINK_KINDS: { value: MindMapLinkType; label: string; segment: string }[] = [
-  { value: "npc", label: "NPC", segment: "npcs" },
-  { value: "location", label: "Location", segment: "world" },
-  { value: "quest", label: "Quest", segment: "quests" },
-  { value: "faction", label: "Faction", segment: "factions" },
-  { value: "character", label: "Character", segment: "characters" },
+const LINK_KINDS: { value: MindMapLinkType; labelKey: TranslationKey; segment: string }[] = [
+  { value: "npc", labelKey: "atlas.link.npc", segment: "npcs" },
+  { value: "location", labelKey: "atlas.link.location", segment: "world" },
+  { value: "quest", labelKey: "atlas.cat.quest", segment: "quests" },
+  { value: "faction", labelKey: "atlas.link.faction", segment: "factions" },
+  { value: "character", labelKey: "search.type.character", segment: "characters" },
 ];
 
 export type LinkableEntity = { id: number; name: string; type: MindMapLinkType };
@@ -60,6 +67,7 @@ export function MindMap({
   maps: MindMapRow[];
   entities: LinkableEntity[];
 }) {
+  const t = useT();
   const [maps, setMaps] = useState(initialMaps);
   const [activeId, setActiveId] = useState<number | null>(
     initialMaps.find((m) => m.id === initialActiveId)?.id ?? initialMaps[0]?.id ?? null,
@@ -103,9 +111,9 @@ export function MindMap({
   const persist = useCallback((id: number, graph: Graph) => {
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      api.patch(`/api/mind-maps/${id}`, graph).catch(() => toast.error("Failed to save"));
+      api.patch(`/api/mind-maps/${id}`, graph).catch(() => toast.error(t("npc.saveFailed")));
     }, 600);
-  }, []);
+  }, [t]);
 
   const applyGraph = useCallback(
     (graph: Graph, { history = false } = {}) => {
@@ -162,12 +170,12 @@ export function MindMap({
     try {
       const created = await api.post<MindMapRow>("/api/mind-maps", {
         campaignId,
-        name: `Mind map ${maps.length + 1}`,
+        name: t("mind.defaultName", { number: maps.length + 1 }),
       });
       setMaps((prev) => [created, ...prev]);
       selectMap(created.id);
     } catch {
-      toast.error("Failed to create the mind map");
+      toast.error(t("mind.createFailed"));
     }
   }
 
@@ -178,9 +186,9 @@ export function MindMap({
       const remaining = maps.filter((m) => m.id !== map.id);
       setMaps(remaining);
       selectMap(remaining[0]?.id ?? null);
-      toast.success("Mind map deleted");
+      toast.success(t("mind.deleted"));
     } catch {
-      toast.error("Failed to delete the mind map");
+      toast.error(t("mind.deleteFailed"));
     }
   }
 
@@ -189,7 +197,7 @@ export function MindMap({
     setMaps((prev) => prev.map((m) => (m.id === map.id ? { ...m, name } : m)));
     if (saveTimer.current) clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(() => {
-      api.patch(`/api/mind-maps/${map.id}`, { name }).catch(() => toast.error("Failed to save"));
+      api.patch(`/api/mind-maps/${map.id}`, { name }).catch(() => toast.error(t("npc.saveFailed")));
     }, 600);
   }
 
@@ -201,7 +209,7 @@ export function MindMap({
       id: crypto.randomUUID(),
       x: 80 + (offset % 300),
       y: 80 + (offset % 240),
-      title: "New idea",
+      title: t("mind.newIdea"),
       body: "",
       color: NODE_COLORS[map.nodes.length % NODE_COLORS.length],
     };
@@ -254,9 +262,9 @@ export function MindMap({
                 ? `/${node.linkId}`
                 : ""
             }`;
-      return { href, label: `${kind.label}: ${entity.name}` };
+      return { href, label: t("mind.linkedTo", { kind: t(kind.labelKey), name: entity.name }) };
     },
-    [campaignId, entities],
+    [campaignId, entities, t],
   );
 
   const selectedNode = map?.nodes.find((n) => n.id === selectedId) ?? null;
@@ -268,11 +276,11 @@ export function MindMap({
     return (
       <EmptyState
         icon={Network}
-        title="No mind maps yet"
-        description="An infinite canvas for plotting mysteries, factions and the threads between them."
+        title={t("mind.none")}
+        description={t("mind.noneHint")}
         action={
           <Button onClick={createMap}>
-            <Plus className="size-4" /> New mind map
+            <Plus className="size-4" /> {t("mind.new")}
           </Button>
         }
       />
@@ -283,7 +291,7 @@ export function MindMap({
     <div className="space-y-4">
       {/* Map picker */}
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
-        <Field label="Mind map" className="min-w-48 flex-1">
+        <Field label={t("search.type.mind_map")} className="min-w-48 flex-1">
           <Select
             value={activeId ? String(activeId) : ""}
             onValueChange={(v) => selectMap(Number(v))}
@@ -297,12 +305,12 @@ export function MindMap({
           </Select>
         </Field>
         {map && (
-          <Field label="Name" className="min-w-40 flex-1">
+          <Field label={t("common.name")} className="min-w-40 flex-1">
             <Input value={map.name} onChange={(e) => renameMap(e.target.value)} />
           </Field>
         )}
         <Button variant="outline" onClick={createMap}>
-          <Plus className="size-4" /> New
+          <Plus className="size-4" /> {t("common.new")}
         </Button>
         {map && (
           <Button
@@ -310,7 +318,7 @@ export function MindMap({
             className="text-muted-foreground hover:text-danger"
             onClick={() => setDeleteOpen(true)}
           >
-            <Trash2 className="size-4" /> Delete
+            <Trash2 className="size-4" /> {t("action.delete")}
           </Button>
         )}
       </div>
@@ -319,15 +327,15 @@ export function MindMap({
         <>
           <div className="flex flex-wrap items-center gap-2">
             <Button onClick={addNode}>
-              <Plus className="size-4" /> Add node
+              <Plus className="size-4" /> {t("mind.addNode")}
             </Button>
             <Button
               variant="outline"
               size="icon"
               onClick={undo}
               disabled={past.length === 0}
-              title="Undo (Ctrl+Z)"
-              aria-label="Undo"
+              title={t("mind.undoHint")}
+              aria-label={t("bulk.undo")}
             >
               <Undo2 className="size-4" />
             </Button>
@@ -336,14 +344,13 @@ export function MindMap({
               size="icon"
               onClick={redo}
               disabled={future.length === 0}
-              title="Redo (Ctrl+Shift+Z)"
-              aria-label="Redo"
+              title={t("mind.redoHint")}
+              aria-label={t("shortcuts.redo")}
             >
               <Redo2 className="size-4" />
             </Button>
             <p className="text-sm text-muted-foreground">
-              Drag from a node&apos;s edge handle to connect. Shift-drag to select
-              several. Delete removes what&apos;s selected.
+              {t("mind.help")}
             </p>
           </div>
 
@@ -360,22 +367,22 @@ export function MindMap({
             <div className="space-y-3">
               {selectedNode ? (
                 <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-                  <h3 className="font-medium">Node</h3>
-                  <Field label="Title">
+                  <h3 className="font-medium">{t("mind.node")}</h3>
+                  <Field label={t("atlas.markerTitle")}>
                     <Input
                       value={selectedNode.title}
                       onChange={(e) => patchNode(selectedNode.id, { title: e.target.value })}
                     />
                   </Field>
-                  <Field label="Body" hint="Markdown works here.">
+                  <Field label={t("mind.body")} hint={t("mind.bodyHint")}>
                     <Textarea
                       rows={5}
                       value={selectedNode.body}
                       onChange={(e) => patchNode(selectedNode.id, { body: e.target.value })}
-                      placeholder="What this thread is about…"
+                      placeholder={t("mind.bodyPlaceholder")}
                     />
                   </Field>
-                  <Field label="Colour">
+                  <Field label={t("clocks.color")}>
                     <div className="flex flex-wrap gap-2">
                       {NODE_COLORS.map((c) => (
                         <button
@@ -386,13 +393,13 @@ export function MindMap({
                             selectedNode.color === c ? "border-foreground" : "border-transparent",
                           )}
                           style={{ backgroundColor: c }}
-                          aria-label={`Colour ${c}`}
+                          aria-label={t("battleMap.color", { color: c })}
                         />
                       ))}
                     </div>
                   </Field>
 
-                  <Field label="Links to" hint="Ties this node back to your prep.">
+                  <Field label={t("mind.linksTo")} hint={t("mind.linksToHint")}>
                     <Select
                       value={
                         selectedNode.linkType && selectedNode.linkId
@@ -413,7 +420,7 @@ export function MindMap({
                     >
                       <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="none">Nothing</SelectItem>
+                        <SelectItem value="none">{t("mind.nothing")}</SelectItem>
                         {LINK_KINDS.map((kind) => {
                           const options = entities.filter((e) => e.type === kind.value);
                           if (options.length === 0) return null;
@@ -422,7 +429,7 @@ export function MindMap({
                               key={`${kind.value}:${entity.id}`}
                               value={`${kind.value}:${entity.id}`}
                             >
-                              {kind.label}: {entity.name}
+                              {t("mind.linkedTo", { kind: t(kind.labelKey), name: entity.name })}
                             </SelectItem>
                           ));
                         })}
@@ -433,7 +440,7 @@ export function MindMap({
                   {connectedEdges && connectedEdges.length > 0 && (
                     <div>
                       <p className="mb-1.5 flex items-center gap-1.5 text-xs font-medium uppercase text-muted-foreground">
-                        <Link2 className="size-3" /> Connections
+                        <Link2 className="size-3" /> {t("mind.connections")}
                       </p>
                       <div className="space-y-1.5">
                         {connectedEdges.map((edge) => {
@@ -443,12 +450,12 @@ export function MindMap({
                             <div key={edge.id}>
                               <p className="truncate text-xs text-muted-foreground">
                                 {edge.source === selectedNode.id ? "→ " : "← "}
-                                {other?.title || "Untitled"}
+                                {other?.title || t("mind.untitled")}
                               </p>
                               <Input
                                 value={edge.label ?? ""}
                                 onChange={(e) => setEdgeLabel(edge.id, e.target.value)}
-                                placeholder="Label this connection"
+                                placeholder={t("mind.labelConnection")}
                                 className="h-7 text-xs"
                               />
                             </div>
@@ -464,14 +471,14 @@ export function MindMap({
                     className="w-full"
                     onClick={() => removeNode(selectedNode.id)}
                   >
-                    <Trash2 className="size-4" /> Delete node
+                    <Trash2 className="size-4" /> {t("mind.deleteNode")}
                   </Button>
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                   {map.nodes.length === 0
-                    ? "Empty canvas. Add a node to start plotting."
-                    : "Select a node to edit its title, body, colour, links and connection labels."}
+                    ? t("mind.emptyHelp")
+                    : t("mind.selectHelp")}
                 </div>
               )}
             </div>
@@ -482,9 +489,9 @@ export function MindMap({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Delete ${map?.name}?`}
-        description="Every node and connection on this canvas will be removed."
-        confirmLabel="Delete"
+        title={t("common.deleteQuoted", { name: map?.name ?? "" })}
+        description={t("mind.deleteBody")}
+        confirmLabel={t("action.delete")}
         onConfirm={deleteMap}
       />
     </div>

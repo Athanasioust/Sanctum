@@ -34,12 +34,13 @@ import { STORY_EVENT_TYPES } from "@/lib/constants";
 import { statusClasses } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import type { StoryEvent } from "@/db/schema";
+import { term } from "@/lib/i18n/terms";
 
 type Option = { id: number; name: string };
 
 const FILTERS = [
-  { key: "all", label: "All" },
-  ...STORY_EVENT_TYPES.map((t) => ({ key: t.key, label: t.label })),
+  "all",
+  ...STORY_EVENT_TYPES.map((type) => type.key),
 ];
 
 export function StoryTimeline({
@@ -53,11 +54,12 @@ export function StoryTimeline({
   npcs: Option[];
   locations: Option[];
 }) {
+  const t = useT();
   const [events, setEvents] = useState<StoryEvent[]>(initialEvents);
   const [filter, setFilter] = useState("all");
 
-  const npcName = (id: number) => npcs.find((n) => n.id === id)?.name ?? `NPC #${id}`;
-  const locName = (id: number) => locations.find((l) => l.id === id)?.name ?? `Location #${id}`;
+  const npcName = (id: number) => npcs.find((n) => n.id === id)?.name ?? t("faction.npcFallback", { id });
+  const locName = (id: number) => locations.find((l) => l.id === id)?.name ?? t("story.locationFallback", { id });
 
   function upsert(e: StoryEvent) {
     setEvents((prev) =>
@@ -71,7 +73,7 @@ export function StoryTimeline({
     try {
       await api.patch(`/api/story-events/${e.id}`, { status });
     } catch {
-      toast.error("Failed to update");
+      toast.error(t("common.failedUpdate"));
       upsert(e);
     }
   }
@@ -91,14 +93,14 @@ export function StoryTimeline({
         <div className="inline-flex flex-wrap rounded-lg border border-border bg-card p-1">
           {FILTERS.map((f) => (
             <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
+              key={f}
+              onClick={() => setFilter(f)}
               className={cn(
                 "rounded-md px-3 py-1.5 text-sm font-medium transition-colors",
-                filter === f.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                filter === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {f.label}
+              {f === "all" ? t("common.all") : term(t, "storyEvent", f)}
             </button>
           ))}
         </div>
@@ -108,13 +110,12 @@ export function StoryTimeline({
       {filtered.length === 0 ? (
         <EmptyState
           icon={ScrollText}
-          title="Nothing here yet"
-          description="Log sessions, track plot threads and mark milestones as your story unfolds."
+          title={t("story.none")}
+          description={t("story.noneHint")}
         />
       ) : (
         <div className="relative space-y-3 border-l border-border pl-6">
           {filtered.map((e) => {
-            const type = STORY_EVENT_TYPES.find((t) => t.key === e.eventType);
             return (
               <div key={e.id} data-record={`story_event-${e.id}`} className="relative rounded-xl border border-border bg-card p-4">
                 <span className="absolute -left-[27px] top-5 size-3 rounded-full border-2 border-background bg-primary" />
@@ -122,15 +123,15 @@ export function StoryTimeline({
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h3 className="font-medium">{e.title}</h3>
-                      <Badge variant="secondary">{type?.label ?? e.eventType}</Badge>
+                      <Badge variant="secondary">{term(t, "storyEvent", e.eventType)}</Badge>
                       {e.sessionNumber != null ? (
-                        <Badge variant="outline">Session {e.sessionNumber}</Badge>
+                        <Badge variant="outline">{t("common.sessionN", { number: e.sessionNumber })}</Badge>
                       ) : null}
                       {e.eventType === "plot_thread" ? (
                         <button onClick={() => toggleStatus(e)}>
                           <Badge className={cn("capitalize gap-1", statusClasses(e.status))}>
                             {e.status === "resolved" ? <CheckCircle2 className="size-3" /> : <Circle className="size-3" />}
-                            {e.status}
+                            {term(t, "status", e.status)}
                           </Badge>
                         </button>
                       ) : null}
@@ -148,9 +149,9 @@ export function StoryTimeline({
                       locations={locations}
                       event={e}
                       onSaved={upsert}
-                      trigger={<Button size="sm" variant="outline">Edit</Button>}
+                      trigger={<Button size="sm" variant="outline">{t("action.edit")}</Button>}
                     />
-                    <EntityActions deleteEndpoint={`/api/story-events/${e.id}`} entityLabel="Event" />
+                    <EntityActions deleteEndpoint={`/api/story-events/${e.id}`} kind="event" />
                   </div>
                 </div>
                 {e.description ? (
@@ -238,7 +239,7 @@ function EventDialog({
       return;
     }
     if (!form.title.trim()) {
-      toast.error("Title is required");
+      toast.error(t("common.titleRequired"));
       return;
     }
     if (!(await autosave.flush())) {
@@ -250,7 +251,7 @@ function EventDialog({
 
   async function save() {
     if (!form.title.trim()) {
-      toast.error("Title is required");
+      toast.error(t("common.titleRequired"));
       return;
     }
     setPending(true);
@@ -263,11 +264,11 @@ function EventDialog({
             ...payload,
             realDate: format(new Date(), "yyyy-MM-dd"),
           });
-      toast.success(event ? "Event saved" : "Event created");
+      toast.success(event ? t("calendar.eventSaved") : t("story.created"));
       onSaved(saved);
       setOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -278,55 +279,55 @@ function EventDialog({
       <DialogTrigger asChild>
         {trigger ?? (
           <Button data-create-trigger>
-            <Plus className="size-4" /> New Event
+            <Plus className="size-4" /> {t("story.newButton")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto" guardUnsaved={!event}>
         <DialogHeader>
-          <DialogTitle>{event ? "Edit event" : "New story event"}</DialogTitle>
+          <DialogTitle>{event ? t("calendar.editEvent") : t("palette.action.newStoryEvent")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Title" required>
+          <Field label={t("atlas.markerTitle")} required>
             <Input value={form.title} onChange={(e) => set("title", e.target.value)} />
           </Field>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <Field label="Type">
+            <Field label={t("common.type")}>
               <Select value={form.eventType} onValueChange={(v) => set("eventType", v as typeof form.eventType)}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {STORY_EVENT_TYPES.map((t) => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}
+                  {STORY_EVENT_TYPES.map(({ key }) => <SelectItem key={key} value={key}>{term(t, "storyEvent", key)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
             {form.eventType === "plot_thread" ? (
-              <Field label="Status">
+              <Field label={t("common.status")}>
                 <Select value={form.status} onValueChange={(v) => set("status", v as typeof form.status)}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="open">Open</SelectItem>
-                    <SelectItem value="resolved">Resolved</SelectItem>
+                    <SelectItem value="open">{t("story.open")}</SelectItem>
+                    <SelectItem value="resolved">{t("story.resolved")}</SelectItem>
                   </SelectContent>
                 </Select>
               </Field>
             ) : null}
-            <Field label="Session #">
+            <Field label={t("story.sessionNumber")}>
               <Input type="number" value={form.sessionNumber} onChange={(e) => set("sessionNumber", e.target.value)} />
             </Field>
           </div>
-          <Field label="In-world date" hint="The real-world date is recorded automatically">
-            <Input value={form.inWorldDate} onChange={(e) => set("inWorldDate", e.target.value)} placeholder="15th of Mirtul" />
+          <Field label={t("story.inWorldDate")} hint={t("story.inWorldDateHint")}>
+            <Input value={form.inWorldDate} onChange={(e) => set("inWorldDate", e.target.value)} placeholder={t("story.inWorldDatePlaceholder")} />
           </Field>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} onBlur={() => void autosave.flush()} rows={4} />
           </Field>
           {npcs.length > 0 ? (
-            <Field label="Linked NPCs">
+            <Field label={t("story.linkedNpcs")}>
               <CheckboxGroup columns={2} options={npcs.map((n) => ({ value: String(n.id), label: n.name }))} value={form.linkedNpcIds} onChange={(v) => set("linkedNpcIds", v)} />
             </Field>
           ) : null}
           {locations.length > 0 ? (
-            <Field label="Linked Locations">
+            <Field label={t("story.linkedLocations")}>
               <CheckboxGroup columns={2} options={locations.map((l) => ({ value: String(l.id), label: l.name }))} value={form.linkedLocationIds} onChange={(v) => set("linkedLocationIds", v)} />
             </Field>
           ) : null}
@@ -338,8 +339,8 @@ function EventDialog({
           </DialogFooter>
         ) : (
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-            <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+            <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
           </DialogFooter>
         )}
       </DialogContent>

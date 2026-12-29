@@ -5,6 +5,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/components/i18n/i18n-provider";
 
 type Entry = { name: string; description: string };
 
@@ -15,9 +16,9 @@ const nextKey = () => `entry-${keyCounter++}`;
 export function ObjectListEditor({
   value,
   onChange,
-  namePlaceholder = "Name",
-  descriptionPlaceholder = "Description",
-  addLabel = "Add entry",
+  namePlaceholder,
+  descriptionPlaceholder,
+  addLabel,
 }: {
   value: Entry[];
   onChange: (next: Entry[]) => void;
@@ -25,6 +26,7 @@ export function ObjectListEditor({
   descriptionPlaceholder?: string;
   addLabel?: string;
 }) {
+  const t = useT();
   // Stable per-row keys so editing/removing a middle row doesn't shuffle React's
   // reconciliation (which with index keys can drop input focus). Kept in sync
   // with `value`, and rebuilt if the array is replaced from outside (form reset).
@@ -55,7 +57,7 @@ export function ObjectListEditor({
             <Input
               value={entry.name}
               onChange={(e) => update(i, { name: e.target.value })}
-              placeholder={namePlaceholder}
+              placeholder={namePlaceholder ?? t("common.name")}
               className="font-medium"
             />
             <Button
@@ -64,7 +66,7 @@ export function ObjectListEditor({
               variant="ghost"
               className="shrink-0 text-muted-foreground hover:text-danger"
               onClick={() => remove(i)}
-              aria-label="Remove"
+              aria-label={t("action.remove")}
             >
               <Trash2 className="size-4" />
             </Button>
@@ -72,14 +74,14 @@ export function ObjectListEditor({
           <Textarea
             value={entry.description}
             onChange={(e) => update(i, { description: e.target.value })}
-            placeholder={descriptionPlaceholder}
+            placeholder={descriptionPlaceholder ?? t("common.description")}
             rows={2}
           />
         </div>
       ))}
       <Button type="button" variant="outline" size="sm" onClick={add}>
         <Plus className="size-4" />
-        {addLabel}
+        {addLabel ?? t("common.addEntry")}
       </Button>
     </div>
   );

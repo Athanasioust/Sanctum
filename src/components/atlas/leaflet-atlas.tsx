@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 import type { AtlasFogOp } from "@/db/schema";
 import { applyFogOp, paintFog } from "@/lib/atlas/fog";
 import { atlasIconSvg } from "@/lib/atlas/icons";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /**
  * A thin hand-written Leaflet wrapper for the atlas — no react-leaflet. A flat
@@ -130,6 +131,7 @@ export default function LeafletAtlas(props: Props) {
   const fogRef = useRef<{ layer: L.ImageOverlay; canvas: HTMLCanvasElement; base: HTMLCanvasElement } | null>(null);
   const strokeRef = useRef<AtlasFogOp | null>(null);
   // Callbacks change every render; handlers read the latest through this ref.
+  const t = useT();
   const cb = useRef(props);
   useEffect(() => {
     cb.current = props;
@@ -161,7 +163,7 @@ export default function LeafletAtlas(props: Props) {
       zoomDelta: 0.5,
       wheelPxPerZoomLevel: 90,
       attributionControl: false,
-      zoomControl: true,
+      zoomControl: false,
       boxZoom: false,
     });
     mapRef.current = map;
@@ -189,6 +191,16 @@ export default function LeafletAtlas(props: Props) {
       mapRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    const zoom = L.control.zoom({ zoomInTitle: t("battleMap.zoomIn"), zoomOutTitle: t("battleMap.zoomOut") });
+    zoom.addTo(map);
+    return () => {
+      zoom.remove();
+    };
+  }, [t]);
 
   // Base image; refit whenever the image or its size changes.
   useEffect(() => {

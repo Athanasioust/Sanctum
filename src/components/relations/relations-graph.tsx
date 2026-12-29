@@ -24,6 +24,8 @@ import { Field } from "@/components/shared/form";
 import { EmptyState } from "@/components/shared/empty-state";
 import { api } from "@/lib/client";
 import type { NpcRelationship, Npc } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
 
 const RELATIONSHIP_TYPES = [
   "ally",
@@ -79,6 +81,7 @@ function RelationshipDialog({
   onSaved: (r: NpcRelationship) => void;
   trigger: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(initial ?? BLANK);
   const [saving, setSaving] = useState(false);
@@ -88,8 +91,8 @@ function RelationshipDialog({
   }
 
   async function save() {
-    if (!form.sourceNpcId || !form.targetNpcId) { toast.error("Both NPCs are required"); return; }
-    if (form.sourceNpcId === form.targetNpcId) { toast.error("Source and target must differ"); return; }
+    if (!form.sourceNpcId || !form.targetNpcId) { toast.error(t("rel.bothRequired")); return; }
+    if (form.sourceNpcId === form.targetNpcId) { toast.error(t("rel.mustDiffer")); return; }
     setSaving(true);
     try {
       const payload = {
@@ -103,11 +106,11 @@ function RelationshipDialog({
         ? await api.patch(`/api/npc-relationships/${relId}`, payload)
         : await api.post("/api/npc-relationships", payload);
       onSaved(saved);
-      toast.success(relId ? "Relationship updated" : "Relationship added");
+      toast.success(relId ? t("rel.updated") : t("rel.added"));
       setOpen(false);
       if (!relId) setForm(BLANK);
     } catch {
-      toast.error("Failed to save relationship");
+      toast.error(t("rel.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -118,40 +121,40 @@ function RelationshipDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>{relId ? "Edit Relationship" : "Add Relationship"}</DialogTitle>
+          <DialogTitle>{relId ? t("rel.editTitle") : t("rel.add")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <Field label="Source NPC" required>
+          <Field label={t("rel.source")} required>
             <Select value={form.sourceNpcId} onValueChange={(v) => set("sourceNpcId", v)}>
-              <SelectTrigger><SelectValue placeholder="Select NPC" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t("rel.selectNpc")} /></SelectTrigger>
               <SelectContent>
                 {npcs.map((n) => <SelectItem key={n.id} value={String(n.id)}>{n.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Relationship Type">
+          <Field label={t("rel.type")}>
             <Select value={form.relationshipType} onValueChange={(v) => set("relationshipType", v)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                {RELATIONSHIP_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}
+                {RELATIONSHIP_TYPES.map((r) => <SelectItem key={r} value={r} className="capitalize">{term(t, "relation", r)}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Target NPC" required>
+          <Field label={t("rel.target")} required>
             <Select value={form.targetNpcId} onValueChange={(v) => set("targetNpcId", v)}>
-              <SelectTrigger><SelectValue placeholder="Select NPC" /></SelectTrigger>
+              <SelectTrigger><SelectValue placeholder={t("rel.selectNpc")} /></SelectTrigger>
               <SelectContent>
                 {npcs.map((n) => <SelectItem key={n.id} value={String(n.id)}>{n.name}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Description">
-            <Input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder="Brief description of the relationship" />
+          <Field label={t("common.description")}>
+            <Input value={form.description} onChange={(e) => set("description", e.target.value)} placeholder={t("rel.descriptionPlaceholder")} />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={saving}>{saving ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -211,6 +214,7 @@ function RelationGraph({
   npcs: Pick<Npc, "id" | "name">[];
   relationships: NpcRelationship[];
 }) {
+  const t = useT();
   const [hovered, setHovered] = useState<number | null>(null);
   const [wrapRef, measured] = useElementWidth<HTMLDivElement>();
 
@@ -302,7 +306,7 @@ function RelationGraph({
   if (nodes.length === 0) {
     return (
       <div className="flex h-48 items-center justify-center rounded-xl border border-dashed border-border text-sm text-muted-foreground">
-        Add relationships to see the graph.
+        {t("rel.graphEmpty")}
       </div>
     );
   }
@@ -348,7 +352,7 @@ function RelationGraph({
                     paintOrder="stroke"
                     className="select-none capitalize"
                   >
-                    {rel.relationshipType}
+                    {term(t, "relation", rel.relationshipType)}
                   </text>
                 ) : null}
               </g>
@@ -423,12 +427,12 @@ function RelationGraph({
               className="size-2.5 rounded-full"
               style={{ backgroundColor: EDGE_COLORS[type] ?? EDGE_COLORS.other }}
             />
-            <span className="capitalize">{type}</span>
+            <span className="capitalize">{term(t, "relation", type)}</span>
           </span>
         ))}
       </div>
       <p className="text-xs text-muted-foreground">
-        Hover an NPC to isolate their connections.
+        {t("rel.graphHint")}
       </p>
     </div>
   );
@@ -443,6 +447,7 @@ export function RelationsGraph({
   initialRelationships: NpcRelationship[];
   npcs: Pick<Npc, "id" | "name">[];
 }) {
+  const t = useT();
   const [relationships, setRelationships] = useState<NpcRelationship[]>(initialRelationships);
   const [view, setView] = useState<"graph" | "list">("graph");
 
@@ -454,13 +459,13 @@ export function RelationsGraph({
   }
 
   async function remove(rel: NpcRelationship) {
-    if (!confirm("Delete this relationship?")) return;
+    if (!confirm(t("rel.deleteConfirm"))) return;
     try {
       await api.delete(`/api/npc-relationships/${rel.id}`);
       setRelationships((prev) => prev.filter((x) => x.id !== rel.id));
-      toast.success("Relationship removed");
+      toast.success(t("rel.removed"));
     } catch {
-      toast.error("Failed to delete relationship");
+      toast.error(t("rel.deleteFailed"));
     }
   }
 
@@ -478,7 +483,7 @@ export function RelationsGraph({
                 : "border-border bg-card text-muted-foreground hover:border-primary/50"
             }`}
           >
-            Graph
+            {t("rel.graph")}
           </button>
           <button
             onClick={() => setView("list")}
@@ -488,7 +493,7 @@ export function RelationsGraph({
                 : "border-border bg-card text-muted-foreground hover:border-primary/50"
             }`}
           >
-            List
+            {t("rel.listTab")}
           </button>
         </div>
         <RelationshipDialog
@@ -497,7 +502,7 @@ export function RelationsGraph({
           onSaved={upsert}
           trigger={
             <Button size="sm">
-              <Plus className="size-4" /> Add Relationship
+              <Plus className="size-4" /> {t("rel.add")}
             </Button>
           }
         />
@@ -506,8 +511,8 @@ export function RelationsGraph({
       {relationships.length === 0 ? (
         <EmptyState
           icon={Network}
-          title="No relationships yet"
-          description="Map the connections between NPCs: allies, enemies, family, informants."
+          title={t("rel.noneYet")}
+          description={t("rel.noneYetHint")}
         />
       ) : view === "graph" ? (
         <RelationGraph npcs={npcs} relationships={relationships} />
@@ -517,16 +522,16 @@ export function RelationsGraph({
             <li key={rel.id} className="flex items-start gap-3 rounded-xl border border-border bg-card p-3">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium">
-                  <span className="text-foreground">{npcMap[rel.sourceNpcId] ?? `NPC #${rel.sourceNpcId}`}</span>
+                  <span className="text-foreground">{npcMap[rel.sourceNpcId] ?? t("faction.npcFallback", { id: rel.sourceNpcId })}</span>
                   <span className="mx-2 text-muted-foreground">→</span>
                   <span
                     className="capitalize font-semibold"
                     style={{ color: EDGE_COLORS[rel.relationshipType] ?? EDGE_COLORS.other }}
                   >
-                    {rel.relationshipType}
+                    {term(t, "relation", rel.relationshipType)}
                   </span>
                   <span className="mx-2 text-muted-foreground">→</span>
-                  <span className="text-foreground">{npcMap[rel.targetNpcId] ?? `NPC #${rel.targetNpcId}`}</span>
+                  <span className="text-foreground">{npcMap[rel.targetNpcId] ?? t("faction.npcFallback", { id: rel.targetNpcId })}</span>
                 </p>
                 {rel.description && (
                   <p className="mt-0.5 text-xs text-muted-foreground">{rel.description}</p>
@@ -545,7 +550,7 @@ export function RelationsGraph({
                   relId={rel.id}
                   onSaved={upsert}
                   trigger={
-                    <Button variant="ghost" size="icon" className="size-7" aria-label="Edit relationship">
+                    <Button variant="ghost" size="icon" className="size-7" aria-label={t("rel.edit")}>
                       <Pencil className="size-3.5" />
                     </Button>
                   }
@@ -555,7 +560,7 @@ export function RelationsGraph({
                   size="icon"
                   className="size-7 text-danger hover:text-danger"
                   onClick={() => remove(rel)}
-                  aria-label="Delete relationship"
+                  aria-label={t("rel.delete")}
                 >
                   <Trash2 className="size-3.5" />
                 </Button>

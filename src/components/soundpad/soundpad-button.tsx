@@ -16,6 +16,7 @@ import { SOUND_LIBRARY_CHANGED_EVENT, useSoundpad } from "@/components/soundpad/
 import { api } from "@/lib/client";
 import { cn } from "@/lib/utils";
 import type { SoundAsset } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /** Opens the floating mixer. */
 export const OPEN_SOUNDPAD_EVENT = "sanctum:open-soundpad";
@@ -26,6 +27,7 @@ export const OPEN_SOUNDPAD_EVENT = "sanctum:open-soundpad";
  * without leaving the combat tracker.
  */
 export function SoundpadButton({ campaignId }: { campaignId: number }) {
+  const t = useT();
   const soundpad = useSoundpad();
   const [open, setOpen] = useState(false);
   const [assets, setAssets] = useState<SoundAsset[]>([]);
@@ -67,21 +69,21 @@ export function SoundpadButton({ campaignId }: { campaignId: number }) {
       }}
     >
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" title="Soundpad" aria-label="Soundpad">
+        <Button variant="ghost" size="icon" title={t("nav.soundpad")} aria-label={t("nav.soundpad")}>
           <Music className={cn("size-4", soundpad?.anyPlaying && "text-primary")} />
         </Button>
       </SheetTrigger>
       <SheetContent side="right" className="w-full max-w-sm overflow-y-auto">
         <SheetHeader className="mb-2">
           <SheetTitle className="flex items-center gap-2">
-            <Music className="size-4 text-primary" /> Soundpad
+            <Music className="size-4 text-primary" /> {t("nav.soundpad")}
           </SheetTitle>
         </SheetHeader>
         <div className="space-y-3 px-4 pb-4">
           <ChannelMixer assets={assets} />
           <Button variant="outline" size="sm" className="w-full" asChild>
             <Link href={`/campaign/${campaignId}/soundpad`} onClick={() => setOpen(false)}>
-              <Settings2 className="size-3.5" /> Manage sounds
+              <Settings2 className="size-3.5" /> {t("sound.manage")}
             </Link>
           </Button>
         </div>

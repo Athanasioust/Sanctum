@@ -56,7 +56,7 @@ function MindMapNodeCard({ data, selected }: NodeProps<FlowNode>) {
 
       <div className="mb-1 flex items-center gap-1.5">
         <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: data.color }} />
-        <p className="truncate text-sm font-semibold">{data.title || "Untitled"}</p>
+        <p className="truncate text-sm font-semibold">{data.title || t("mind.untitled")}</p>
       </div>
 
       {data.body && (
@@ -132,6 +132,7 @@ export default function MindMapFlow({
   /** Turn a node's entity link into an href and a label. */
   resolveLink: ResolveLink;
 }) {
+  const t = useT();
   const { mode } = useThemeColors();
   /*
    * React Flow keeps its own copy of the nodes, and the parent keeps the
@@ -257,6 +258,16 @@ export default function MindMapFlow({
         selectionOnDrag
         panOnDrag={[1, 2]}
         deleteKeyCode={["Backspace", "Delete"]}
+        ariaLabelConfig={{
+          "node.a11yDescription.default": t("mind.nodeHelp"),
+          "node.a11yDescription.keyboardDisabled": t("mind.nodeHelp"),
+          "edge.a11yDescription.default": t("mind.edgeHelp"),
+          "controls.ariaLabel": t("mind.controls"),
+          "controls.zoomIn.ariaLabel": t("battleMap.zoomIn"),
+          "controls.zoomOut.ariaLabel": t("battleMap.zoomOut"),
+          "controls.fitView.ariaLabel": t("mind.fit"),
+          "minimap.ariaLabel": t("mind.minimap"),
+        }}
         proOptions={{ hideAttribution: true }}
       >
         <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--border)" />

@@ -63,7 +63,7 @@ export function SessionPrepEditor({
   async function save() {
     setPending(true);
     try {
-      if (await autosave.flush()) toast.success("Session saved");
+      if (await autosave.flush()) toast.success(t("session.saved"));
       else toast.error(t("autosave.failed"));
     } finally {
       setPending(false);
@@ -75,9 +75,9 @@ export function SessionPrepEditor({
     setStatus(next);
     try {
       await api.patch(`/api/session-preps/${session.id}`, payload({ status: next }));
-      toast.success(next === "completed" ? "Marked completed" : "Reopened");
+      toast.success(next === "completed" ? t("session.markedCompleted") : t("session.reopened"));
     } catch {
-      toast.error("Failed to update status");
+      toast.error(t("session.statusFailed"));
       setStatus(status);
     }
   }
@@ -87,31 +87,31 @@ export function SessionPrepEditor({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <h1 className="font-heading text-3xl font-semibold tracking-tight">
-            {sessionNumber ? `Session ${sessionNumber}` : "Session"}
+            {sessionNumber ? t("common.sessionN", { number: sessionNumber }) : t("search.type.session")}
           </h1>
           <Badge className={cn("capitalize", statusClasses(status))}>{status}</Badge>
         </div>
         <Button variant={status === "completed" ? "outline" : "default"} onClick={toggleStatus}>
           {status === "completed" ? (
-            <><RotateCcw className="size-4" /> Reopen</>
+            <><RotateCcw className="size-4" /> {t("enc.reopen")}</>
           ) : (
-            <><CheckCircle2 className="size-4" /> Mark completed</>
+            <><CheckCircle2 className="size-4" /> {t("session.markCompleted")}</>
           )}
         </Button>
       </div>
 
-      <FormSection title="Details">
+      <FormSection title={t("common.details")}>
         <div className="grid grid-cols-2 gap-4 sm:max-w-md">
-          <Field label="Session number">
+          <Field label={t("session.number")}>
             <Input type="number" value={sessionNumber} onChange={(e) => setSessionNumber(e.target.value)} />
           </Field>
-          <Field label="Date">
+          <Field label={t("common.date")}>
             <Input value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} placeholder="2026-06-30" />
           </Field>
         </div>
       </FormSection>
 
-      <FormSection title="Plot points" description="A checklist of beats to hit this session.">
+      <FormSection title={t("session.plotPoints")} description={t("session.plotPointsHint")}>
         <div className="space-y-2">
           {plotPoints.map((pp, i) => (
             <div key={i} className="flex items-center gap-2">
@@ -127,38 +127,38 @@ export function SessionPrepEditor({
                   setPlotPoints((prev) => prev.map((x, idx) => (idx === i ? { ...x, text: e.target.value } : x)))
                 }
                 className={cn(pp.checked && "text-muted-foreground line-through")}
-                placeholder="Plot point…"
+                placeholder={t("session.plotPointPlaceholder")}
               />
-              <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => setPlotPoints((p) => p.filter((_, idx) => idx !== i))} aria-label="Remove plot point">
+              <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => setPlotPoints((p) => p.filter((_, idx) => idx !== i))} aria-label={t("session.removePlotPoint")}>
                 <Trash2 className="size-4" />
               </Button>
             </div>
           ))}
           <Button type="button" variant="outline" size="sm" onClick={() => setPlotPoints((p) => [...p, { text: "", checked: false }])}>
-            <Plus className="size-4" /> Add plot point
+            <Plus className="size-4" /> {t("session.addPlotPoint")}
           </Button>
         </div>
       </FormSection>
 
       {bestiary.length > 0 ? (
-        <FormSection title="Planned encounters" description={`Bestiary templates you expect to use. ${t("sessions.encountersHint")}`}>
+        <FormSection title={t("session.encounters")} description={t("session.encountersHint", { hint: t("sessions.encountersHint") })}>
           <CheckboxGroup columns={3} options={bestiary.map((b) => ({ value: String(b.id), label: b.name }))} value={plannedEncounters} onChange={setPlannedEncounters} />
         </FormSection>
       ) : null}
 
       {npcs.length > 0 ? (
-        <FormSection title="Planned NPCs">
+        <FormSection title={t("session.npcs")}>
           <CheckboxGroup columns={3} options={npcs.map((n) => ({ value: String(n.id), label: n.name }))} value={plannedNpcs} onChange={setPlannedNpcs} />
         </FormSection>
       ) : null}
 
-      <FormSection title="DM private notes" description={t("sessions.prepNotesHint")}>
+      <FormSection title={t("session.privateNotes")} description={t("sessions.prepNotesHint")}>
         <Textarea
           value={dmNotes}
           onChange={(e) => setDmNotes(e.target.value)}
           onBlur={() => void autosave.flush()}
           rows={8}
-          placeholder="Secrets, reminders, read-aloud text…"
+          placeholder={t("session.notesPlaceholder")}
         />
       </FormSection>
 
@@ -166,7 +166,7 @@ export function SessionPrepEditor({
         <div className="mx-auto flex max-w-6xl items-center justify-end gap-3">
           <SaveStatus state={autosave} />
           <Button onClick={save} disabled={pending || autosave.saving}>
-            <Save className="size-4" /> {pending ? "Saving…" : "Save changes"}
+            <Save className="size-4" /> {pending ? t("common.saving") : t("builder.saveChanges")}
           </Button>
         </div>
       </div>

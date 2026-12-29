@@ -38,21 +38,22 @@ import type { Quest } from "@/db/schema";
 import type { SubObjective } from "@/db/schema";
 
 const STATUS_CONFIG = {
-  active: { label: "Active", icon: Clock, class: "bg-blue-500/15 text-blue-400 border-blue-500/20" },
-  "on-hold": { label: "On Hold", icon: PauseCircle, class: "bg-amber-500/15 text-amber-400 border-amber-500/20" },
-  completed: { label: "Completed", icon: CheckCircle2, class: "bg-green-500/15 text-green-400 border-green-500/20" },
-  failed: { label: "Failed", icon: XCircle, class: "bg-red-500/15 text-red-400 border-red-500/20" },
+  active: { labelKey: "quest.status.active", icon: Clock, class: "bg-blue-500/15 text-blue-400 border-blue-500/20" },
+  "on-hold": { labelKey: "quest.status.onHold", icon: PauseCircle, class: "bg-amber-500/15 text-amber-400 border-amber-500/20" },
+  completed: { labelKey: "quest.status.completed", icon: CheckCircle2, class: "bg-green-500/15 text-green-400 border-green-500/20" },
+  failed: { labelKey: "quest.status.failed", icon: XCircle, class: "bg-red-500/15 text-red-400 border-red-500/20" },
 } as const;
 
 type QuestStatus = keyof typeof STATUS_CONFIG;
 
 function StatusBadge({ status }: { status: QuestStatus }) {
+  const t = useT();
   const cfg = STATUS_CONFIG[status] ?? STATUS_CONFIG.active;
   const Icon = cfg.icon;
   return (
     <span className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${cfg.class}`}>
       <Icon className="size-3" />
-      {cfg.label}
+      {t(cfg.labelKey)}
     </span>
   );
 }
@@ -114,7 +115,7 @@ function QuestDialog({
       setOpen(next);
       return;
     }
-    if (!form.title.trim()) { toast.error("Title is required"); return; }
+    if (!form.title.trim()) { toast.error(t("common.titleRequired")); return; }
     if (!(await autosave.flush())) {
       toast.error(t("autosave.failed"));
       return;
@@ -127,7 +128,7 @@ function QuestDialog({
   }
 
   async function save() {
-    if (!form.title.trim()) { toast.error("Title is required"); return; }
+    if (!form.title.trim()) { toast.error(t("common.titleRequired")); return; }
     setSaving(true);
     try {
       const saved: Quest = questId
@@ -140,11 +141,11 @@ function QuestDialog({
             linkedLocationIds: [],
           });
       onSaved(saved);
-      toast.success(questId ? "Quest updated" : "Quest created");
+      toast.success(questId ? t("quest.updated") : t("quest.created"));
       setOpen(false);
       if (!questId) setForm(BLANK);
     } catch {
-      toast.error("Failed to save quest");
+      toast.error(t("quest.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -155,30 +156,30 @@ function QuestDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-w-lg" guardUnsaved={questId === undefined}>
         <DialogHeader>
-          <DialogTitle>{questId ? "Edit Quest" : "New Quest"}</DialogTitle>
+          <DialogTitle>{questId ? t("quest.edit") : t("quest.new")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <Field label="Title" required>
-            <Input value={form.title} onChange={(e) => set("title", e.target.value)} placeholder="Retrieve the stolen artifact" />
+          <Field label={t("atlas.markerTitle")} required>
+            <Input value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={t("quest.titlePlaceholder")} />
           </Field>
-          <Field label="Description">
-            <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} onBlur={() => void autosave.flush()} rows={3} placeholder="Quest details…" />
+          <Field label={t("common.description")}>
+            <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} onBlur={() => void autosave.flush()} rows={3} placeholder={t("quest.detailsPlaceholder")} />
           </Field>
-          <Field label="Status">
+          <Field label={t("common.status")}>
             <Select value={form.status} onValueChange={(v) => set("status", v as QuestStatus)}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.entries(STATUS_CONFIG).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                  <SelectItem key={k} value={k}>{t(v.labelKey)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Reward">
-            <Input value={form.reward} onChange={(e) => set("reward", e.target.value)} placeholder="500 gp, magic ring…" />
+          <Field label={t("gen.field.reward")}>
+            <Input value={form.reward} onChange={(e) => set("reward", e.target.value)} placeholder={t("quest.rewardPlaceholder")} />
           </Field>
-          <Field label="DM Notes">
-            <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} onBlur={() => void autosave.flush()} rows={2} placeholder="Private notes…" />
+          <Field label={t("common.dmNotes")}>
+            <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} onBlur={() => void autosave.flush()} rows={2} placeholder={t("common.privateNotes")} />
           </Field>
         </div>
         {questId !== undefined ? (
@@ -188,8 +189,8 @@ function QuestDialog({
           </DialogFooter>
         ) : (
           <DialogFooter>
-            <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-            <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+            <Button variant="outline" onClick={() => setOpen(false)}>{t("action.cancel")}</Button>
+            <Button onClick={save} disabled={saving}>{saving ? t("common.saving") : t("action.save")}</Button>
           </DialogFooter>
         )}
       </DialogContent>
@@ -210,6 +211,7 @@ function QuestCard({
   onDeleted: (id: number) => void;
   selection: BulkSelection;
 }) {
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const subObjectives = (quest.subObjectives ?? []) as SubObjective[];
 
@@ -221,18 +223,18 @@ function QuestCard({
       const saved: Quest = await api.patch(`/api/quests/${quest.id}`, { subObjectives: updated });
       onUpdated(saved);
     } catch {
-      toast.error("Failed to update objective");
+      toast.error(t("quest.objectiveFailed"));
     }
   }
 
   async function remove() {
-    if (!confirm(`Delete quest "${quest.title}"?`)) return;
+    if (!confirm(t("quest.deleteConfirm", { name: quest.title }))) return;
     try {
       await api.delete(`/api/quests/${quest.id}`);
       onDeleted(quest.id);
-      toast.success("Quest deleted");
+      toast.success(t("quest.deleted"));
     } catch {
-      toast.error("Failed to delete quest");
+      toast.error(t("quest.deleteFailed"));
     }
   }
 
@@ -250,7 +252,7 @@ function QuestCard({
           )}
           {quest.reward && (
             <p className="mt-1 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">Reward:</span> {quest.reward}
+              <span className="font-medium text-foreground">{t("quest.rewardLine")}</span> {quest.reward}
             </p>
           )}
         </div>
@@ -261,7 +263,7 @@ function QuestCard({
             questId={quest.id}
             onSaved={onUpdated}
             trigger={
-              <Button variant="ghost" size="icon" className="size-8" aria-label={`Edit ${quest.title}`}>
+              <Button variant="ghost" size="icon" className="size-8" aria-label={t("common.editNamed", { name: quest.title })}>
                 <Pencil className="size-3.5" />
               </Button>
             }
@@ -271,7 +273,7 @@ function QuestCard({
             size="icon"
             className="size-8 text-danger hover:text-danger"
             onClick={remove}
-            aria-label={`Delete ${quest.title}`}
+            aria-label={t("common.deleteNamed", { name: quest.title })}
           >
             <Trash2 className="size-3.5" />
           </Button>
@@ -282,7 +284,7 @@ function QuestCard({
               className="size-8"
               onClick={() => setExpanded((v) => !v)}
               aria-expanded={expanded}
-              aria-label="Objectives"
+              aria-label={t("quest.objectives")}
             >
               {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
             </Button>
@@ -291,7 +293,7 @@ function QuestCard({
       </div>
       {expanded && subObjectives.length > 0 && (
         <div className="border-t border-border px-4 pb-4 pt-3">
-          <p className="mb-2 text-xs font-medium text-muted-foreground">Objectives</p>
+          <p className="mb-2 text-xs font-medium text-muted-foreground">{t("quest.objectives")}</p>
           <ul className="space-y-1.5">
             {subObjectives.map((s, i) => (
               <li key={i} className="flex items-start gap-2">
@@ -326,6 +328,7 @@ export function QuestsBoard({
   campaignId: number;
   initialQuests: Quest[];
 }) {
+  const t = useT();
   const [quests, setQuests] = useState<Quest[]>(initialQuests);
   const [filter, setFilter] = useState<QuestStatus | "all">("all");
 
@@ -361,7 +364,7 @@ export function QuestsBoard({
                   : "border-border bg-card text-muted-foreground hover:border-primary/50"
               }`}
             >
-              {s === "all" ? "All" : STATUS_CONFIG[s].label}
+              {s === "all" ? t("common.all") : t(STATUS_CONFIG[s].labelKey)}
             </button>
           ))}
         </div>
@@ -372,7 +375,7 @@ export function QuestsBoard({
             onSaved={upsert}
             trigger={
               <Button data-create-trigger size="sm">
-                <Plus className="size-4" /> New Quest
+                <Plus className="size-4" /> {t("quest.new")}
               </Button>
             }
           />
@@ -382,8 +385,8 @@ export function QuestsBoard({
       {visible.length === 0 ? (
         <EmptyState
           icon={ListTodo}
-          title="No quests yet"
-          description="Track your party's quests and objectives here."
+          title={t("quest.none")}
+          description={t("quest.noneHint")}
         />
       ) : (
         <div className="space-y-3">

@@ -5,6 +5,7 @@ import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { GenerateButton } from "@/components/generators/generate-button";
 import { QuestsBoard } from "@/components/quests/quests-board";
 import { ListTodo } from "lucide-react";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function QuestsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const id = Number((await params).id);
 
   const allQuests = await db
@@ -24,8 +26,8 @@ export default async function QuestsPage({
     <PageContainer>
       <PageHeader
         icon={ListTodo}
-        title="Quests"
-        description="Track your party's active quests, objectives, and rewards."
+        title={t("nav.quests")}
+        description={t("quest.pageHint")}
         actions={<GenerateButton campaignId={id} generatorId="quest" size="sm" />}
       />
       <QuestsBoard campaignId={id} initialQuests={allQuests} />

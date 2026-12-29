@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  addDays,
   startOfMonth,
   endOfMonth,
   eachDayOfInterval,
@@ -41,8 +42,12 @@ import {
 } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
 import type { CalendarEvent, CustomCalendarConfig } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
+import { dateLocale } from "@/lib/i18n/dates";
 
-const REAL_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** Any Sunday: the calendar grid starts its weeks there. */
+const A_SUNDAY = new Date(2023, 0, 1);
 
 type DraftContext = {
   realDate: string | null;
@@ -63,6 +68,7 @@ export function CalendarClient({
   initialEvents: CalendarEvent[];
   initialInWorldDate: string | null;
 }) {
+  const t = useT();
   const hasCustom = calendarType === "custom" && !!customConfig;
   const [view, setView] = useState<"real" | "custom">(hasCustom ? "custom" : "real");
   const [events, setEvents] = useState(initialEvents);
@@ -91,9 +97,9 @@ export function CalendarClient({
     setEvents((prev) => prev.filter((e) => e.id !== id));
     try {
       await api.delete(`/api/calendar-events/${id}`);
-      toast.success("Event deleted");
+      toast.success(t("delete.event.done"));
     } catch {
-      toast.error("Failed to delete");
+      toast.error(t("common.failedDelete"));
     }
   }
 
@@ -101,9 +107,9 @@ export function CalendarClient({
     setSavingDate(true);
     try {
       await api.patch(`/api/campaigns/${campaignId}`, { currentInWorldDate: inWorldDate });
-      toast.success("Current in-world date updated");
+      toast.success(t("calendar.dateUpdated"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to update");
+      toast.error(err instanceof Error ? err.message : t("common.failedUpdate"));
     } finally {
       setSavingDate(false);
     }
@@ -115,25 +121,25 @@ export function CalendarClient({
       <div className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         {hasCustom ? (
           <div className="inline-flex rounded-lg border border-border bg-background p-1">
-            <ViewTab active={view === "custom"} onClick={() => setView("custom")}>In-world</ViewTab>
-            <ViewTab active={view === "real"} onClick={() => setView("real")}>Real</ViewTab>
+            <ViewTab active={view === "custom"} onClick={() => setView("custom")}>{t("calendar.inWorld")}</ViewTab>
+            <ViewTab active={view === "real"} onClick={() => setView("real")}>{t("calendar.real")}</ViewTab>
           </div>
         ) : (
-          <span className="text-sm text-muted-foreground">Real-world calendar</span>
+          <span className="text-sm text-muted-foreground">{t("calendar.realWorld")}</span>
         )}
         {hasCustom ? (
           <div className="flex items-end gap-2">
-            <Field label="Current in-world date" className="w-56">
-              <Input value={inWorldDate} onChange={(e) => setInWorldDate(e.target.value)} placeholder="15th of Mirtul, 1492 AG" />
+            <Field label={t("calendar.currentDate")} className="w-56">
+              <Input value={inWorldDate} onChange={(e) => setInWorldDate(e.target.value)} placeholder={t("calendar.currentDatePlaceholder")} />
             </Field>
             <Button variant="outline" onClick={saveInWorldDate} disabled={savingDate}>
-              {savingDate ? "Saving…" : "Set"}
+              {savingDate ? t("common.saving") : t("common.set")}
             </Button>
           </div>
         ) : (
           <div className="text-right">
-            <p className="text-xs uppercase text-muted-foreground">Today</p>
-            <p className="font-medium">{format(new Date(), "PPP")}</p>
+            <p className="text-xs uppercase text-muted-foreground">{t("common.today")}</p>
+            <p className="font-medium">{format(new Date(), "PPP", { locale: dateLocale(t.locale) })}</p>
           </div>
         )}
       </div>
@@ -178,7 +184,7 @@ export function CalendarClient({
               ctx: {
                 realDate: null,
                 inWorldDate: canonicalCustomDate(d),
-                displayDate: formatCustomDate(d, customConfig!),
+                displayDate: formatCustomDate(d, customConfig!, t),
               },
             });
           }}
@@ -225,12 +231,13 @@ function CalendarFrame({
   onNext: () => void;
   children: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="mb-3 flex items-center justify-between">
-        <Button size="icon" variant="outline" onClick={onPrev} aria-label="Previous"><ChevronLeft className="size-4" /></Button>
+        <Button size="icon" variant="outline" onClick={onPrev} aria-label={t("common.previous")}><ChevronLeft className="size-4" /></Button>
         <h2 className="font-heading text-lg font-semibold">{title}</h2>
-        <Button size="icon" variant="outline" onClick={onNext} aria-label="Next"><ChevronRight className="size-4" /></Button>
+        <Button size="icon" variant="outline" onClick={onNext} aria-label={t("action.next")}><ChevronRight className="size-4" /></Button>
       </div>
       <div
         className="grid gap-1"
@@ -256,11 +263,12 @@ function DayCell({
   onClick: () => void;
   onEventClick: (e: CalendarEvent) => void;
 }) {
+  const t = useT();
   return (
     <div className="group min-h-20 rounded-lg border border-border bg-background/40 p-1.5 transition-colors hover:border-primary/40">
       <div className="flex items-center justify-between">
         <span className="text-xs text-muted-foreground">{label}</span>
-        <button onClick={onClick} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" aria-label="Add event">
+        <button onClick={onClick} className="opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" aria-label={t("calendar.addEvent")}>
           <Plus className="size-3.5 text-primary" />
         </button>
       </div>
@@ -274,7 +282,7 @@ function DayCell({
             {e.title}
           </button>
         ))}
-        {events.length > 3 ? <span className="text-[10px] text-muted-foreground">+{events.length - 3} more</span> : null}
+        {events.length > 3 ? <span className="text-[10px] text-muted-foreground">{t("calendar.more", { count: events.length - 3 })}</span> : null}
       </div>
     </div>
   );
@@ -297,14 +305,18 @@ function RealCalendar({
   onEventClick: (e: CalendarEvent) => void;
   onDelete: (id: number) => void;
 }) {
+  const t = useT();
   const start = startOfMonth(month);
   const days = eachDayOfInterval({ start, end: endOfMonth(month) });
   const leading = getDay(start);
+  const weekdays = Array.from({ length: 7 }, (_, i) =>
+    format(addDays(A_SUNDAY, i), "EEE", { locale: dateLocale(t.locale) }),
+  );
   const monthEvents = events.filter((e) => e.realDate && e.realDate.startsWith(format(month, "yyyy-MM")));
 
   return (
     <>
-      <CalendarFrame title={format(month, "MMMM yyyy")} weekdays={REAL_WEEKDAYS} onPrev={onPrev} onNext={onNext}>
+      <CalendarFrame title={format(month, "LLLL yyyy", { locale: dateLocale(t.locale) })} weekdays={weekdays} onPrev={onPrev} onNext={onNext}>
         {Array.from({ length: leading }).map((_, i) => (
           <div key={`b${i}`} />
         ))}
@@ -347,6 +359,7 @@ function CustomCalendar({
   onEventClick: (e: CalendarEvent) => void;
   onDelete: (id: number) => void;
 }) {
+  const t = useT();
   const month = config.months[monthIndex];
   const weekdays = config.weekdays ?? ["1", "2", "3", "4", "5", "6", "7"];
   const leading = customWeekday({ year, monthIndex, day: 1 }, config);
@@ -382,7 +395,7 @@ function CustomCalendar({
         onEventClick={onEventClick}
         dateOf={(e) => {
           const d = parseCustomDate(e.inWorldDate);
-          return d ? formatCustomDate(d, config) : "";
+          return d ? formatCustomDate(d, config, t) : "";
         }}
       />
     </>
@@ -400,23 +413,23 @@ function MonthEventList({
   onEventClick: (e: CalendarEvent) => void;
   dateOf: (e: CalendarEvent) => string;
 }) {
+  const t = useT();
   if (events.length === 0) {
-    return <p className="text-center text-sm text-muted-foreground">No events this month. Click a day to add one.</p>;
+    return <p className="text-center text-sm text-muted-foreground">{t("calendar.noEvents")}</p>;
   }
   return (
     <div className="space-y-2">
       {events.map((e) => {
-        const type = CALENDAR_EVENT_TYPES.find((t) => t.key === e.eventType);
         return (
           <div key={e.id} data-record={`calendar_event-${e.id}`} className="flex items-center justify-between rounded-lg border border-border bg-card p-3">
             <button className="min-w-0 text-left" onClick={() => onEventClick(e)}>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-medium">{e.title}</span>
-                <Badge variant="secondary">{type?.label ?? e.eventType}</Badge>
+                <Badge variant="secondary">{term(t, "calendarEvent", e.eventType)}</Badge>
               </div>
               <p className="text-xs text-muted-foreground">{dateOf(e)}</p>
             </button>
-            <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => onDelete(e.id)} aria-label={`Delete ${e.title}`}>
+            <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => onDelete(e.id)} aria-label={t("common.deleteNamed", { name: e.title })}>
               <Trash2 className="size-4" />
             </Button>
           </div>
@@ -439,6 +452,7 @@ function EventDialog({
   onOpenChange: (open: boolean) => void;
   onSaved: (e: CalendarEvent) => void;
 }) {
+  const t = useT();
   const { event, ctx } = state;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -459,13 +473,13 @@ function EventDialog({
     ? event.realDate ||
       (() => {
         const d = parseCustomDate(event.inWorldDate);
-        return d && config ? formatCustomDate(d, config) : event.inWorldDate ?? "";
+        return d && config ? formatCustomDate(d, config, t) : event.inWorldDate ?? "";
       })()
     : ctx?.displayDate ?? "";
 
   async function save() {
     if (!title.trim()) {
-      toast.error("Title is required");
+      toast.error(t("common.titleRequired"));
       return;
     }
     setPending(true);
@@ -487,11 +501,11 @@ function EventDialog({
           inWorldDate: ctx?.inWorldDate ?? null,
         });
       }
-      toast.success("Event saved");
+      toast.success(t("calendar.eventSaved"));
       onSaved(saved);
       onOpenChange(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -503,29 +517,29 @@ function EventDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarDays className="size-4 text-primary" />
-            {event ? "Edit event" : "New event"}
+            {event ? t("calendar.editEvent") : t("calendar.newEvent")}
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
           {displayDate ? <p className="text-sm text-muted-foreground">{displayDate}</p> : null}
-          <Field label="Title" required>
+          <Field label={t("atlas.markerTitle")} required>
             <Input value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
           </Field>
-          <Field label="Type">
+          <Field label={t("common.type")}>
             <Select value={eventType} onValueChange={setEventType}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {CALENDAR_EVENT_TYPES.map((t) => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}
+                {CALENDAR_EVENT_TYPES.map(({ key }) => <SelectItem key={key} value={key}>{term(t, "calendarEvent", key)}</SelectItem>)}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

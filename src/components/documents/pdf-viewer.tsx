@@ -18,6 +18,7 @@ import type {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /**
  * PDF viewer built on pdf.js.
@@ -34,6 +35,7 @@ const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 type PageText = { page: number; text: string };
 
 export function PdfViewer({ url, name }: { url: string; name: string }) {
+  const t = useT();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const docRef = useRef<PDFDocumentProxy | null>(null);
   // `destroy()` lives on the loading task, not on the document proxy, so the
@@ -75,7 +77,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
         setLoading(false);
       } catch (err) {
         if (cancelled) return;
-        setError(err instanceof Error ? err.message : "Could not open this PDF");
+        setError(err instanceof Error ? err.message : t("docs.openFailed"));
         setLoading(false);
       }
     })();
@@ -92,7 +94,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
       taskRef.current = null;
       docRef.current = null;
     };
-  }, [url]);
+  }, [url, t]);
 
   // Draw the current page whenever it or the zoom changes.
   useEffect(() => {
@@ -131,7 +133,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
         // A cancelled render is expected when paging quickly.
         if (err instanceof Error && err.name === "RenderingCancelledException") return;
         if (!cancelled) {
-          setError(err instanceof Error ? err.message : "Could not render this page");
+          setError(err instanceof Error ? err.message : t("docs.renderFailed"));
         }
       }
     })();
@@ -139,7 +141,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
     return () => {
       cancelled = true;
     };
-  }, [loading, error, page, zoom]);
+  }, [loading, error, page, zoom, t]);
 
   // Arrow keys page through the document.
   useEffect(() => {
@@ -213,7 +215,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
           variant="outline"
           onClick={() => setPage((p) => Math.max(1, p - 1))}
           disabled={page <= 1}
-          aria-label="Previous page"
+          aria-label={t("docs.previousPage")}
         >
           <ChevronLeft className="size-4" />
         </Button>
@@ -228,7 +230,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
               setPage(Math.max(1, Math.min(numPages || 1, n)));
             }}
             className="h-8 w-16 text-center tabular-nums"
-            aria-label="Page number"
+            aria-label={t("docs.pageNumber")}
           />
           <span className="text-muted-foreground">/ {numPages || "-"}</span>
         </div>
@@ -237,7 +239,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
           variant="outline"
           onClick={() => setPage((p) => Math.min(numPages, p + 1))}
           disabled={page >= numPages}
-          aria-label="Next page"
+          aria-label={t("docs.nextPage")}
         >
           <ChevronRight className="size-4" />
         </Button>
@@ -251,7 +253,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
             setZoom((z) => ZOOM_STEPS[Math.max(0, ZOOM_STEPS.indexOf(z) - 1)] ?? z)
           }
           disabled={zoom <= ZOOM_STEPS[0]}
-          aria-label="Zoom out"
+          aria-label={t("battleMap.zoomOut")}
         >
           <ZoomOut className="size-4" />
         </Button>
@@ -267,7 +269,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
             )
           }
           disabled={zoom >= ZOOM_STEPS[ZOOM_STEPS.length - 1]}
-          aria-label="Zoom in"
+          aria-label={t("battleMap.zoomIn")}
         >
           <ZoomIn className="size-4" />
         </Button>
@@ -282,25 +284,25 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
             onKeyDown={(e) => {
               if (e.key === "Enter") void runSearch();
             }}
-            placeholder="Search this document…"
+            placeholder={t("docs.searchPlaceholder")}
             className="h-8 pl-8 pr-8"
           />
           {query && (
             <button
               onClick={() => setQuery("")}
               className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              aria-label="Clear search"
+              aria-label={t("palette.clear")}
             >
               <X className="size-3.5" />
             </button>
           )}
         </div>
         <Button size="sm" variant="outline" onClick={() => void runSearch()} disabled={!query.trim()}>
-          {searching ? <Loader2 className="size-3.5 animate-spin" /> : "Find"}
+          {searching ? <Loader2 className="size-3.5 animate-spin" /> : t("docs.find")}
         </Button>
         {matches !== null && (
           <span className="text-xs text-muted-foreground">
-            {matches === 0 ? "No pages match" : `${matches} page${matches === 1 ? "" : "s"}`}
+            {matches === 0 ? t("docs.noPages") : t.n("docs.pages", matches)}
           </span>
         )}
       </div>
@@ -309,7 +311,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
       <div className="flex min-h-96 justify-center overflow-auto rounded-xl border border-border bg-[var(--map-surface)] p-4">
         {loading && (
           <p className="flex items-center gap-2 self-center text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" /> Opening {name}…
+            <Loader2 className="size-4 animate-spin" /> {t("docs.opening", { name })}
           </p>
         )}
         {error && (

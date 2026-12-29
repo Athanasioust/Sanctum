@@ -6,7 +6,7 @@ import { LaunchDialogs } from "@/components/tour/welcome-dialog";
 import { TourProvider } from "@/components/tour/tour-provider";
 import { BackupNoticeOnLaunch } from "@/components/shared/backup-notice";
 import { UpdateNoticeOnLaunch } from "@/components/shared/update-notice";
-import { getLocale } from "@/lib/i18n/server";
+import { getLocale, getTranslation } from "@/lib/i18n/server";
 import { getTheme } from "@/lib/theme-server";
 import "./globals.css";
 
@@ -26,11 +26,10 @@ const cinzel = Cinzel({
   weight: ["400", "500", "600", "700"],
 });
 
-export const metadata: Metadata = {
-  title: "Sanctum: DnD Campaign Manager",
-  description:
-    "A local-first campaign manager for Dungeon Masters: characters, combat, world, story and more.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getTranslation();
+  return { title: t("page.app.title"), description: t("page.app.description") };
+}
 
 export default async function RootLayout({
   children,

@@ -2,6 +2,7 @@
 
 import { Fragment } from "react";
 import { RollableFormula } from "@/components/dice/rollable-stat";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /**
  * Matches the two things worth clicking in stat-block and spell prose:
@@ -11,10 +12,10 @@ const ROLLABLE = /([+-]\d+)\s+to hit|(\d+)\s*d\s*(\d+)\s*(?:([+-])\s*(\d+))?/gi;
 
 type Segment =
   | { kind: "text"; text: string }
-  | { kind: "roll"; text: string; formula: string; label: string };
+  | { kind: "roll"; text: string; formula: string; use: "attack" | "damage" };
 
 /** Split prose into plain text and rollable expressions. */
-export function findRollables(text: string, label: string): Segment[] {
+export function findRollables(text: string): Segment[] {
   const segments: Segment[] = [];
   const pattern = new RegExp(ROLLABLE.source, ROLLABLE.flags);
   let last = 0;
@@ -29,7 +30,7 @@ export function findRollables(text: string, label: string): Segment[] {
         kind: "roll",
         text: match[0],
         formula: `1d20${match[1]}`,
-        label: `${label} attack`,
+        use: "attack",
       });
     } else {
       const modifier = match[4] && match[5] ? `${match[4]}${match[5]}` : "";
@@ -37,7 +38,7 @@ export function findRollables(text: string, label: string): Segment[] {
         kind: "roll",
         text: match[0],
         formula: `${match[2]}d${match[3]}${modifier}`,
-        label: `${label} damage`,
+        use: "damage",
       });
     }
     last = match.index + match[0].length;
@@ -60,7 +61,8 @@ export function RollableText({
   label: string;
   actorName?: string;
 }) {
-  const segments = findRollables(text, label);
+  const t = useT();
+  const segments = findRollables(text);
   return (
     <>
       {segments.map((segment, i) =>
@@ -70,7 +72,7 @@ export function RollableText({
           <RollableFormula
             key={i}
             formula={segment.formula}
-            label={segment.label}
+            label={t(segment.use === "attack" ? "dice.attackOf" : "dice.damageOf", { name: label })}
             actorName={actorName}
             display={segment.text}
           />

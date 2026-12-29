@@ -39,10 +39,12 @@ import { abilityModifier, formatModifier, proficiencyBonusForLevel } from "@/lib
 import { cn } from "@/lib/utils";
 import type { AbilityKey } from "@/lib/constants";
 import type { Character, MulticlassEntry } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 type HpMethod = "average" | "rolled";
 
 export function LevelUpDialog({ character }: { character: Character }) {
+  const t = useT();
   const router = useRouter();
   const { rulebooks, used } = useCampaignOptions();
 
@@ -133,13 +135,13 @@ export function LevelUpDialog({ character }: { character: Character }) {
     const current = new Set(before.map((c) => c.className.toLowerCase()));
     const catalog = optionsFor(CLASS_CATALOG, rulebooks).map((value) => ({
       value,
-      group: current.has(value.toLowerCase()) ? "Current classes" : "Multiclass into",
+      group: current.has(value.toLowerCase()) ? t("levelUp.currentClasses") : t("levelUp.multiclassInto"),
     }));
     const missing = before
       .filter((c) => !catalog.some((o) => o.value.toLowerCase() === c.className.toLowerCase()))
-      .map((c) => ({ value: c.className, group: "Current classes" }));
+      .map((c) => ({ value: c.className, group: t("levelUp.currentClasses") }));
     return withCampaignValues([...missing, ...catalog], used.classes);
-  }, [before, rulebooks, used.classes]);
+  }, [before, rulebooks, used.classes, t]);
 
   function rollHp() {
     const result = roll(`1d${hitDie}`);
@@ -184,13 +186,13 @@ export function LevelUpDialog({ character }: { character: Character }) {
       await api.patch(`/api/characters/${character.id}`, patch);
       await syncSpellSlots(character.id, "character", after);
 
-      toast.success(`${character.name} is now level ${nextLevel}`);
+      toast.success(t("levelUp.done", { name: character.name, level: nextLevel }));
       setOpen(false);
       setRolledHp(null);
       setNewSubclass("");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to level up");
+      toast.error(err instanceof Error ? err.message : t("levelUp.failed"));
     } finally {
       setPending(false);
     }
@@ -198,8 +200,8 @@ export function LevelUpDialog({ character }: { character: Character }) {
 
   if (atMaxLevel) {
     return (
-      <Button variant="outline" disabled title="Level 20 is the cap">
-        <ChevronUp className="size-4" /> Max level
+      <Button variant="outline" disabled title={t("levelUp.maxHint")}>
+        <ChevronUp className="size-4" /> {t("levelUp.max")}
       </Button>
     );
   }
@@ -208,25 +210,25 @@ export function LevelUpDialog({ character }: { character: Character }) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant="outline">
-          <ChevronUp className="size-4" /> Level Up
+          <ChevronUp className="size-4" /> {t("levelUp.button")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="size-4 text-primary" />
-            Level {character.level} → {nextLevel}
+            {t("levelUp.title", { from: character.level, to: nextLevel })}
           </DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           {/* Which class gains the level */}
           <Field
-            label="Class gaining the level"
+            label={t("levelUp.classGaining")}
             hint={
               isNewClass
-                ? `Multiclassing into ${targetClass}.`
-                : "Pick another class to multiclass instead."
+                ? t("levelUp.multiclassing", { className: targetClass })
+                : t("levelUp.multiclassHint")
             }
           >
             <Combobox
@@ -236,7 +238,7 @@ export function LevelUpDialog({ character }: { character: Character }) {
                 setNewSubclass("");
               }}
               options={classChoices}
-              placeholder="Select a class"
+              placeholder={t("char.selectClass")}
             />
           </Field>
 
@@ -246,14 +248,14 @@ export function LevelUpDialog({ character }: { character: Character }) {
               <div>
                 <p>{prereq.reason}</p>
                 <p className="mt-1 text-xs opacity-80">
-                  Multiclassing into {targetClass} requires {describePrereq(targetClass)}.
+                  {t("levelUp.requires", { className: targetClass, requirement: describePrereq(targetClass) ?? "" })}
                 </p>
               </div>
             </div>
           )}
 
           {/* Hit points */}
-          <Field label="Hit points gained" hint={`d${hitDie} + CON ${formatModifier(conMod)}`}>
+          <Field label={t("levelUp.hpGained")} hint={`d${hitDie} + CON ${formatModifier(conMod)}`}>
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 type="button"
@@ -261,7 +263,7 @@ export function LevelUpDialog({ character }: { character: Character }) {
                 variant={hpMethod === "average" ? "default" : "outline"}
                 onClick={() => setHpMethod("average")}
               >
-                Average ({averageHitDieRoll(hitDie)})
+                {t("levelUp.average", { value: averageHitDieRoll(hitDie) })}
               </Button>
               <Button
                 type="button"
@@ -269,7 +271,7 @@ export function LevelUpDialog({ character }: { character: Character }) {
                 variant={hpMethod === "rolled" ? "default" : "outline"}
                 onClick={rollHp}
               >
-                <Dices className="size-3" /> Roll
+                <Dices className="size-3" /> {t("dice.roll")}
               </Button>
               {hpMethod === "rolled" && (
                 <Input
@@ -281,24 +283,24 @@ export function LevelUpDialog({ character }: { character: Character }) {
                     setRolledHp(Math.max(1, Math.min(hitDie, Number(e.target.value || 1))))
                   }
                   className="h-8 w-20 text-center tabular-nums"
-                  aria-label="Rolled hit die"
+                  aria-label={t("levelUp.rolledDie")}
                 />
               )}
-              <span className="text-sm font-medium text-primary">+{hpGain} HP</span>
+              <span className="text-sm font-medium text-primary">{t("levelUp.hpGain", { hp: hpGain })}</span>
             </div>
           </Field>
 
           {/* Subclass prompt */}
           {subclassDue && (
             <Field
-              label={targetRules?.subclassLabel ?? "Subclass"}
-              hint={`${targetRules?.name} chooses this at level ${targetRules?.subclassLevel}.`}
+              label={targetRules?.subclassLabel ?? t("char.subclass")}
+              hint={t("levelUp.subclassAt", { className: targetRules?.name, level: targetRules?.subclassLevel })}
             >
               <Combobox
                 value={newSubclass}
                 onValueChange={setNewSubclass}
                 options={subclassChoices}
-                placeholder="Select a subclass"
+                placeholder={t("char.selectSubclass")}
               />
             </Field>
           )}
@@ -306,49 +308,49 @@ export function LevelUpDialog({ character }: { character: Character }) {
           {/* What changes */}
           <div className="space-y-1.5 rounded-lg border border-border bg-muted/40 p-3 text-sm">
             <p className="text-xs font-medium uppercase text-muted-foreground">
-              What this applies
+              {t("levelUp.applies")}
             </p>
-            <Change label="Level" from={character.level} to={nextLevel} />
+            <Change label={t("common.level")} from={character.level} to={nextLevel} />
             <Change
-              label="Proficiency bonus"
+              label={t("char.proficiencyBonusLc")}
               from={formatModifier(profBefore)}
               to={formatModifier(profAfter)}
               highlight={profBefore !== profAfter}
             />
             <Change
-              label="Max HP"
+              label={t("char.maxHp")}
               from={character.hpMax}
               to={character.hpMax + hpGain}
               highlight
             />
             <Change
-              label="Hit dice"
+              label={t("wizard.hitDice")}
               from={`${character.hitDiceTotal}`}
               to={`${character.hitDiceTotal + 1}`}
             />
             {slotChanges.length > 0 ? (
               <div className="pt-1">
-                <p className="text-xs text-muted-foreground">Spell slots</p>
+                <p className="text-xs text-muted-foreground">{t("wizard.spellSlots")}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {slotChanges.map((s) => (
                     <Badge key={s.level} className="bg-primary/15 text-primary">
-                      Level {s.level}: {s.from} → {s.to}
+                      {t("levelUp.slotChange", { level: s.level, from: s.from, to: s.to })}
                     </Badge>
                   ))}
                 </div>
               </div>
             ) : (
-              <p className="pt-1 text-xs text-muted-foreground">No spell slot changes.</p>
+              <p className="pt-1 text-xs text-muted-foreground">{t("levelUp.noSlots")}</p>
             )}
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
-            Cancel
+            {t("action.cancel")}
           </Button>
           <Button onClick={levelUp} disabled={pending || blocked}>
-            {pending ? "Applying…" : `Level up to ${nextLevel}`}
+            {pending ? t("common.applying") : t("levelUp.apply", { level: nextLevel })}
           </Button>
         </DialogFooter>
       </DialogContent>

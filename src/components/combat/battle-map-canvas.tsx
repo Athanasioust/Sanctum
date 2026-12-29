@@ -242,7 +242,7 @@ export default function BattleMapCanvas({
     }
 
     if (tool === "text") {
-      const text = window.prompt("Label text");
+      const text = window.prompt(t("battleMap.labelPrompt"));
       if (!text?.trim()) return;
       onAddAnnotation?.({
         id: crypto.randomUUID(),
@@ -689,6 +689,7 @@ function MeasureOverlay({
   gridSize: number;
   feet: number;
 }) {
+  const t = useT();
   // Measure between cell centres, which is where a creature stands.
   const x1 = (from.x + 0.5) * gridSize;
   const y1 = (from.y + 0.5) * gridSize;
@@ -701,7 +702,7 @@ function MeasureOverlay({
       <Circle x={x2} y={y2} radius={4} fill="#facc15" />
       <Label x={x2} y={y2 - 14}>
         <Tag fill="#facc15" cornerRadius={4} pointerDirection="down" pointerWidth={8} pointerHeight={6} />
-        <Text text={`${feet} ft`} fontSize={13} fontStyle="bold" padding={5} fill="#000000" />
+        <Text text={t("battleMap.feet", { feet })} fontSize={13} fontStyle="bold" padding={5} fill="#000000" />
       </Label>
     </>
   );

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { api } from "@/lib/client";
+import { useT } from "@/components/i18n/i18n-provider";
 
 export function DangerZone({
   campaignId,
@@ -15,36 +16,37 @@ export function DangerZone({
   campaignId: number;
   campaignName: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
 
   async function deleteCampaign() {
     try {
       await api.delete(`/api/campaigns/${campaignId}`);
-      toast.success("Campaign deleted");
+      toast.success(t("campaign.deleted"));
       router.push("/");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete campaign");
+      toast.error(err instanceof Error ? err.message : t("campaign.deleteFailed"));
     }
   }
 
   return (
     <div className="rounded-xl border border-destructive/40 bg-destructive/5 p-5">
-      <h3 className="font-heading text-lg font-semibold text-danger">Danger zone</h3>
+      <h3 className="font-heading text-lg font-semibold text-danger">{t("settings.danger")}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        Permanently delete this campaign and everything in it. Consider exporting first.
+        {t("settings.dangerHint")}
       </p>
       <Button variant="destructive" className="mt-4" onClick={() => setOpen(true)}>
-        <Trash2 className="size-4" /> Delete campaign
+        <Trash2 className="size-4" /> {t("campaign.delete")}
       </Button>
 
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}
-        title={`Delete "${campaignName}"?`}
-        description="This permanently deletes the campaign and all of its characters, NPCs, encounters, locations, story, factions, shops, sessions and notes. This cannot be undone."
-        confirmLabel="Delete campaign"
+        title={t("common.deleteQuoted", { name: campaignName })}
+        description={t("settings.dangerBody")}
+        confirmLabel={t("campaign.delete")}
         onConfirm={deleteCampaign}
       />
     </div>

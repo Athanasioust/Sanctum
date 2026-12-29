@@ -2,7 +2,7 @@
 
 import type { AtlasMap } from "@/db/schema";
 import { atlasFogKey, paintFog } from "@/lib/atlas/fog";
-import { api, ApiClientError } from "@/lib/client";
+import { api, ApiClientError, browserTranslator } from "@/lib/client";
 
 /** Upload a map image through the app's normal upload route. */
 export async function uploadAtlasImage(file: File): Promise<{ url: string; width: number; height: number }> {
@@ -18,7 +18,7 @@ export function measureImage(url: string): Promise<{ width: number; height: numb
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
-    img.onerror = () => reject(new Error("Could not read the image"));
+    img.onerror = () => reject(new Error(browserTranslator()("err.imageRead")));
     img.src = url;
   });
 }
@@ -27,7 +27,7 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("Could not load the map image"));
+    img.onerror = () => reject(new Error(browserTranslator()("err.mapImage")));
     img.src = url;
   });
 }
@@ -67,7 +67,7 @@ export async function renderPlayerImage(map: AtlasMap): Promise<AtlasMap | null>
   ctx.drawImage(fog, 0, 0);
 
   const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, "image/jpeg", 0.88));
-  if (!blob) throw new Error("Could not render the player map");
+  if (!blob) throw new Error(browserTranslator()("err.mapRender"));
   const fd = new FormData();
   fd.append("file", new File([blob], "player.jpg", { type: "image/jpeg" }));
   fd.append("fogKey", atlasFogKey(map));

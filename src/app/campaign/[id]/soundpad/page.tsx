@@ -5,6 +5,7 @@ import { soundAssets, soundscapes } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { Soundpad } from "@/components/soundpad/soundpad";
 import { SoundpadPopOut } from "@/components/soundpad/soundpad-pop-out";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function SoundpadPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
 
   const [assets, scapes] = await Promise.all([
@@ -31,8 +33,8 @@ export default async function SoundpadPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Soundpad"
-        description="Layered music, ambience and one-shot effects from your own audio files."
+        title={t("nav.soundpad")}
+        description={t("sound.pageHint")}
         icon={Music}
         actions={<SoundpadPopOut campaignId={campaignId} />}
       />

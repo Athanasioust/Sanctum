@@ -40,6 +40,7 @@ import { NOTE_TEMPLATES, noteFromTemplate, noteTemplateTitle, type NoteTemplate 
 import { cn } from "@/lib/utils";
 import { StickyNote } from "lucide-react";
 import type { Note } from "@/db/schema";
+import { term } from "@/lib/i18n/terms";
 
 export function NotesBoard({
   campaignId,
@@ -69,7 +70,7 @@ export function NotesBoard({
     try {
       await api.patch(`/api/notes/${note.id}`, { isPinned });
     } catch {
-      toast.error("Failed to update note");
+      toast.error(t("note.updateFailed"));
       upsert(note);
     }
   }
@@ -127,9 +128,9 @@ export function NotesBoard({
     setNotes((prev) => prev.filter((n) => n.id !== id));
     try {
       await api.delete(`/api/notes/${id}`);
-      toast.success("Note deleted");
+      toast.success(t("delete.note.done"));
     } catch {
-      toast.error("Failed to delete note");
+      toast.error(t("note.deleteFailed"));
     }
   }
 
@@ -157,8 +158,8 @@ export function NotesBoard({
       {sorted.length === 0 ? (
         <EmptyState
           icon={StickyNote}
-          title="No notes yet"
-          description="Jot down anything: lore, reminders, secrets. Pin the important ones to your dashboard."
+          title={t("note.none")}
+          description={t("note.noneHint")}
         />
       ) : (
         <div className="columns-1 gap-4 sm:columns-2 lg:columns-3 [&>*]:mb-4">
@@ -171,10 +172,10 @@ export function NotesBoard({
                 noteColorClasses(note.color),
               )}
             >
-              <SelectOverlay selection={selection} id={note.id} label={note.title || "Untitled note"} />
+              <SelectOverlay selection={selection} id={note.id} label={note.title || t("note.untitled")} />
               <div className="flex items-start justify-between gap-2">
                 <h3 className="font-heading font-semibold">
-                  {note.title || "Untitled note"}
+                  {note.title || t("note.untitled")}
                 </h3>
                 <div className="flex shrink-0 items-center gap-0.5">
                   <Button
@@ -182,7 +183,7 @@ export function NotesBoard({
                     variant="ghost"
                     className="size-7"
                     onClick={() => togglePin(note)}
-                    aria-label={note.isPinned ? "Unpin" : "Pin"}
+                    aria-label={note.isPinned ? t("note.unpin") : t("note.pin")}
                   >
                     {note.isPinned ? (
                       <Pin className="size-4 text-primary" />
@@ -195,13 +196,13 @@ export function NotesBoard({
                     note={note}
                     onSaved={upsert}
                     trigger={
-                      <Button size="icon" variant="ghost" className="size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" aria-label="Edit">
+                      <Button size="icon" variant="ghost" className="size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100" aria-label={t("action.edit")}>
                         <Pencil className="size-4" />
                       </Button>
                     }
                   />
                   <DeleteIconButton
-                    label="note"
+                    kind="note"
                     onConfirm={() => remove(note.id)}
                     buttonClassName="size-7 opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
                   />
@@ -282,12 +283,12 @@ function NoteDialog({
       const saved = note
         ? await api.patch<Note>(`/api/notes/${note.id}`, form)
         : await api.post<Note>("/api/notes", { ...form, campaignId });
-      toast.success(note ? "Note saved" : "Note created");
+      toast.success(note ? t("note.saved") : t("note.created"));
       onSaved(saved);
       setOpen(false);
       if (!note) setForm({ title: "", content: "", color: "default" });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -301,26 +302,26 @@ function NoteDialog({
       <DialogTrigger asChild>
         {trigger ?? (
           <Button data-create-trigger>
-            <Plus className="size-4" /> New Note
+            <Plus className="size-4" /> {t("note.newButton")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent guardUnsaved={!note}>
         <DialogHeader>
-          <DialogTitle>{note ? "Edit note" : "New note"}</DialogTitle>
+          <DialogTitle>{note ? t("note.edit") : t("palette.action.newNote")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Title">
-            <Input value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="Note title" />
+          <Field label={t("atlas.markerTitle")}>
+            <Input value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder={t("note.titlePlaceholder")} />
           </Field>
-          <Field label="Content">
+          <Field label={t("common.content")}>
             <div className="flex justify-end mb-1">
               <button
                 type="button"
                 onClick={() => setPreview((v) => !v)}
                 className="text-xs text-muted-foreground hover:text-foreground underline"
               >
-                {preview ? "Edit" : "Preview"}
+                {preview ? t("action.edit") : t("handout.preview")}
               </button>
             </div>
             {preview ? (
@@ -338,7 +339,7 @@ function NoteDialog({
             )}
             <MarkdownHelp />
           </Field>
-          <Field label="Color">
+          <Field label={t("common.color")}>
             <div className="flex flex-wrap gap-2">
               {NOTE_COLORS.map((c) => (
                 <button
@@ -350,7 +351,7 @@ function NoteDialog({
                     form.color === c.key ? "scale-110 border-foreground" : "border-transparent",
                   )}
                   style={{ backgroundColor: c.swatch }}
-                  aria-label={c.label}
+                  aria-label={term(t, "noteColor", c.key)}
                 />
               ))}
             </div>
@@ -363,8 +364,8 @@ function NoteDialog({
           </DialogFooter>
         ) : (
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-            <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+            <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
           </DialogFooter>
         )}
       </DialogContent>

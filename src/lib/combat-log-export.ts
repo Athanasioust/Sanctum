@@ -1,5 +1,6 @@
 import { format } from "date-fns";
 import type { CombatLogEntry } from "@/db/schema";
+import type { Translate } from "@/lib/i18n";
 
 export type LogFormat = "md" | "txt";
 
@@ -8,6 +9,7 @@ export type LogFormat = "md" | "txt";
  * every line — for pasting into session notes or a group chat after a fight.
  */
 export function formatCombatLog(
+  t: Translate,
   entries: Pick<CombatLogEntry, "round" | "actorName" | "action" | "details" | "createdAt">[],
   encounterName: string,
   as: LogFormat,
@@ -16,13 +18,14 @@ export function formatCombatLog(
     (a, b) => a.round - b.round || new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
   const out: string[] = [];
-  const title = `Combat log: ${encounterName}`;
+  const title = t("log.title", { name: encounterName });
   const stamp = format(new Date(), "yyyy-MM-dd HH:mm");
-  if (as === "md") out.push(`# ${title}`, "", `_Exported ${stamp}_`);
-  else out.push(title, `Exported ${stamp}`);
+  const exported = t("log.exportedAt", { date: stamp });
+  if (as === "md") out.push(`# ${title}`, "", `_${exported}_`);
+  else out.push(title, exported);
 
   if (sorted.length === 0) {
-    out.push("", as === "md" ? "_No entries._" : "No entries.");
+    out.push("", as === "md" ? `_${t("log.noEntries")}_` : t("log.noEntries"));
     return out.join("\n") + "\n";
   }
 
@@ -30,7 +33,8 @@ export function formatCombatLog(
   for (const e of sorted) {
     if (e.round !== round) {
       round = e.round;
-      out.push("", as === "md" ? `## Round ${round}` : `Round ${round}`);
+      const heading = t("common.roundN", { round });
+      out.push("", as === "md" ? `## ${heading}` : heading);
     }
     const time = format(new Date(e.createdAt), "HH:mm:ss");
     const what = e.details ? `${e.action}: ${e.details}` : e.action;

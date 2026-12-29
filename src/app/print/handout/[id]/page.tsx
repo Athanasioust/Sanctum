@@ -25,9 +25,10 @@ async function loadHandout(raw: string) {
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { t } = await getTranslation();
   const handout = await loadHandout((await params).id);
   // The desktop export names the saved file after the page title.
-  return { title: handout?.title ?? "Handout" };
+  return { title: handout?.title ?? t("atlas.link.handout") };
 }
 
 /**

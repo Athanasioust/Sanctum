@@ -15,14 +15,16 @@ import { LOOP_CHANNELS, useSoundpad } from "@/components/soundpad/soundpad-conte
 import type { MixerChannel } from "@/lib/soundpad/mixer";
 import { cn } from "@/lib/utils";
 import type { SoundAsset, SoundCategory } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import type { TranslationKey } from "@/lib/i18n";
 
 export const CHANNEL_META: Record<
   SoundCategory,
-  { label: string; icon: typeof Music; hint: string }
+  { labelKey: TranslationKey; icon: typeof Music; hintKey: TranslationKey }
 > = {
-  music: { label: "Music", icon: Music, hint: "A looping score under the scene" },
-  ambience: { label: "Ambience", icon: Wind, hint: "Rain, a crowd, a crackling fire" },
-  sfx: { label: "SFX", icon: Zap, hint: "One-shot stingers you fire by hand" },
+  music: { labelKey: "sound.music", icon: Music, hintKey: "sound.musicHint" },
+  ambience: { labelKey: "sound.ambience", icon: Wind, hintKey: "sound.ambienceHint" },
+  sfx: { labelKey: "sound.sfx", icon: Zap, hintKey: "sound.sfxHint" },
 };
 
 /**
@@ -30,6 +32,7 @@ export const CHANNEL_META: Record<
  * soundpad page — both read the same engine, so they always agree.
  */
 export function ChannelMixer({ assets }: { assets: SoundAsset[] }) {
+  const t = useT();
   const soundpad = useSoundpad();
   if (!soundpad) return null;
 
@@ -47,7 +50,7 @@ export function ChannelMixer({ assets }: { assets: SoundAsset[] }) {
 
       {soundpad.anyPlaying && (
         <Button variant="outline" size="sm" className="w-full" onClick={soundpad.stopAll}>
-          <Square className="size-3.5" /> Stop everything
+          <Square className="size-3.5" /> {t("sound.stopAll")}
         </Button>
       )}
     </div>
@@ -61,6 +64,7 @@ function LoopChannel({
   category: MixerChannel;
   assets: SoundAsset[];
 }) {
+  const t = useT();
   const soundpad = useSoundpad();
   if (!soundpad) return null;
 
@@ -76,9 +80,9 @@ function LoopChannel({
     >
       <div className="mb-2 flex items-center gap-2">
         <meta.icon className={cn("size-4", state.playing ? "text-primary" : "text-muted-foreground")} />
-        <span className="text-sm font-medium">{meta.label}</span>
+        <span className="text-sm font-medium">{t(meta.labelKey)}</span>
         {state.playing && (
-          <span className="ml-auto text-xs text-primary">playing</span>
+          <span className="ml-auto text-xs text-primary">{t("sound.playing")}</span>
         )}
       </div>
 
@@ -90,10 +94,10 @@ function LoopChannel({
           }
         >
           <SelectTrigger className="h-8 min-w-0 flex-1">
-            <SelectValue placeholder={assets.length ? "Choose a track" : "Nothing uploaded"} />
+            <SelectValue placeholder={assets.length ? t("sound.chooseTrack") : t("sound.nothing")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="none">None</SelectItem>
+            <SelectItem value="none">{t("common.none")}</SelectItem>
             {assets.map((asset) => (
               <SelectItem key={asset.id} value={String(asset.id)}>
                 {asset.name} <HotkeyBadge target={{ type: "sound", id: asset.id }} />
@@ -107,7 +111,7 @@ function LoopChannel({
           variant={state.playing ? "default" : "outline"}
           onClick={() => soundpad.toggle(category)}
           disabled={!state.asset}
-          aria-label={state.playing ? `Pause ${meta.label}` : `Play ${meta.label}`}
+          aria-label={state.playing ? t("sound.pause", { channel: t(meta.labelKey) }) : t("sound.play", { channel: t(meta.labelKey) })}
         >
           {state.playing ? <Pause className="size-3.5" /> : <Play className="size-3.5" />}
         </Button>
@@ -116,7 +120,7 @@ function LoopChannel({
             size="icon-sm"
             variant="ghost"
             onClick={() => soundpad.play(category, null)}
-            aria-label={`Clear ${meta.label}`}
+            aria-label={t("sound.clear", { channel: t(meta.labelKey) })}
           >
             <X className="size-3.5" />
           </Button>
@@ -131,7 +135,7 @@ function LoopChannel({
           max={100}
           step={1}
           onValueChange={([v]) => soundpad.setVolume(category, v / 100)}
-          aria-label={`${meta.label} volume`}
+          aria-label={t("sound.volume", { channel: t(meta.labelKey) })}
         />
         <span className="w-8 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
           {Math.round(state.volume * 100)}
@@ -142,6 +146,7 @@ function LoopChannel({
 }
 
 function SfxChannel({ assets }: { assets: SoundAsset[] }) {
+  const t = useT();
   const soundpad = useSoundpad();
   if (!soundpad) return null;
 
@@ -150,12 +155,12 @@ function SfxChannel({ assets }: { assets: SoundAsset[] }) {
     <div className="rounded-xl border border-border bg-card p-3">
       <div className="mb-2 flex items-center gap-2">
         <meta.icon className="size-4 text-muted-foreground" />
-        <span className="text-sm font-medium">{meta.label}</span>
+        <span className="text-sm font-medium">{t(meta.labelKey)}</span>
       </div>
 
       {assets.length === 0 ? (
         <p className="text-xs text-muted-foreground">
-          Upload sounds tagged SFX to fire them here.
+          {t("sound.sfxEmpty")}
         </p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
@@ -180,7 +185,7 @@ function SfxChannel({ assets }: { assets: SoundAsset[] }) {
           max={100}
           step={1}
           onValueChange={([v]) => soundpad.setVolume("sfx", v / 100)}
-          aria-label="SFX volume"
+          aria-label={t("sound.volume", { channel: t("sound.sfx") })}
         />
         <span className="w-8 shrink-0 text-right text-xs tabular-nums text-muted-foreground">
           {Math.round(soundpad.channels.sfx.volume * 100)}

@@ -29,8 +29,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { PageContainer } from "@/components/shared/page-header";
 import { ALL_DESTINATIONS, NAV_GROUPS } from "@/lib/nav";
-import { STORY_EVENT_TYPES } from "@/lib/constants";
 import { noteColorClasses } from "@/lib/ui";
+import { getTranslation } from "@/lib/i18n/server";
+import { term } from "@/lib/i18n/terms";
+import { dateLocale } from "@/lib/i18n/dates";
 
 export const dynamic = "force-dynamic";
 
@@ -39,6 +41,8 @@ export default async function DashboardPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { locale, t } = await getTranslation();
+  const dates = { locale: dateLocale(locale) };
   const id = Number((await params).id);
 
   const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, id));
@@ -93,10 +97,10 @@ export default async function DashboardPage({
   ]);
 
   const stats = [
-    { label: "Players", value: charCount, icon: Users, href: `/campaign/${id}/characters` },
-    { label: "NPCs & Monsters", value: npcCount, icon: Skull, href: `/campaign/${id}/npcs` },
-    { label: "Sessions", value: sessionCount, icon: ClipboardList, href: `/campaign/${id}/sessions` },
-    { label: "Open Plot Threads", value: plotCount, icon: Network, href: `/campaign/${id}/story` },
+    { label: t("page.dash.players"), value: charCount, icon: Users, href: `/campaign/${id}/characters` },
+    { label: t("nav.npcs"), value: npcCount, icon: Skull, href: `/campaign/${id}/npcs` },
+    { label: t("nav.sessions"), value: sessionCount, icon: ClipboardList, href: `/campaign/${id}/sessions` },
+    { label: t("page.dash.openThreads"), value: plotCount, icon: Network, href: `/campaign/${id}/story` },
   ];
 
   // Built from every destination, not just the sidebar, so the pages that moved
@@ -116,8 +120,8 @@ export default async function DashboardPage({
   // clock; only custom in-world calendars use a DM-entered date.
   const inWorldDate =
     campaign?.inWorldCalendarType === "custom"
-      ? campaign.currentInWorldDate || "Not set"
-      : format(new Date(), "PPP");
+      ? campaign.currentInWorldDate || t("page.dash.notSet")
+      : format(new Date(), "PPP", dates);
 
   return (
     <PageContainer>
@@ -141,7 +145,7 @@ export default async function DashboardPage({
             <div className="flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3.5 py-2.5">
               <CalendarDays className="size-4 text-primary" />
               <div className="text-sm">
-                <p className="text-xs text-muted-foreground">In-world date</p>
+                <p className="text-xs text-muted-foreground">{t("story.inWorldDate")}</p>
                 <p className="font-medium">{inWorldDate}</p>
               </div>
             </div>
@@ -151,7 +155,7 @@ export default async function DashboardPage({
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
             >
-              <Monitor className="size-3.5" /> Open player view
+              <Monitor className="size-3.5" /> {t("palette.action.openPlayerView")}
             </a>
           </div>
         </div>
@@ -183,10 +187,10 @@ export default async function DashboardPage({
         <div className="mb-6 rounded-xl border border-blue-500/20 bg-blue-500/5 p-4">
           <div className="mb-2 flex items-center justify-between">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-blue-300">
-              <ListTodo className="size-4" /> Active Quests
+              <ListTodo className="size-4" /> {t("page.dash.quests")}
             </h2>
             <Link href={`/campaign/${id}/quests`} className="text-xs text-muted-foreground hover:text-foreground">
-              View all
+              {t("common.viewAll")}
             </Link>
           </div>
           <ul className="flex flex-wrap gap-2">
@@ -209,24 +213,23 @@ export default async function DashboardPage({
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-2">
-              <ScrollText className="size-4 text-primary" /> Recent Story Events
+              <ScrollText className="size-4 text-primary" /> {t("page.dash.recent")}
             </CardTitle>
             <Link
               href={`/campaign/${id}/story`}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
-              View all
+              {t("common.viewAll")}
             </Link>
           </CardHeader>
           <CardContent>
             {recentEvents.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No story events yet. Log your first session on the Story page.
+                {t("page.dash.noStory")}
               </p>
             ) : (
               <ul className="divide-y divide-border">
                 {recentEvents.map((ev) => {
-                  const type = STORY_EVENT_TYPES.find((t) => t.key === ev.eventType);
                   return (
                     <li key={ev.id} className="flex items-start gap-3 py-3">
                       <div className="min-w-0 flex-1">
@@ -238,9 +241,9 @@ export default async function DashboardPage({
                         ) : null}
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1">
-                        <Badge variant="secondary">{type?.label ?? ev.eventType}</Badge>
+                        <Badge variant="secondary">{term(t, "storyEvent", ev.eventType)}</Badge>
                         <span className="text-xs text-muted-foreground">
-                          {formatDistanceToNow(ev.createdAt, { addSuffix: true })}
+                          {formatDistanceToNow(ev.createdAt, { addSuffix: true, ...dates })}
                         </span>
                       </div>
                     </li>
@@ -255,19 +258,19 @@ export default async function DashboardPage({
         <Card>
           <CardHeader className="flex-row items-center justify-between space-y-0">
             <CardTitle className="flex items-center gap-2">
-              <StickyNote className="size-4 text-primary" /> Pinned Notes
+              <StickyNote className="size-4 text-primary" /> {t("page.dash.pinned")}
             </CardTitle>
             <Link
               href={`/campaign/${id}/notes`}
               className="text-xs text-muted-foreground hover:text-foreground"
             >
-              View all
+              {t("common.viewAll")}
             </Link>
           </CardHeader>
           <CardContent>
             {pinnedNotes.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted-foreground">
-                No pinned notes. Pin notes to keep them here.
+                {t("page.dash.noPinned")}
               </p>
             ) : (
               <ul className="space-y-2">
@@ -277,7 +280,7 @@ export default async function DashboardPage({
                     className={`rounded-lg border p-3 ${noteColorClasses(note.color)}`}
                   >
                     <p className="truncate text-sm font-medium">
-                      {note.title || "Untitled note"}
+                      {note.title || t("note.untitled")}
                     </p>
                     {note.content ? (
                       <p className="line-clamp-2 text-xs text-muted-foreground">
@@ -295,7 +298,7 @@ export default async function DashboardPage({
       {/* Quick access */}
       <div className="mt-8">
         <h2 className="mb-3 text-sm font-medium text-muted-foreground">
-          Quick access
+          {t("page.dash.quickAccess")}
         </h2>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {quickLinks.map((item) => (
@@ -305,7 +308,7 @@ export default async function DashboardPage({
               className="group flex items-center gap-3 rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary/50"
             >
               <item.icon className="size-5 text-primary" />
-              <span className="flex-1 text-sm font-medium">{item.label}</span>
+              <span className="flex-1 text-sm font-medium">{t(item.labelKey)}</span>
               <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
             </Link>
           ))}

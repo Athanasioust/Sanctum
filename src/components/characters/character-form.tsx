@@ -43,6 +43,9 @@ import {
 import { abilityModifier, proficiencyBonusForLevel, formatModifier } from "@/lib/dnd";
 import { cn } from "@/lib/utils";
 import type { Character, MulticlassEntry } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { Rich } from "@/components/i18n/rich";
+import { term } from "@/lib/i18n/terms";
 
 type Props = { campaignId: number; character?: Character };
 
@@ -97,6 +100,7 @@ function defaults(campaignId: number) {
 type CharacterFormState = ReturnType<typeof defaults>;
 
 export function CharacterForm({ campaignId, character }: Props) {
+  const t = useT();
   const router = useRouter();
   const { rulebooks, used } = useCampaignOptions();
   const [pending, setPending] = useState(false);
@@ -181,7 +185,7 @@ export function CharacterForm({ campaignId, character }: Props) {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!form.name.trim()) {
-      setError("Name is required.");
+      setError(t("char.nameRequired"));
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -195,16 +199,16 @@ export function CharacterForm({ campaignId, character }: Props) {
     try {
       if (character) {
         await api.patch(`/api/characters/${character.id}`, payload);
-        toast.success("Character saved");
+        toast.success(t("char.saved"));
         router.push(`/campaign/${campaignId}/characters/${character.id}`);
       } else {
         const created = await api.post<Character>("/api/characters", payload);
-        toast.success("Character created");
+        toast.success(t("char.created"));
         router.push(`/campaign/${campaignId}/characters/${created.id}`);
       }
       router.refresh();
     } catch (err) {
-      const message = err instanceof Error ? err.message : "Failed to save character";
+      const message = err instanceof Error ? err.message : t("char.saveFailed");
       setError(message);
       toast.error(message);
     } finally {
@@ -221,104 +225,107 @@ export function CharacterForm({ campaignId, character }: Props) {
       ) : null}
 
       {/* Identity */}
-      <FormSection title="Identity">
+      <FormSection title={t("char.identity")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Name" htmlFor="name" required className="sm:col-span-2">
+          <Field label={t("common.name")} htmlFor="name" required className="sm:col-span-2">
             <Input
               id="name"
               value={form.name}
               onChange={(e) => set("name", e.target.value)}
-              placeholder="Character name"
+              placeholder={t("char.namePlaceholder")}
             />
           </Field>
-          <Field label="Race" htmlFor="race">
+          <Field label={t("char.race")} htmlFor="race">
             <Combobox
               id="race"
               value={form.race}
               onValueChange={(v) => set("race", v)}
               options={raceChoices}
-              placeholder="Select a race"
+              placeholder={t("char.selectRace")}
             />
           </Field>
-          <Field label="Class" htmlFor="class">
+          <Field label={t("char.class")} htmlFor="class">
             <Combobox
               id="class"
               value={form.class}
               onValueChange={(v) => set("class", v)}
               options={classChoices}
-              placeholder="Select a class"
+              placeholder={t("char.selectClass")}
             />
           </Field>
           <Field
-            label="Subclass"
+            label={t("char.subclass")}
             htmlFor="subclass"
-            hint={form.class ? undefined : "Pick a class to narrow this list"}
+            hint={form.class ? undefined : t("char.subclassHint")}
           >
             <Combobox
               id="subclass"
               value={form.subclass}
               onValueChange={(v) => set("subclass", v)}
               options={subclassChoices}
-              placeholder="Select a subclass"
+              placeholder={t("char.selectSubclass")}
             />
           </Field>
-          <Field label="Level">
+          <Field label={t("common.level")}>
             <Select value={String(form.level)} onValueChange={(v) => set("level", Number(v))}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Array.from({ length: 20 }, (_, i) => i + 1).map((l) => (
-                  <SelectItem key={l} value={String(l)}>Level {l}</SelectItem>
+                  <SelectItem key={l} value={String(l)}>{t("spells.levelN", { level: l })}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Alignment">
+          <Field label={t("char.alignment")}>
             <Select value={form.alignment || "none"} onValueChange={(v) => set("alignment", v === "none" ? "" : v)}>
-              <SelectTrigger className="w-full"><SelectValue placeholder="Select" /></SelectTrigger>
+              <SelectTrigger className="w-full"><SelectValue placeholder={t("bulk.select")} /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">None</SelectItem>
+                <SelectItem value="none">{t("common.none")}</SelectItem>
                 {ALIGNMENTS.map((a) => (
-                  <SelectItem key={a} value={a}>{a}</SelectItem>
+                  <SelectItem key={a} value={a}>{term(t, "alignment", a)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Experience Points" htmlFor="xp">
+          <Field label={t("char.xpPoints")} htmlFor="xp">
             <Input id="xp" type="number" min={0} value={form.experiencePoints} onChange={(e) => set("experiencePoints", Number(e.target.value || 0))} />
           </Field>
-          <Field label="Proficiency Bonus" hint="Auto-calculated from level">
+          <Field label={t("char.proficiencyBonus")} hint={t("char.autoFromLevel")}>
             <Input value={formatModifier(proficiencyBonus)} readOnly className="bg-muted/50" />
           </Field>
         </div>
       </FormSection>
 
       {/* Combat */}
-      <FormSection title="Combat">
+      <FormSection title={t("nav.combat")}>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          <Field label="Armor Class">
+          <Field label={t("char.armorClass")}>
             <Input type="number" value={form.armorClass} onChange={(e) => set("armorClass", Number(e.target.value || 0))} />
           </Field>
-          <Field label="Max HP">
+          <Field label={t("char.maxHp")}>
             <Input type="number" value={form.hpMax} onChange={(e) => setHpMax(Number(e.target.value || 0))} />
           </Field>
-          <Field label="Current HP">
+          <Field label={t("char.currentHp")}>
             <Input type="number" value={form.hpCurrent} onChange={(e) => set("hpCurrent", Number(e.target.value || 0))} />
           </Field>
-          <Field label="Temp HP">
+          <Field label={t("char.tempHp")}>
             <Input type="number" value={form.hpTemp} onChange={(e) => set("hpTemp", Number(e.target.value || 0))} />
           </Field>
-          <Field label="Speed">
+          <Field label={t("char.speed")}>
             <Input type="number" value={form.speed} onChange={(e) => set("speed", Number(e.target.value || 0))} />
           </Field>
-          <Field label="Initiative Bonus" hint={`DEX ${formatModifier(abilityModifier(form.dex))}`}>
+          <Field label={t("char.initiativeBonus")} hint={t("char.dexMod", { modifier: formatModifier(abilityModifier(form.dex)) })}>
             <Input type="number" value={form.initiativeBonus} onChange={(e) => set("initiativeBonus", Number(e.target.value || 0))} />
           </Field>
-          <Field label="Initiative" hint="Current/last rolled">
+          <Field label={t("player.initiative")} hint={t("char.initiativeHint")}>
             <Input type="number" value={form.initiative} onChange={(e) => set("initiative", Number(e.target.value || 0))} />
           </Field>
         </div>
         <p className="text-sm text-muted-foreground">
-          Passive Perception: <span className="font-medium text-foreground">{passivePerception}</span> (auto-calculated)
+          <Rich
+            text={t("char.passivePerceptionAuto")}
+            parts={{ value: <span className="font-medium text-foreground">{passivePerception}</span> }}
+          />
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <label
@@ -331,7 +338,7 @@ export function CharacterForm({ campaignId, character }: Props) {
               checked={hasDarkvision}
               onCheckedChange={(c) => toggleDarkvision(c === true)}
             />
-            <span className="select-none">Darkvision</span>
+            <span className="select-none">{t("char.darkvision")}</span>
           </label>
           {hasDarkvision ? (
             <div className="flex items-center gap-2">
@@ -342,16 +349,16 @@ export function CharacterForm({ campaignId, character }: Props) {
                 className="w-24"
                 value={form.darkvision}
                 onChange={(e) => set("darkvision", Math.max(0, Number(e.target.value || 0)))}
-                aria-label="Darkvision range in feet"
+                aria-label={t("char.darkvisionLabel")}
               />
-              <span className="text-sm text-muted-foreground">ft (commonly 60 or 120)</span>
+              <span className="text-sm text-muted-foreground">{t("char.darkvisionUnit")}</span>
             </div>
           ) : null}
         </div>
       </FormSection>
 
       {/* Ability Scores */}
-      <FormSection title="Ability Scores" description="Modifiers are calculated automatically.">
+      <FormSection title={t("char.abilityScores")} description={t("char.modifiersAuto")}>
         <AbilityScoresEditor
           scores={form}
           onChange={(key, value) => set(key, value)}
@@ -359,19 +366,19 @@ export function CharacterForm({ campaignId, character }: Props) {
       </FormSection>
 
       {/* Proficiencies */}
-      <FormSection title="Saving Throw Proficiencies">
+      <FormSection title={t("char.saveProficiencies")}>
         <CheckboxGroup
           columns={3}
-          options={ABILITIES.map((a) => ({ value: a.key, label: a.label }))}
+          options={ABILITIES.map((a) => ({ value: a.key, label: term(t, "ability", a.key) }))}
           value={form.savingThrowProficiencies}
           onChange={(v) => set("savingThrowProficiencies", v)}
         />
       </FormSection>
 
-      <FormSection title="Skill Proficiencies">
+      <FormSection title={t("char.skillProficiencies")}>
         <CheckboxGroup
           columns={3}
-          options={SKILLS.map((s) => ({ value: s.key, label: s.label }))}
+          options={SKILLS.map((s) => ({ value: s.key, label: term(t, "skill", s.key) }))}
           value={form.skillProficiencies}
           onChange={(v) => set("skillProficiencies", v)}
         />
@@ -379,86 +386,86 @@ export function CharacterForm({ campaignId, character }: Props) {
 
       {/* Defenses */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <FormSection title="Resistances">
-          <CheckboxGroup columns={1} options={[...DAMAGE_TYPES]} value={form.resistances} onChange={(v) => set("resistances", v)} />
+        <FormSection title={t("char.resistances")}>
+          <CheckboxGroup columns={1} options={DAMAGE_TYPES.map((v) => ({ value: v, label: term(t, "damage", v) }))} value={form.resistances} onChange={(v) => set("resistances", v)} />
         </FormSection>
-        <FormSection title="Immunities">
-          <CheckboxGroup columns={1} options={[...DAMAGE_TYPES]} value={form.immunities} onChange={(v) => set("immunities", v)} />
+        <FormSection title={t("char.immunities")}>
+          <CheckboxGroup columns={1} options={DAMAGE_TYPES.map((v) => ({ value: v, label: term(t, "damage", v) }))} value={form.immunities} onChange={(v) => set("immunities", v)} />
         </FormSection>
-        <FormSection title="Vulnerabilities">
-          <CheckboxGroup columns={1} options={[...DAMAGE_TYPES]} value={form.vulnerabilities} onChange={(v) => set("vulnerabilities", v)} />
+        <FormSection title={t("char.vulnerabilities")}>
+          <CheckboxGroup columns={1} options={DAMAGE_TYPES.map((v) => ({ value: v, label: term(t, "damage", v) }))} value={form.vulnerabilities} onChange={(v) => set("vulnerabilities", v)} />
         </FormSection>
       </div>
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <FormSection title="Conditions">
+        <FormSection title={t("char.conditionsTitle")}>
           <CheckboxGroup columns={2} options={[...CONDITIONS]} value={form.conditions} onChange={(v) => set("conditions", v)} />
-          <Field label="Exhaustion Level" className="mt-2">
+          <Field label={t("char.exhaustionLevel")} className="mt-2">
             <Select value={String(form.exhaustionLevel)} onValueChange={(v) => set("exhaustionLevel", Number(v))}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.entries(EXHAUSTION_EFFECTS).map(([lvl, eff]) => (
-                  <SelectItem key={lvl} value={lvl}>{lvl}: {eff}</SelectItem>
+                  <SelectItem key={lvl} value={lvl}>{lvl}: {lvl === "0" ? t("char.noExhaustion") : eff}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
         </FormSection>
-        <FormSection title="Languages">
-          <CheckboxGroup columns={2} options={[...LANGUAGES]} value={form.languages} onChange={(v) => set("languages", v)} />
+        <FormSection title={t("char.languages")}>
+          <CheckboxGroup columns={2} options={LANGUAGES.map((v) => ({ value: v, label: term(t, "language", v) }))} value={form.languages} onChange={(v) => set("languages", v)} />
         </FormSection>
       </div>
 
       {/* Characteristics */}
-      <FormSection title="Characteristics" description="What this character is like at the table.">
+      <FormSection title={t("char.tab.characteristics")} description={t("char.characteristicsHint")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Personality Traits">
+          <Field label={t("char.personalityTraits")}>
             <Textarea value={form.personalityTraits} onChange={(e) => set("personalityTraits", e.target.value)} rows={3} />
           </Field>
-          <Field label="Ideals">
+          <Field label={t("char.ideals")}>
             <Textarea value={form.ideals} onChange={(e) => set("ideals", e.target.value)} rows={3} />
           </Field>
-          <Field label="Bonds">
+          <Field label={t("char.bonds")}>
             <Textarea value={form.bonds} onChange={(e) => set("bonds", e.target.value)} rows={3} />
           </Field>
-          <Field label="Flaws">
+          <Field label={t("char.flaws")}>
             <Textarea value={form.flaws} onChange={(e) => set("flaws", e.target.value)} rows={3} />
           </Field>
         </div>
       </FormSection>
 
       {/* Background */}
-      <FormSection title="Background" description="Where this character came from.">
-        <Field label="Background" htmlFor="background" className="sm:max-w-sm">
+      <FormSection title={t("char.background")} description={t("char.backgroundHint")}>
+        <Field label={t("char.background")} htmlFor="background" className="sm:max-w-sm">
           <Combobox
             id="background"
             value={form.background}
             onValueChange={(v) => set("background", v)}
             options={backgroundChoices}
-            placeholder="Select a background"
+            placeholder={t("char.selectBackground")}
           />
         </Field>
-        <Field label="Backstory">
+        <Field label={t("char.backstory")}>
           <Textarea
             value={form.backstory}
             onChange={(e) => set("backstory", e.target.value)}
             rows={6}
-            placeholder="How they grew up, what drove them to adventure, who they left behind…"
+            placeholder={t("char.backstoryPlaceholder")}
           />
         </Field>
       </FormSection>
 
       {/* Features & feats */}
-      <FormSection title="Features & Traits">
+      <FormSection title={t("char.featuresTraits")}>
         <ObjectListEditor
           value={form.featuresAndTraits}
           onChange={(v) => set("featuresAndTraits", v)}
-          namePlaceholder="Feature name"
-          addLabel="Add feature"
+          namePlaceholder={t("char.featureName")}
+          addLabel={t("char.addFeature")}
         />
       </FormSection>
 
-      <FormSection title="Feats">
+      <FormSection title={t("char.feats")}>
         <HomebrewFeatPicker
           campaignId={campaignId}
           value={form.feats}
@@ -467,13 +474,13 @@ export function CharacterForm({ campaignId, character }: Props) {
         <ObjectListEditor
           value={form.feats}
           onChange={(v) => set("feats", v)}
-          namePlaceholder="Feat name"
-          addLabel="Add feat"
+          namePlaceholder={t("char.featName")}
+          addLabel={t("char.addFeat")}
         />
       </FormSection>
 
       {/* Multiclass */}
-      <FormSection title="Multiclassing" description="Add the classes this character has levels in beyond the primary class.">
+      <FormSection title={t("char.multiclassing")} description={t("char.multiclassHint")}>
         <MulticlassEditor
           value={form.multiclassInfo}
           onChange={(v) => set("multiclassInfo", v)}
@@ -484,18 +491,18 @@ export function CharacterForm({ campaignId, character }: Props) {
       </FormSection>
 
       {/* Notes */}
-      <FormSection title="Notes">
-        <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={5} placeholder="Anything else worth remembering…" />
+      <FormSection title={t("common.notes")}>
+        <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={5} placeholder={t("char.notesPlaceholder")} />
       </FormSection>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-5 py-3 backdrop-blur sm:px-8">
         <div className="mx-auto flex max-w-6xl items-center justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => router.back()} disabled={pending}>
-            Cancel
+            {t("action.cancel")}
           </Button>
           <Button type="submit" disabled={pending}>
             <Save className="size-4" />
-            {pending ? "Saving…" : character ? "Save changes" : "Create character"}
+            {pending ? t("common.saving") : character ? t("builder.saveChanges") : t("char.create")}
           </Button>
         </div>
       </div>
@@ -516,6 +523,7 @@ function MulticlassEditor({
   rulebooks: string[];
   usedSubclasses: string[];
 }) {
+  const t = useT();
   const [keys, setKeys] = useState<string[]>(() => value.map(nextMulticlassKey));
   // Rebuilt when the array is replaced from outside (a form reset). Adjusting
   // state during render is React's documented pattern for this — no effect.
@@ -536,7 +544,7 @@ function MulticlassEditor({
     <div className="space-y-3">
       {value.map((entry, i) => (
         <div key={keys[i] ?? i} className="flex flex-wrap items-end gap-2 rounded-lg border border-border bg-muted/30 p-3">
-          <Field label="Class" className="flex-1">
+          <Field label={t("char.class")} className="flex-1">
             <Combobox
               value={entry.className}
               onValueChange={(v) => update(i, { className: v })}
@@ -544,7 +552,7 @@ function MulticlassEditor({
               placeholder="Wizard"
             />
           </Field>
-          <Field label="Subclass" className="flex-1">
+          <Field label={t("char.subclass")} className="flex-1">
             <Combobox
               value={entry.subclass ?? ""}
               onValueChange={(v) => update(i, { subclass: v })}
@@ -555,16 +563,16 @@ function MulticlassEditor({
               placeholder="School of Evocation"
             />
           </Field>
-          <Field label="Level" className="w-24">
+          <Field label={t("common.level")} className="w-24">
             <Input type="number" min={1} value={entry.level} onChange={(e) => update(i, { level: Number(e.target.value || 1) })} />
           </Field>
-          <Button type="button" size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => removeAt(i)} aria-label="Remove class">
+          <Button type="button" size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => removeAt(i)} aria-label={t("char.removeClass")}>
             <Trash2 className="size-4" />
           </Button>
         </div>
       ))}
       <Button type="button" variant="outline" size="sm" onClick={addClass}>
-        <Plus className="size-4" /> Add class
+        <Plus className="size-4" /> {t("char.addClass")}
       </Button>
     </div>
   );

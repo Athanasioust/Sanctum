@@ -4,6 +4,7 @@ import { useState } from "react";
 import { FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /** Pull the server's filename off the response, falling back to a safe one. */
 function fileNameFrom(res: Response): string {
@@ -16,6 +17,7 @@ function fileNameFrom(res: Response): string {
  * shows up as a toast instead of dumping a JSON error into a new tab.
  */
 export function ExportSheetButton({ characterId }: { characterId: number }) {
+  const t = useT();
   const [exporting, setExporting] = useState(false);
 
   async function exportSheet() {
@@ -27,7 +29,7 @@ export function ExportSheetButton({ characterId }: { characterId: number }) {
           .json()
           .then((body) => (typeof body?.error === "string" ? body.error : null))
           .catch(() => null);
-        throw new Error(message ?? `Export failed (${res.status})`);
+        throw new Error(message ?? t("char.exportFailedStatus", { status: res.status }));
       }
 
       const url = URL.createObjectURL(await res.blob());
@@ -38,9 +40,9 @@ export function ExportSheetButton({ characterId }: { characterId: number }) {
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
-      toast.success("Character sheet exported");
+      toast.success(t("char.exported"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not export the sheet");
+      toast.error(err instanceof Error ? err.message : t("char.exportFailed"));
     } finally {
       setExporting(false);
     }
@@ -48,7 +50,7 @@ export function ExportSheetButton({ characterId }: { characterId: number }) {
 
   return (
     <Button variant="outline" onClick={exportSheet} disabled={exporting}>
-      <FileDown className="size-4" /> {exporting ? "Exporting…" : "Export PDF"}
+      <FileDown className="size-4" /> {exporting ? t("common.exporting") : t("char.exportPdf")}
     </Button>
   );
 }

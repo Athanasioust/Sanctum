@@ -31,6 +31,8 @@ import { FACTION_RELATIONSHIPS } from "@/lib/constants";
 import { relationshipClasses } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import type { Faction } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
 
 type NpcOption = { id: number; name: string };
 
@@ -43,8 +45,9 @@ export function FactionsBoard({
   initialFactions: Faction[];
   npcs: NpcOption[];
 }) {
+  const t = useT();
   const [factions, setFactions] = useState<Faction[]>(initialFactions);
-  const npcName = (id: number) => npcs.find((n) => n.id === id)?.name ?? `NPC #${id}`;
+  const npcName = (id: number) => npcs.find((n) => n.id === id)?.name ?? t("faction.npcFallback", { id });
 
   function upsert(f: Faction) {
     setFactions((prev) =>
@@ -61,8 +64,8 @@ export function FactionsBoard({
       {factions.length === 0 ? (
         <EmptyState
           icon={Flag}
-          title="No factions yet"
-          description="Track the organisations, guilds and powers at play, and where they stand with your party."
+          title={t("faction.none")}
+          description={t("faction.noneHint")}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -72,7 +75,7 @@ export function FactionsBoard({
                 <div>
                   <h3 className="font-heading text-lg font-semibold">{f.name}</h3>
                   <Badge className={cn("mt-1 capitalize", relationshipClasses(f.relationshipWithPlayers))}>
-                    {f.relationshipWithPlayers}
+                    {term(t, "stance", f.relationshipWithPlayers)}
                   </Badge>
                 </div>
                 <div className="flex items-center gap-1">
@@ -81,11 +84,11 @@ export function FactionsBoard({
                     npcs={npcs}
                     faction={f}
                     onSaved={upsert}
-                    trigger={<Button size="sm" variant="outline">Edit</Button>}
+                    trigger={<Button size="sm" variant="outline">{t("action.edit")}</Button>}
                   />
                   <EntityActions
                     deleteEndpoint={`/api/factions/${f.id}`}
-                    entityLabel="Faction"
+                    kind="faction"
                   />
                 </div>
               </div>
@@ -95,15 +98,15 @@ export function FactionsBoard({
               ) : null}
 
               <div className="mt-3 space-y-2 text-sm">
-                {f.goals ? <Detail label="Goals" value={f.goals} /> : null}
-                {f.resources ? <Detail label="Resources" value={f.resources} /> : null}
-                {f.secrets ? <Detail label="Secrets" value={f.secrets} /> : null}
+                {f.goals ? <Detail label={t("faction.goals")} value={f.goals} /> : null}
+                {f.resources ? <Detail label={t("navGroup.resources")} value={f.resources} /> : null}
+                {f.secrets ? <Detail label={t("faction.secrets")} value={f.secrets} /> : null}
               </div>
 
               {f.keyNpcIds.length > 0 ? (
                 <div className="mt-3">
                   <p className="mb-1 flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                    <Users className="size-3.5" /> Key NPCs
+                    <Users className="size-3.5" /> {t("faction.keyNpcs")}
                   </p>
                   <div className="flex flex-wrap gap-1.5">
                     {f.keyNpcIds.map((id) => (
@@ -142,6 +145,7 @@ function FactionDialog({
   onSaved: (f: Faction) => void;
   trigger?: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [form, setForm] = useState({
@@ -161,7 +165,7 @@ function FactionDialog({
 
   async function save() {
     if (!form.name.trim()) {
-      toast.error("Faction name is required");
+      toast.error(t("faction.nameRequired"));
       return;
     }
     setPending(true);
@@ -170,11 +174,11 @@ function FactionDialog({
       const saved = faction
         ? await api.patch<Faction>(`/api/factions/${faction.id}`, payload)
         : await api.post<Faction>("/api/factions", payload);
-      toast.success(faction ? "Faction saved" : "Faction created");
+      toast.success(faction ? t("faction.saved") : t("faction.created"));
       onSaved(saved);
       setOpen(false);
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -185,44 +189,44 @@ function FactionDialog({
       <DialogTrigger asChild>
         {trigger ?? (
           <Button data-create-trigger>
-            <Plus className="size-4" /> New Faction
+            <Plus className="size-4" /> {t("faction.newButton")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{faction ? "Edit faction" : "New faction"}</DialogTitle>
+          <DialogTitle>{faction ? t("faction.edit") : t("palette.action.newFaction")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Field label="Name" required>
+            <Field label={t("common.name")} required>
               <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
             </Field>
-            <Field label="Relationship with players">
+            <Field label={t("faction.relationship")}>
               <Select value={form.relationshipWithPlayers} onValueChange={(v) => set("relationshipWithPlayers", v as typeof form.relationshipWithPlayers)}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {FACTION_RELATIONSHIPS.map((r) => (
-                    <SelectItem key={r} value={r} className="capitalize">{r}</SelectItem>
+                    <SelectItem key={r} value={r} className="capitalize">{term(t, "stance", r)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
           </div>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Textarea value={form.description} onChange={(e) => set("description", e.target.value)} rows={2} />
           </Field>
-          <Field label="Goals">
+          <Field label={t("faction.goals")}>
             <Textarea value={form.goals} onChange={(e) => set("goals", e.target.value)} rows={2} />
           </Field>
-          <Field label="Resources">
+          <Field label={t("navGroup.resources")}>
             <Textarea value={form.resources} onChange={(e) => set("resources", e.target.value)} rows={2} />
           </Field>
-          <Field label="Secrets">
+          <Field label={t("faction.secrets")}>
             <Textarea value={form.secrets} onChange={(e) => set("secrets", e.target.value)} rows={2} />
           </Field>
           {npcs.length > 0 ? (
-            <Field label="Key NPCs">
+            <Field label={t("faction.keyNpcs")}>
               <CheckboxGroup
                 columns={2}
                 options={npcs.map((n) => ({ value: String(n.id), label: n.name }))}
@@ -231,13 +235,13 @@ function FactionDialog({
               />
             </Field>
           ) : null}
-          <Field label="Notes">
+          <Field label={t("common.notes")}>
             <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={2} />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

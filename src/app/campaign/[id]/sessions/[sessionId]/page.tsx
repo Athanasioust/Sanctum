@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { sessionPreps, npcs } from "@/db/schema";
 import { PageContainer } from "@/components/shared/page-header";
 import { SessionPrepEditor } from "@/components/sessions/session-prep-editor";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function SessionDetailPage({
 }: {
   params: Promise<{ id: string; sessionId: string }>;
 }) {
+  const { t } = await getTranslation();
   const { id, sessionId } = await params;
   const campaignId = Number(id);
   const [session] = await db
@@ -41,7 +43,7 @@ export default async function SessionDetailPage({
         href={`/campaign/${campaignId}/sessions`}
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> Back to Sessions
+        <ArrowLeft className="size-4" /> {t("session.back")}
       </Link>
       <SessionPrepEditor session={session} bestiary={bestiary} npcs={campaignNpcs} />
     </PageContainer>

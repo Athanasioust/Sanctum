@@ -5,6 +5,7 @@ import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { GenerateButton } from "@/components/generators/generate-button";
 import { RumorsBoard } from "@/components/rumors/rumors-board";
 import { MessageCircleQuestion } from "lucide-react";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function RumorsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const id = Number((await params).id);
 
   const [allRumors, allNpcs, allLocations] = await Promise.all([
@@ -33,8 +35,8 @@ export default async function RumorsPage({
     <PageContainer>
       <PageHeader
         icon={MessageCircleQuestion}
-        title="Rumors"
-        description="Collect rumors and gossip the party hears, and mark them as followed up once investigated."
+        title={t("nav.rumors")}
+        description={t("rumor.pageHint")}
         actions={<GenerateButton campaignId={id} generatorId="rumor" size="sm" />}
       />
       <RumorsBoard

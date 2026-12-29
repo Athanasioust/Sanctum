@@ -14,6 +14,8 @@ import type { Frontmatter } from "./frontmatter";
 import { ABILITIES, ITEM_RARITIES, LOCATION_TYPES, SIZES, SKILLS, SPELL_SCHOOLS } from "./constants";
 import type { AbilityKey } from "./constants";
 import type { StatBlockAction } from "@/db/schema";
+import type { Translate, TranslationKey } from "@/lib/i18n";
+import { term } from "@/lib/i18n/terms";
 
 /* -------------------------------------------------------------------------- */
 /*  Targets                                                                    */
@@ -33,20 +35,24 @@ export const IMPORT_TARGET_VALUES = [
 
 export type ImportTarget = (typeof IMPORT_TARGET_VALUES)[number];
 
-export const IMPORT_TARGETS: { key: ImportTarget; label: string }[] = [
-  { key: "note", label: "Note" },
-  { key: "npc", label: "NPC" },
-  { key: "monster", label: "Monster" },
-  { key: "spell", label: "Spell" },
-  { key: "magic-item", label: "Magic Item" },
-  { key: "location", label: "Location" },
-  { key: "quest", label: "Quest" },
-  { key: "faction", label: "Faction" },
-  { key: "skip", label: "Skip" },
+/** Why a file was taken for what it was: a sentence, and the word that gave it away. */
+export type ImportReason = { key: TranslationKey; value?: string };
+
+export const IMPORT_TARGETS: { key: ImportTarget; labelKey: TranslationKey }[] = [
+  { key: "note", labelKey: "atlas.cat.note" },
+  { key: "npc", labelKey: "atlas.link.npc" },
+  { key: "monster", labelKey: "npc.kindMonster" },
+  { key: "spell", labelKey: "import.target.spell" },
+  { key: "magic-item", labelKey: "search.type.magic_item" },
+  { key: "location", labelKey: "atlas.link.location" },
+  { key: "quest", labelKey: "atlas.cat.quest" },
+  { key: "faction", labelKey: "atlas.link.faction" },
+  { key: "skip", labelKey: "import.target.skip" },
 ];
 
-export function importTargetLabel(target: ImportTarget): string {
-  return IMPORT_TARGETS.find((t) => t.key === target)?.label ?? target;
+export function importTargetLabel(t: Translate, target: ImportTarget): string {
+  const known = IMPORT_TARGETS.find((entry) => entry.key === target);
+  return known ? t(known.labelKey) : target;
 }
 
 /**
@@ -80,7 +86,7 @@ export type ParsedDoc = {
   /** "high" when frontmatter/folder said so, "low" when we guessed from prose. */
   confidence: "high" | "low";
   /** Why we guessed — shown in the preview so the DM can sanity-check it. */
-  reason: string;
+  reason: ImportReason;
 };
 
 function baseName(path: string): string {
@@ -115,7 +121,7 @@ function detect(
   fm: Frontmatter,
   body: string,
   path: string,
-): { detected: ImportTarget; confidence: "high" | "low"; reason: string } {
+): { detected: ImportTarget; confidence: "high" | "low"; reason: ImportReason } {
   const declared = [
     ...(fmList(fm, ["type", "kind", "category", "categories", "class"]) ?? []),
     ...(fmList(fm, ["tags", "tag"]) ?? []),
@@ -126,7 +132,7 @@ function detect(
       words.some((w) => token === w || token.endsWith(`/${w}`)),
     );
     if (hit) {
-      return { detected: target, confidence: "high", reason: `frontmatter "${hit}"` };
+      return { detected: target, confidence: "high", reason: { key: "import.reason.frontmatter", value: hit } };
     }
   }
 
@@ -134,24 +140,24 @@ function detect(
   for (const { target, words } of TARGET_KEYWORDS) {
     const hit = folders.find((folder) => words.includes(folder));
     if (hit) {
-      return { detected: target, confidence: "high", reason: `folder "${hit}"` };
+      return { detected: target, confidence: "high", reason: { key: "import.reason.folder", value: hit } };
     }
   }
 
   // Nothing declared — fall back to the shape of the prose itself.
   if (/^\s*(?:[*_>|\s-]*)armor class\b/im.test(body) && /hit points\b/i.test(body)) {
-    return { detected: "monster", confidence: "low", reason: "stat block layout" };
+    return { detected: "monster", confidence: "low", reason: { key: "import.reason.statBlock" } };
   }
   if (/casting time\s*:/i.test(body) && /components\s*:/i.test(body)) {
-    return { detected: "spell", confidence: "low", reason: "spell layout" };
+    return { detected: "spell", confidence: "low", reason: { key: "import.reason.spell" } };
   }
   if (/\brarity\b/i.test(body) && /attunement/i.test(body)) {
-    return { detected: "magic-item", confidence: "low", reason: "item layout" };
+    return { detected: "magic-item", confidence: "low", reason: { key: "import.reason.item" } };
   }
   if (/requires attunement/i.test(body)) {
-    return { detected: "magic-item", confidence: "low", reason: "attunement line" };
+    return { detected: "magic-item", confidence: "low", reason: { key: "import.reason.attunement" } };
   }
-  return { detected: "note", confidence: "low", reason: "no type markers" };
+  return { detected: "note", confidence: "low", reason: { key: "import.reason.none" } };
 }
 
 export function parseMarkdownDoc(path: string, content: string): ParsedDoc {
@@ -746,28 +752,32 @@ export function buildFaction(doc: ParsedDoc) {
 }
 
 /** One-line preview of what a document will turn into. */
-export function describeDoc(doc: ParsedDoc, target: ImportTarget): string {
-  if (target === "skip") return "Not imported";
-  if (target === "note") return `Note · ${doc.body.trim().length} chars`;
+export function describeDoc(t: Translate, doc: ParsedDoc, target: ImportTarget): string {
+  if (target === "skip") return t("import.preview.skip");
+  if (target === "note") return t("import.preview.note", { count: doc.body.trim().length });
   if (target === "monster" || target === "npc") {
     const stats = parseStatBlock(doc.body);
     const bits = [
       stats.armorClass !== undefined ? `AC ${stats.armorClass}` : null,
       stats.hpMax !== undefined ? `${stats.hpMax} HP` : null,
       stats.challengeRating ? `CR ${stats.challengeRating}` : null,
-      stats.actions.length ? `${stats.actions.length} actions` : null,
+      stats.actions.length ? t("import.preview.actions", { count: stats.actions.length }) : null,
     ].filter(Boolean);
-    return bits.length ? bits.join(" · ") : "No stat block found, text kept in notes";
+    return bits.length ? bits.join(" · ") : t("import.preview.noStatBlock");
   }
   if (target === "spell") {
     const spell = buildSpell(doc);
+    const school = spell.school ? term(t, "school", spell.school) : t("import.target.spell");
     return spell.level === 0
-      ? `${spell.school || "Spell"} cantrip`
-      : `Level ${spell.level} ${spell.school || "spell"}`;
+      ? t("import.preview.cantrip", { school })
+      : t("import.preview.spell", { level: spell.level, school });
   }
   if (target === "magic-item") {
     const item = buildMagicItem(doc);
-    return `${item.itemType}, ${item.rarity}${item.requiresAttunement ? " (attunement)" : ""}`;
+    return t(item.requiresAttunement ? "import.preview.itemAttuned" : "import.preview.item", {
+      type: term(t, "item", item.itemType),
+      rarity: term(t, "rarity", item.rarity),
+    });
   }
-  return importTargetLabel(target);
+  return importTargetLabel(t, target);
 }

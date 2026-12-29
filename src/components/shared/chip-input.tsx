@@ -4,17 +4,19 @@ import { useState } from "react";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /** Free-form tag input: type and press Enter (or click Add) to append a value. */
 export function ChipInput({
   value,
   onChange,
-  placeholder = "Type and press Enter…",
+  placeholder,
 }: {
   value: string[];
   onChange: (next: string[]) => void;
   placeholder?: string;
 }) {
+  const t = useT();
   const [draft, setDraft] = useState("");
 
   function add() {
@@ -36,10 +38,10 @@ export function ChipInput({
               add();
             }
           }}
-          placeholder={placeholder}
+          placeholder={placeholder ?? t("common.typeAndEnter")}
         />
         <Button type="button" variant="outline" onClick={add}>
-          Add
+          {t("action.add")}
         </Button>
       </div>
       {value.length > 0 ? (
@@ -54,7 +56,7 @@ export function ChipInput({
                 type="button"
                 onClick={() => onChange(value.filter((t) => t !== tag))}
                 className="text-muted-foreground hover:text-danger"
-                aria-label={`Remove ${tag}`}
+                aria-label={t("common.removeNamed", { name: tag })}
               >
                 <X className="size-3" />
               </button>

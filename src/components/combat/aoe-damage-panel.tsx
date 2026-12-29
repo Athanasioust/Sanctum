@@ -14,6 +14,7 @@ import { applyHpDelta, concentrationDc } from "@/lib/combat-hp";
 import { DAMAGE_TYPES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import type { BattleToken, CombatParticipant } from "@/db/schema";
+import { term } from "@/lib/i18n/terms";
 
 /** Which tokens the template hits and which of them made their save. */
 export type AoeSelection = { affected: string[]; saved: string[] };
@@ -90,12 +91,16 @@ export function AoeDamagePanel({
         const dealt = p.hpCurrent - next.hpCurrent + (p.hpTemp - next.hpTemp);
         if (dealt > 0 && p.concentrationSpell) {
           toast.warning(
-            `${p.name} is concentrating on ${p.concentrationSpell}! CON save DC ${concentrationDc(dealt)}`,
+            t("aoe.concentrating", { name: p.name, spell: p.concentrationSpell, dc: concentrationDc(dealt) }),
             { duration: 6000 },
           );
         }
-        const outcome = saveForHalf ? ` (${madeSave ? "saved" : "failed"})` : "";
-        lines.push(`${taken}${type ? ` ${type}` : ""} to ${p.name}${outcome}`);
+        const line = type
+          ? t("aoe.logLineTyped", { damage: taken, type, name: p.name })
+          : t("aoe.logLine", { damage: taken, name: p.name });
+        lines.push(
+          saveForHalf ? `${line} (${madeSave ? t("aoe.saved") : t("aoe.failedSave")})` : line,
+        );
       }
       const summary = lines.join(", ");
       await api.post("/api/combat-log", {
@@ -103,7 +108,7 @@ export function AoeDamagePanel({
         round,
         actorName: label.slice(0, 120),
         // The log's action field is short; a big blast spills into details.
-        action: summary.length <= 200 ? summary : `${caught.length} creatures hit`,
+        action: summary.length <= 200 ? summary : t.n("aoe.creaturesHit", caught.length),
         details: summary.length <= 200 ? "" : summary.slice(0, 2000),
       });
       window.dispatchEvent(new Event(COMBAT_LOG_ADDED_EVENT));
@@ -132,7 +137,7 @@ export function AoeDamagePanel({
               <Input
                 value={effect}
                 onChange={(e) => setEffect(e.target.value)}
-                placeholder="Fireball"
+                placeholder={t("aoe.effectPlaceholder")}
                 maxLength={120}
               />
             </Field>
@@ -151,12 +156,12 @@ export function AoeDamagePanel({
               value={damageType}
               onChange={(e) => setDamageType(e.target.value)}
               list="aoe-damage-types"
-              placeholder="fire"
+              placeholder={t("aoe.typePlaceholder")}
               maxLength={40}
             />
             <datalist id="aoe-damage-types">
               {DAMAGE_TYPES.map((d) => (
-                <option key={d} value={d.toLowerCase()} />
+                <option key={d} value={term(t, "damage", d).toLowerCase()} />
               ))}
             </datalist>
           </Field>

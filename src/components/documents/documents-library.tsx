@@ -10,17 +10,24 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { DeleteIconButton } from "@/components/shared/delete-icon-button";
 import { api } from "@/lib/client";
 import type { Document } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import type { Translate } from "@/lib/i18n";
+
+function LoadingViewer() {
+  const t = useT();
+  return (
+    <div className="flex h-64 items-center justify-center rounded-xl border border-border text-sm text-muted-foreground">
+      {t("docs.loadingViewer")}
+    </div>
+  );
+}
 
 // pdf.js is heavy and only needed once a document is opened.
 const PdfViewer = dynamic(
   () => import("@/components/documents/pdf-viewer").then((m) => m.PdfViewer),
   {
     ssr: false,
-    loading: () => (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-border text-sm text-muted-foreground">
-        Loading viewer…
-      </div>
-    ),
+    loading: () => <LoadingViewer />,
   },
 );
 
@@ -31,6 +38,7 @@ export function DocumentsLibrary({
   campaignId: number;
   documents: Document[];
 }) {
+  const t = useT();
   const [documents, setDocuments] = useState(initial);
   const [openId, setOpenId] = useState<number | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -57,9 +65,9 @@ export function DocumentsLibrary({
         );
         added++;
       }
-      toast.success(`Added ${added} document${added === 1 ? "" : "s"}`);
+      toast.success(t.n("docs.added", added));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      toast.error(err instanceof Error ? err.message : t("common.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -70,7 +78,7 @@ export function DocumentsLibrary({
     try {
       await api.patch(`/api/documents/${id}`, { name });
     } catch {
-      toast.error("Failed to rename");
+      toast.error(t("docs.renameFailed"));
     }
   }
 
@@ -79,9 +87,9 @@ export function DocumentsLibrary({
       await api.delete(`/api/documents/${id}`);
       setDocuments((prev) => prev.filter((d) => d.id !== id));
       if (openId === id) setOpenId(null);
-      toast.success("Document removed");
+      toast.success(t("docs.removed"));
     } catch {
-      toast.error("Failed to remove the document");
+      toast.error(t("docs.removeFailed"));
     }
   }
 
@@ -90,7 +98,7 @@ export function DocumentsLibrary({
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" onClick={() => setOpenId(null)}>
-            <ArrowLeft className="size-4" /> All documents
+            <ArrowLeft className="size-4" /> {t("docs.all")}
           </Button>
           <h2 className="font-heading text-lg font-semibold">{open.name}</h2>
         </div>
@@ -117,20 +125,20 @@ export function DocumentsLibrary({
           <Button asChild disabled={uploading}>
             <span>
               <Upload className="size-4" />
-              {uploading ? "Uploading…" : "Upload PDF"}
+              {uploading ? t("common.uploading") : t("docs.upload")}
             </span>
           </Button>
         </label>
         <p className="text-xs text-muted-foreground">
-          Adventures, rules references, homebrew documents, read in-app, fully offline.
+          {t("docs.hint")}
         </p>
       </div>
 
       {documents.length === 0 ? (
         <EmptyState
           icon={FileText}
-          title="No documents yet"
-          description="Upload a PDF to read it inside Sanctum, with page navigation, zoom and search."
+          title={t("docs.none")}
+          description={t("docs.noneHint")}
         />
       ) : (
         <ul className="space-y-2">
@@ -145,18 +153,17 @@ export function DocumentsLibrary({
                 value={doc.name}
                 onChange={(e) => rename(doc.id, e.target.value)}
                 className="h-8 min-w-40 flex-1"
-                aria-label="Document name"
+                aria-label={t("docs.name")}
               />
               <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {formatSize(doc.fileSize)}
+                {formatSize(t, doc.fileSize)}
               </span>
               <Button size="sm" onClick={() => setOpenId(doc.id)}>
-                Read
+                {t("docs.read")}
               </Button>
               <DeleteIconButton
-                label="document"
-                title={`Remove "${doc.name}"?`}
-                description="The PDF file stays on disk; only the entry is removed."
+                title={t("common.removeQuoted", { name: doc.name })}
+                description={t("docs.removeBody")}
                 onConfirm={() => remove(doc.id)}
               />
             </li>
@@ -167,8 +174,8 @@ export function DocumentsLibrary({
   );
 }
 
-function formatSize(bytes: number): string {
+function formatSize(t: Translate, bytes: number): string {
   if (!bytes) return "";
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+  if (bytes < 1024 * 1024) return t("docs.kb", { size: Math.round(bytes / 1024) });
+  return t("docs.mb", { size: Math.round((bytes / 1024 / 1024) * 10) / 10 });
 }

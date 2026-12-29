@@ -69,13 +69,13 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
           current && data.addresses.includes(current) ? current : (data.addresses[0] ?? ""),
         );
       } catch {
-        if (!cancelled) toast.error("Could not read network settings");
+        if (!cancelled) toast.error(t("sharing.readFailed"));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [t]);
 
   // Only offered once the server is really listening on the network. Handing
   // out a QR code that cannot resolve is what made this look broken: the phone
@@ -118,11 +118,11 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
       setState((s) => (s ? { ...s, enabled, shareToken: res.shareToken } : s));
       toast.success(
         enabled
-          ? "Sharing enabled. Restart Sanctum to apply"
-          : "Sharing disabled. Restart Sanctum to apply",
+          ? t("sharing.enabled")
+          : t("sharing.disabled"),
       );
     } catch {
-      toast.error("Could not save the setting");
+      toast.error(t("update.settingFailed"));
     } finally {
       setSaving(false);
     }
@@ -134,10 +134,10 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
       // Windows shows a UAC prompt here, so this can sit for a while.
       const { firewall } = await api.post<{ firewall: FirewallState }>("/api/lan/firewall");
       setState((s) => (s ? { ...s, firewall } : s));
-      if (firewall === "allowed") toast.success("Sanctum is allowed through the firewall");
-      else toast.error("The firewall rule was not added");
+      if (firewall === "allowed") toast.success(t("sharing.firewallOk"));
+      else toast.error(t("sharing.firewallNotAdded"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not change the firewall");
+      toast.error(err instanceof Error ? err.message : t("sharing.firewallFailed"));
     } finally {
       setAllowing(false);
     }
@@ -164,7 +164,7 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
-      toast.error("Could not copy the address");
+      toast.error(t("sharing.copyFailed"));
     }
   }
 
@@ -173,11 +173,10 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h2 className="flex items-center gap-2 font-heading text-lg font-semibold">
-            <Wifi className="size-4 text-primary" /> Play together on your Wi-Fi
+            <Wifi className="size-4 text-primary" /> {t("sharing.title")}
           </h2>
           <p className="mt-1 max-w-xl text-sm text-muted-foreground">
-            Let players open the read-only player view on their own phones. Everything
-            stays on your local network: no account, no cloud, nothing uploaded.
+            {t("sharing.hint")}
           </p>
         </div>
         <label className="flex shrink-0 items-center gap-2 text-sm">
@@ -185,17 +184,16 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
             checked={state?.enabled ?? false}
             onCheckedChange={toggle}
             disabled={!state || saving}
-            aria-label="Share on the local network"
+            aria-label={t("sharing.toggle")}
           />
-          {state?.enabled ? "Sharing on" : "Sharing off"}
+          {state?.enabled ? t("sharing.on") : t("sharing.off")}
         </label>
       </div>
 
       {state?.enabled && !state.active && (
         <p className="mt-4 flex items-start gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-amber-200">
           <RefreshCw className="mt-0.5 size-4 shrink-0" />
-          Restart Sanctum to finish turning this on. Until then the player view is
-          only reachable on this computer.
+          {t("sharing.restartNeeded")}
         </p>
       )}
 
@@ -212,8 +210,7 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
       {state && !state.enabled && !state.active && (
         <p className="mt-4 flex items-start gap-2 rounded-lg border border-border bg-muted/30 p-3 text-sm text-muted-foreground">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          Sharing is off, so Sanctum only answers on this computer. Turn it on above
-          (then restart) to get a link and QR code for your players.
+          {t("sharing.offHint")}
         </p>
       )}
 
@@ -223,10 +220,7 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
         <div className="mt-4 rounded-lg border border-border bg-muted/30 p-3">
           <p className="flex items-start gap-2 text-sm text-muted-foreground">
             <ShieldAlert className="mt-0.5 size-4 shrink-0" />
-            Phones stuck on a blank page, or told the site can&apos;t be reached? That
-            is Windows Firewall dropping the connection, not the player view. Windows
-            asks once, the first time Sanctum starts sharing. If that prompt was
-            dismissed it never comes back.
+            {t("sharing.firewallHint")}
           </p>
           <Button
             size="sm"
@@ -236,11 +230,10 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
             disabled={allowing}
           >
             <ShieldCheck className="size-3.5" />
-            {allowing ? "Waiting for Windows…" : "Allow through Windows Firewall"}
+            {allowing ? t("sharing.firewallWaiting") : t("sharing.firewallAllow")}
           </Button>
           <p className="mt-2 text-xs text-muted-foreground">
-            Windows will ask for permission. The rule covers private and work networks
-            only, never public Wi-Fi.
+            {t("sharing.firewallRuleHint")}
           </p>
         </div>
       )}
@@ -248,7 +241,7 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
       {reachable && state?.firewall === "allowed" && (
         <p className="mt-4 flex items-start gap-2 text-sm text-muted-foreground">
           <ShieldCheck className="mt-0.5 size-4 shrink-0 text-emerald-400" />
-          Allowed through Windows Firewall on private networks.
+          {t("sharing.firewallAllowed")}
         </p>
       )}
 
@@ -260,18 +253,17 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
       )}
 
       {!state ? (
-        <p className="mt-4 text-sm text-muted-foreground">Checking the network…</p>
+        <p className="mt-4 text-sm text-muted-foreground">{t("sharing.checking")}</p>
       ) : !reachable ? null : state.addresses.length === 0 ? (
         <p className="mt-4 text-sm text-muted-foreground">
-          No local network address found. This machine may be offline or only on a
-          virtual adapter.
+          {t("sharing.noAddress")}
         </p>
       ) : (
         <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-[auto_1fr]">
           <div className="flex justify-center">
             {qrSrc ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={qrSrc} alt={`QR code for ${url}`} className="size-40 rounded-lg bg-white p-2" />
+              <img src={qrSrc} alt={t("sharing.qrAlt", { url })} className="size-40 rounded-lg bg-white p-2" />
             ) : (
               <div className="size-40 rounded-lg border border-dashed border-border" />
             )}
@@ -281,7 +273,7 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
             {state.addresses.length > 1 && (
               <div>
                 <p className="mb-1.5 text-xs font-medium uppercase text-muted-foreground">
-                  Network address
+                  {t("sharing.address")}
                 </p>
                 <Select value={address} onValueChange={setAddress}>
                   <SelectTrigger className="w-full sm:max-w-xs"><SelectValue /></SelectTrigger>
@@ -292,14 +284,14 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
                   </SelectContent>
                 </Select>
                 <p className="mt-1 text-xs text-muted-foreground">
-                  If one doesn&apos;t work, try another; virtual adapters show up here too.
+                  {t("sharing.addressHint")}
                 </p>
               </div>
             )}
 
             <div>
               <p className="mb-1.5 text-xs font-medium uppercase text-muted-foreground">
-                Players open
+                {t("sharing.playersOpen")}
               </p>
               <div className="flex flex-wrap items-center gap-2">
                 <code className="rounded-md border border-border bg-muted/40 px-2.5 py-1.5 text-sm">
@@ -307,11 +299,11 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
                 </code>
                 <Button size="sm" variant="outline" onClick={copy} disabled={!url}>
                   {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copied ? "Copied" : "Copy"}
+                  {copied ? t("action.copied") : t("action.copy")}
                 </Button>
                 <Button size="sm" variant="ghost" asChild>
                   <a href={`/screen/${campaignId}`} target="_blank" rel="noopener noreferrer">
-                    <Monitor className="size-3.5" /> Open here
+                    <Monitor className="size-3.5" /> {t("sharing.openHere")}
                   </a>
                 </Button>
               </div>
@@ -331,9 +323,7 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Players scan the code (or type the address) and see live initiative, party
-              status, revealed handouts and the battle map you&apos;re showing. The page is
-              read-only: nothing they do can change your campaign.
+              {t("sharing.scanHint")}
             </p>
           </div>
         </div>
@@ -344,7 +334,7 @@ export function PlayerViewSharing({ campaignId }: { campaignId: number }) {
         <div className="mt-4">
           <Button size="sm" variant="ghost" asChild>
             <a href={`/screen/${campaignId}`} target="_blank" rel="noopener noreferrer">
-              <Monitor className="size-3.5" /> Open the player view here
+              <Monitor className="size-3.5" /> {t("sharing.openPlayerView")}
             </a>
           </Button>
         </div>

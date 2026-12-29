@@ -67,9 +67,9 @@ export function Soundpad({
         added++;
       }
       announce();
-      toast.success(`Added ${added} sound${added === 1 ? "" : "s"}`);
+      toast.success(t.n("sound.added", added));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      toast.error(err instanceof Error ? err.message : t("common.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -81,7 +81,7 @@ export function Soundpad({
       await api.patch(`/api/sound-assets/${id}`, { name });
       announce();
     } catch {
-      toast.error("Failed to rename");
+      toast.error(t("docs.renameFailed"));
     }
   }
 
@@ -91,7 +91,7 @@ export function Soundpad({
       await api.patch(`/api/sound-assets/${id}`, { category });
       announce();
     } catch {
-      toast.error("Failed to change channel");
+      toast.error(t("sound.channelFailed"));
     }
   }
 
@@ -104,9 +104,9 @@ export function Soundpad({
         if (soundpad?.channels[category].asset?.id === id) soundpad.play(category, null);
       }
       announce();
-      toast.success("Sound removed");
+      toast.success(t("sound.removed"));
     } catch {
-      toast.error("Failed to remove the sound");
+      toast.error(t("sound.removeFailed"));
     }
   }
 
@@ -117,7 +117,7 @@ export function Soundpad({
   async function saveSoundscape() {
     const name = scapeName.trim();
     if (!name) {
-      toast.error("Name the soundscape first");
+      toast.error(t("sound.scapeName"));
       return;
     }
     if (!soundpad) return;
@@ -132,7 +132,7 @@ export function Soundpad({
       }));
 
     if (tracks.length === 0) {
-      toast.error("Set a music or ambience track before saving");
+      toast.error(t("sound.scapeNeedsTrack"));
       return;
     }
 
@@ -145,9 +145,9 @@ export function Soundpad({
       setScapes((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
       setScapeName("");
       announce();
-      toast.success(`Saved "${created.name}"`);
+      toast.success(t("sound.scapeSaved", { name: created.name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     }
   }
 
@@ -157,7 +157,7 @@ export function Soundpad({
       setScapes((prev) => prev.filter((s) => s.id !== id));
       announce();
     } catch {
-      toast.error("Failed to delete the soundscape");
+      toast.error(t("sound.scapeDeleteFailed"));
     }
   }
 
@@ -166,7 +166,7 @@ export function Soundpad({
       {/* Library */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
-          <Field label="Add to channel" className="w-40">
+          <Field label={t("sound.addTo")} className="w-40">
             <Select
               value={uploadCategory}
               onValueChange={(v) => setUploadCategory(v as SoundCategory)}
@@ -174,7 +174,7 @@ export function Soundpad({
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {SOUND_CATEGORIES.map((c) => (
-                  <SelectItem key={c} value={c}>{CHANNEL_META[c].label}</SelectItem>
+                  <SelectItem key={c} value={c}>{t(CHANNEL_META[c].labelKey)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -193,20 +193,20 @@ export function Soundpad({
             <Button asChild disabled={uploading}>
               <span>
                 <Upload className="size-4" />
-                {uploading ? "Uploading…" : "Upload audio"}
+                {uploading ? t("common.uploading") : t("sound.upload")}
               </span>
             </Button>
           </label>
           <p className="text-xs text-muted-foreground">
-            Your own files, copied into the campaign. Nothing is streamed.
+            {t("sound.uploadHint")}
           </p>
         </div>
 
         {assets.length === 0 ? (
           <EmptyState
             icon={Music}
-            title="No sounds yet"
-            description="Upload MP3, OGG, WAV, FLAC or M4A files from your machine. Music and ambience loop; SFX fire once."
+            title={t("sound.none")}
+            description={t("sound.noneHint")}
           />
         ) : (
           SOUND_CATEGORIES.map((category) => {
@@ -216,8 +216,8 @@ export function Soundpad({
             return (
               <section key={category}>
                 <h3 className="mb-2 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                  <meta.icon className="size-4" /> {meta.label}
-                  <span className="text-xs font-normal">({meta.hint})</span>
+                  <meta.icon className="size-4" /> {t(meta.labelKey)}
+                  <span className="text-xs font-normal">({t(meta.hintKey)})</span>
                 </h3>
                 <ul className="space-y-1.5">
                   {inChannel.map((asset) => (
@@ -229,7 +229,7 @@ export function Soundpad({
                         value={asset.name}
                         onChange={(e) => renameAsset(asset.id, e.target.value)}
                         className="h-8 min-w-32 flex-1"
-                        aria-label="Sound name"
+                        aria-label={t("sound.name")}
                       />
                       <Select
                         value={asset.category}
@@ -238,7 +238,7 @@ export function Soundpad({
                         <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
                         <SelectContent>
                           {SOUND_CATEGORIES.map((c) => (
-                            <SelectItem key={c} value={c}>{CHANNEL_META[c].label}</SelectItem>
+                            <SelectItem key={c} value={c}>{t(CHANNEL_META[c].labelKey)}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
@@ -250,15 +250,14 @@ export function Soundpad({
                             ? soundpad?.fire(asset)
                             : soundpad?.play(category, asset)
                         }
-                        aria-label={`Play ${asset.name}`}
-                        title={category === "sfx" ? "Fire once" : "Play on this channel"}
+                        aria-label={t("sound.play", { channel: asset.name })}
+                        title={category === "sfx" ? t("sound.fireOnce") : t("sound.playOnChannel")}
                       >
                         <Play className="size-3.5" />
                       </Button>
                       <HotkeyMenu target={{ type: "sound", id: asset.id }} name={asset.name} />
                       <DeleteIconButton
-                        label="sound"
-                        title={`Delete "${asset.name}"?`}
+                        title={t("common.deleteQuoted", { name: asset.name })}
                         onConfirm={() => removeAsset(asset.id)}
                       />
                     </li>
@@ -273,32 +272,32 @@ export function Soundpad({
       {/* Mixer + soundscapes */}
       <div className="space-y-4">
         <div>
-          <h3 className="mb-2 text-sm font-medium text-muted-foreground">Mixer</h3>
+          <h3 className="mb-2 text-sm font-medium text-muted-foreground">{t("sound.mixer")}</h3>
           <ChannelMixer assets={assets} />
           <CrossfadeSetting />
         </div>
 
         <div>
           <h3 className="mb-2 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-            <Layers className="size-4" /> Soundscapes
+            <Layers className="size-4" /> {t("sound.scapes")}
           </h3>
           <div className="space-y-2 rounded-xl border border-border bg-card p-3">
             <div className="flex gap-2">
               <Input
                 value={scapeName}
                 onChange={(e) => setScapeName(e.target.value)}
-                placeholder="Tavern, Boss fight…"
+                placeholder={t("sound.scapePlaceholder")}
                 className="h-8"
                 onKeyDown={(e) => {
                   if (e.key === "Enter") saveSoundscape();
                 }}
               />
               <Button size="sm" onClick={saveSoundscape}>
-                <Save className="size-3.5" /> Save
+                <Save className="size-3.5" /> {t("action.save")}
               </Button>
             </div>
             <p className="text-xs text-muted-foreground">
-              Saves whatever the music and ambience channels are set to right now.
+              {t("sound.scapeHint")}
             </p>
 
             {scapes.length > 0 && (
@@ -319,8 +318,7 @@ export function Soundpad({
                     </Button>
                     <HotkeyMenu target={{ type: "soundscape", id: scape.id }} name={scape.name} />
                     <DeleteIconButton
-                      label="soundscape"
-                      title={`Delete "${scape.name}"?`}
+                      title={t("common.deleteQuoted", { name: scape.name })}
                       onConfirm={() => removeSoundscape(scape.id)}
                     />
                   </li>
@@ -336,8 +334,7 @@ export function Soundpad({
         </p>
         <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
           <Trash2 className="mt-0.5 size-3 shrink-0" />
-          Deleting a sound removes it from the library. The uploaded file stays on
-          disk in case another campaign still points at it.
+          {t("sound.deleteHint")}
         </p>
       </div>
     </div>

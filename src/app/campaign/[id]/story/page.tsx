@@ -28,8 +28,8 @@ export default async function StoryPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Story"
-        description={`A timeline of sessions, plot threads, milestones and events. ${t("story.whereHint")}`}
+        title={t("nav.story")}
+        description={t("story.pageHint", { hint: t("story.whereHint") })}
         icon={ScrollText}
       />
       <StoryTimeline

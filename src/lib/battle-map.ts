@@ -52,14 +52,13 @@ export function snapToGrid(value: number, max: number): number {
 /** The AoE shapes the DM can place, with the 5e sizes they usually come in. */
 export const AOE_PRESETS: {
   kind: MapAnnotation["kind"];
-  label: string;
   sizeFt: number;
   widthFt?: number;
 }[] = [
-  { kind: "circle", label: "Sphere / radius", sizeFt: 20 },
-  { kind: "cone", label: "Cone", sizeFt: 15 },
-  { kind: "line", label: "Line", sizeFt: 30, widthFt: 5 },
-  { kind: "cube", label: "Cube / square", sizeFt: 15 },
+  { kind: "circle", sizeFt: 20 },
+  { kind: "cone", sizeFt: 15 },
+  { kind: "line", sizeFt: 30, widthFt: 5 },
+  { kind: "cube", sizeFt: 15 },
 ];
 
 const DEG = Math.PI / 180;

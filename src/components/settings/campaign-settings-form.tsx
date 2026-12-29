@@ -21,8 +21,10 @@ import { api } from "@/lib/client";
 import { DEFAULT_CUSTOM_CALENDAR } from "@/lib/constants";
 import { SOURCE_BOOKS } from "@/lib/character-options";
 import type { Campaign, CustomCalendarConfig } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 export function CampaignSettingsForm({ campaign }: { campaign: Campaign }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [name, setName] = useState(campaign.name);
@@ -43,7 +45,7 @@ export function CampaignSettingsForm({ campaign }: { campaign: Campaign }) {
 
   async function save() {
     if (!name.trim()) {
-      toast.error("Name is required");
+      toast.error(t("atlas.nameRequired"));
       return;
     }
     setPending(true);
@@ -56,10 +58,10 @@ export function CampaignSettingsForm({ campaign }: { campaign: Campaign }) {
         customCalendarConfig: calendarType === "custom" ? config : null,
         rulebooks,
       });
-      toast.success("Campaign updated");
+      toast.success(t("settings.campaignUpdated"));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -74,32 +76,32 @@ export function CampaignSettingsForm({ campaign }: { campaign: Campaign }) {
 
   return (
     <div className="space-y-6">
-      <FormSection title="Campaign details">
+      <FormSection title={t("settings.details")}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Name" required className="sm:col-span-2">
+          <Field label={t("common.name")} required className="sm:col-span-2">
             <Input value={name} onChange={(e) => setName(e.target.value)} />
           </Field>
-          <Field label="Setting">
+          <Field label={t("campaign.setting")}>
             <Input value={setting} onChange={(e) => setSetting(e.target.value)} />
           </Field>
-          <Field label="Calendar type">
+          <Field label={t("settings.calendarType")}>
             <Select value={calendarType} onValueChange={(v) => setCalendarType(v as "real" | "custom")}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="real">Real-world calendar</SelectItem>
-                <SelectItem value="custom">Custom in-world calendar</SelectItem>
+                <SelectItem value="real">{t("calendar.realWorld")}</SelectItem>
+                <SelectItem value="custom">{t("campaign.customCalendar")}</SelectItem>
               </SelectContent>
             </Select>
           </Field>
-          <Field label="Description" className="sm:col-span-2">
+          <Field label={t("common.description")} className="sm:col-span-2">
             <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={3} />
           </Field>
         </div>
       </FormSection>
 
       <FormSection
-        title="Rulebooks"
-        description="Tick the books your table plays with. Character race, class, subclass and background pickers narrow to what those books allow. Leave everything unticked to allow all options."
+        title={t("settings.rulebooks")}
+        description={t("settings.rulebooksHint")}
       >
         <CheckboxGroup
           columns={3}
@@ -108,28 +110,28 @@ export function CampaignSettingsForm({ campaign }: { campaign: Campaign }) {
           onChange={setRulebooks}
         />
         <Field
-          label="Homebrew rulebooks"
-          hint="Anything you can't find above. These are recorded for reference; the pickers always let you type an option in by hand."
+          label={t("settings.homebrewBooks")}
+          hint={t("settings.homebrewBooksHint")}
         >
           <ChipInput
             value={customBooks}
             onChange={(next) =>
               setRulebooks([...rulebooks.filter((b) => bookKeys.has(b)), ...next])
             }
-            placeholder="Name a homebrew book and press Enter…"
+            placeholder={t("settings.homebrewBooksPlaceholder")}
           />
         </Field>
       </FormSection>
 
       {calendarType === "custom" ? (
-        <FormSection title="Custom calendar" description="Define the months of your world's year.">
+        <FormSection title={t("settings.customCalendar")} description={t("settings.customCalendarHint")}>
           <div className="grid gap-3 sm:grid-cols-3 sm:max-w-2xl">
-            <Field label="Year label">
-              <Input value={config.yearLabel ?? ""} onChange={(e) => setConfig((c) => ({ ...c, yearLabel: e.target.value }))} placeholder="AG, DR…" />
+            <Field label={t("settings.yearLabel")}>
+              <Input value={config.yearLabel ?? ""} onChange={(e) => setConfig((c) => ({ ...c, yearLabel: e.target.value }))} placeholder={t("settings.yearLabelPlaceholder")} />
             </Field>
             <Field
-              label="First year"
-              hint="The epoch your reckoning starts from. Weekdays are anchored to day 1 of this year."
+              label={t("settings.firstYear")}
+              hint={t("settings.firstYearHint")}
             >
               <Input
                 type="number"
@@ -144,7 +146,7 @@ export function CampaignSettingsForm({ campaign }: { campaign: Campaign }) {
                 }
               />
             </Field>
-            <Field label="Weekdays (comma-separated)">
+            <Field label={t("settings.weekdays")}>
               <Input
                 value={(config.weekdays ?? []).join(", ")}
                 onChange={(e) => setConfig((c) => ({ ...c, weekdays: e.target.value.split(",").map((s) => s.trim()).filter(Boolean) }))}
@@ -154,22 +156,22 @@ export function CampaignSettingsForm({ campaign }: { campaign: Campaign }) {
           <div className="mt-3 space-y-2">
             {config.months.map((m, i) => (
               <div key={i} className="flex items-center gap-2">
-                <Input value={m.name} onChange={(e) => updateMonth(i, { name: e.target.value })} placeholder="Month name" />
+                <Input value={m.name} onChange={(e) => updateMonth(i, { name: e.target.value })} placeholder={t("settings.monthName")} />
                 <Input type="number" min={1} value={m.days} onChange={(e) => updateMonth(i, { days: Number(e.target.value || 1) })} className="w-24" />
-                <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => setConfig((c) => ({ ...c, months: c.months.filter((_, idx) => idx !== i) }))} aria-label="Remove month">
+                <Button size="icon" variant="ghost" className="text-muted-foreground hover:text-danger" onClick={() => setConfig((c) => ({ ...c, months: c.months.filter((_, idx) => idx !== i) }))} aria-label={t("settings.removeMonth")}>
                   <Trash2 className="size-4" />
                 </Button>
               </div>
             ))}
-            <Button variant="outline" size="sm" onClick={() => setConfig((c) => ({ ...c, months: [...c.months, { name: "New Month", days: 30 }] }))}>
-              <Plus className="size-4" /> Add month
+            <Button variant="outline" size="sm" onClick={() => setConfig((c) => ({ ...c, months: [...c.months, { name: t("settings.newMonth"), days: 30 }] }))}>
+              <Plus className="size-4" /> {t("settings.addMonth")}
             </Button>
           </div>
         </FormSection>
       ) : null}
 
       <Button onClick={save} disabled={pending}>
-        <Save className="size-4" /> {pending ? "Saving…" : "Save changes"}
+        <Save className="size-4" /> {pending ? t("common.saving") : t("builder.saveChanges")}
       </Button>
     </div>
   );

@@ -66,7 +66,7 @@ export function CombatLogExport({
 
   async function copy() {
     try {
-      await copyText(formatCombatLog(await load(), encounterName, "md"));
+      await copyText(formatCombatLog(t, await load(), encounterName, "md"));
       toast.success(t("log.copied"));
     } catch {
       toast.error(t("log.failed"));
@@ -75,7 +75,7 @@ export function CombatLogExport({
 
   async function save(as: LogFormat) {
     try {
-      const text = formatCombatLog(await load(), encounterName, as);
+      const text = formatCombatLog(t, await load(), encounterName, as);
       download(text, logFileName(encounterName, as), as === "md" ? "text/markdown" : "text/plain");
     } catch {
       toast.error(t("log.failed"));
@@ -102,8 +102,8 @@ export function CombatLogExport({
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => save("md")}>Markdown (.md)</DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => save("txt")}>{t("log.plainText")} (.txt)</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => save("md")}>{t("log.markdown")}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => save("txt")}>{t("log.plainTextFile")}</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

@@ -32,6 +32,7 @@ import {
   useBulkSelection,
 } from "@/components/shared/bulk-select";
 import type { Rumor, Npc, Location } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 type FormState = {
   text: string;
@@ -59,6 +60,7 @@ function RumorDialog({
   onSaved: (r: Rumor) => void;
   trigger: React.ReactNode;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState<FormState>(initial ?? BLANK);
   const [saving, setSaving] = useState(false);
@@ -68,7 +70,7 @@ function RumorDialog({
   }
 
   async function save() {
-    if (!form.text.trim()) { toast.error("Rumor text is required"); return; }
+    if (!form.text.trim()) { toast.error(t("rumor.textRequired")); return; }
     setSaving(true);
     try {
       const payload = {
@@ -82,11 +84,11 @@ function RumorDialog({
         ? await api.patch(`/api/rumors/${rumorId}`, payload)
         : await api.post("/api/rumors", payload);
       onSaved(saved);
-      toast.success(rumorId ? "Rumor updated" : "Rumor added");
+      toast.success(rumorId ? t("rumor.updated") : t("rumor.added"));
       setOpen(false);
       if (!rumorId) setForm(BLANK);
     } catch {
-      toast.error("Failed to save rumor");
+      toast.error(t("rumor.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -97,37 +99,37 @@ function RumorDialog({
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="max-w-lg">
         <DialogHeader>
-          <DialogTitle>{rumorId ? "Edit Rumor" : "New Rumor"}</DialogTitle>
+          <DialogTitle>{rumorId ? t("rumor.edit") : t("rumor.new")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4">
-          <Field label="Rumor" required>
+          <Field label={t("atlas.link.rumor")} required>
             <Textarea
               value={form.text}
               onChange={(e) => set("text", e.target.value)}
               rows={3}
-              placeholder="They say the mayor disappears every full moon…"
+              placeholder={t("rumor.placeholder")}
             />
           </Field>
-          <Field label="Source (free text)">
-            <Input value={form.source} onChange={(e) => set("source", e.target.value)} placeholder="Overheard at the tavern" />
+          <Field label={t("rumor.sourceFree")}>
+            <Input value={form.source} onChange={(e) => set("source", e.target.value)} placeholder={t("rumor.sourcePlaceholder")} />
           </Field>
           {npcs.length > 0 && (
-            <Field label="Source NPC">
+            <Field label={t("rel.source")}>
               <Select value={form.sourceNpcId} onValueChange={(v) => set("sourceNpcId", v)}>
-                <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={t("common.none")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="">{t("common.none")}</SelectItem>
                   {npcs.map((n) => <SelectItem key={n.id} value={String(n.id)}>{n.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
           )}
           {locations.length > 0 && (
-            <Field label="Source Location">
+            <Field label={t("rumor.sourceLocation")}>
               <Select value={form.sourceLocationId} onValueChange={(v) => set("sourceLocationId", v)}>
-                <SelectTrigger><SelectValue placeholder="None" /></SelectTrigger>
+                <SelectTrigger><SelectValue placeholder={t("common.none")} /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="">None</SelectItem>
+                  <SelectItem value="">{t("common.none")}</SelectItem>
                   {locations.map((l) => <SelectItem key={l.id} value={String(l.id)}>{l.name}</SelectItem>)}
                 </SelectContent>
               </Select>
@@ -135,8 +137,8 @@ function RumorDialog({
           )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
+          <Button variant="outline" onClick={() => setOpen(false)}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={saving}>{saving ? t("common.saving") : t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -154,6 +156,7 @@ export function RumorsBoard({
   npcs: Pick<Npc, "id" | "name">[];
   locations: Pick<Location, "id" | "name">[];
 }) {
+  const t = useT();
   const [rumors, setRumors] = useState<Rumor[]>(initialRumors);
   const [hideFollowedUp, setHideFollowedUp] = useState(false);
 
@@ -171,18 +174,18 @@ export function RumorsBoard({
       });
       upsert(saved);
     } catch {
-      toast.error("Failed to update rumor");
+      toast.error(t("rumor.updateFailed"));
     }
   }
 
   async function remove(rumor: Rumor) {
-    if (!confirm("Delete this rumor?")) return;
+    if (!confirm(t("rumor.deleteConfirm"))) return;
     try {
       await api.delete(`/api/rumors/${rumor.id}`);
       setRumors((prev) => prev.filter((x) => x.id !== rumor.id));
-      toast.success("Rumor deleted");
+      toast.success(t("rumor.deleted"));
     } catch {
-      toast.error("Failed to delete rumor");
+      toast.error(t("rumor.deleteFailed"));
     }
   }
 
@@ -208,7 +211,7 @@ export function RumorsBoard({
             onChange={(e) => setHideFollowedUp(e.target.checked)}
             className="rounded"
           />
-          Hide followed-up
+          {t("rumor.hideFollowed")}
         </label>
         <div className="flex flex-wrap items-center gap-2">
           <BulkToolbar selection={selection} total={visible.length} onDelete={deleteMany} />
@@ -219,7 +222,7 @@ export function RumorsBoard({
             onSaved={upsert}
             trigger={
               <Button data-create-trigger size="sm">
-                <Plus className="size-4" /> Add Rumor
+                <Plus className="size-4" /> {t("rumor.addButton")}
               </Button>
             }
           />
@@ -229,8 +232,8 @@ export function RumorsBoard({
       {visible.length === 0 ? (
         <EmptyState
           icon={MessageCircleQuestion}
-          title="No rumors yet"
-          description="Track rumors and gossip the party hears, and mark them as followed up once investigated."
+          title={t("rumor.none")}
+          description={t("rumor.noneHint")}
         />
       ) : (
         <ul className="space-y-3">
@@ -249,8 +252,8 @@ export function RumorsBoard({
                 <div className="flex items-start gap-3">
                   <button
                     onClick={() => toggleFollowedUp(rumor)}
-                    title={rumor.isFollowedUp ? "Mark as open" : "Mark as followed up"}
-                    aria-label={rumor.isFollowedUp ? "Mark as open" : "Mark as followed up"}
+                    title={rumor.isFollowedUp ? t("rumor.markOpen") : t("rumor.markFollowed")}
+                    aria-label={rumor.isFollowedUp ? t("rumor.markOpen") : t("rumor.markFollowed")}
                     className={`mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border transition-colors ${
                       rumor.isFollowedUp
                         ? "border-green-500 bg-green-500/20 text-green-400"
@@ -265,15 +268,16 @@ export function RumorsBoard({
                     </p>
                     {(rumor.source || sourceNpc || sourceLoc) && (
                       <p className="mt-1 text-xs text-muted-foreground">
-                        Source:{" "}
-                        {[rumor.source, sourceNpc && `NPC: ${sourceNpc}`, sourceLoc && `Location: ${sourceLoc}`]
+                        {t("rumor.source", {
+                          sources: [rumor.source, sourceNpc && t("rumor.sourceNpc", { name: sourceNpc }), sourceLoc && t("rumor.sourcePlace", { name: sourceLoc })]
                           .filter(Boolean)
-                          .join(" · ")}
+                          .join(" · "),
+                        })}
                       </p>
                     )}
                     {rumor.isFollowedUp && (
                       <Badge className="mt-1 bg-green-500/15 text-green-400 border-green-500/20 text-xs">
-                        Followed up
+                        {t("rumor.followedUp")}
                       </Badge>
                     )}
                   </div>
@@ -291,7 +295,7 @@ export function RumorsBoard({
                       rumorId={rumor.id}
                       onSaved={upsert}
                       trigger={
-                        <Button variant="ghost" size="icon" className="size-7" aria-label="Edit rumor">
+                        <Button variant="ghost" size="icon" className="size-7" aria-label={t("rumor.editLabel")}>
                           <Pencil className="size-3.5" />
                         </Button>
                       }
@@ -301,7 +305,7 @@ export function RumorsBoard({
                       size="icon"
                       className="size-7 text-danger hover:text-danger"
                       onClick={() => remove(rumor)}
-                      aria-label="Delete rumor"
+                      aria-label={t("rumor.deleteLabel")}
                     >
                       <Trash2 className="size-3.5" />
                     </Button>

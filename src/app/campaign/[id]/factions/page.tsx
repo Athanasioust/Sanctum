@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { factions, npcs } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { FactionsBoard } from "@/components/factions/factions-board";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function FactionsPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const [list, npcOptions] = await Promise.all([
     db.select().from(factions).where(eq(factions.campaignId, campaignId)).orderBy(asc(factions.name)),
@@ -25,8 +27,8 @@ export default async function FactionsPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Factions"
-        description="The powers and organisations shaping your world."
+        title={t("nav.factions")}
+        description={t("faction.pageHint")}
         icon={Flag}
       />
       <FactionsBoard campaignId={campaignId} initialFactions={list} npcs={npcOptions} />

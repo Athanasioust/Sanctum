@@ -16,6 +16,7 @@ import {
 } from "@/lib/weapon-mastery";
 import { cn } from "@/lib/utils";
 import type { Character, MulticlassEntry } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /**
  * 2024 weapon mastery picker.
@@ -25,6 +26,7 @@ import type { Character, MulticlassEntry } from "@/db/schema";
  * 2014 table never sees it.
  */
 export function WeaponMasterySection({ character }: { character: Character }) {
+  const t = useT();
   const router = useRouter();
   const { rulebooks } = useCampaignOptions();
   const [pending, setPending] = useState(false);
@@ -55,7 +57,7 @@ export function WeaponMasterySection({ character }: { character: Character }) {
       ? chosen.filter((m) => m !== name)
       : [...chosen, name];
     if (next.length > best.count) {
-      toast.error(`${best.className} ${best.level} knows ${best.count} mastery properties.`);
+      toast.error(t.n("mastery.tooMany", best.count, { className: best.className, level: best.level }));
       return;
     }
     setChosen(next);
@@ -65,7 +67,7 @@ export function WeaponMasterySection({ character }: { character: Character }) {
       router.refresh();
     } catch {
       setChosen(chosen);
-      toast.error("Failed to save weapon masteries");
+      toast.error(t("mastery.failed"));
     } finally {
       setPending(false);
     }
@@ -75,15 +77,14 @@ export function WeaponMasterySection({ character }: { character: Character }) {
     <div className="rounded-xl border border-border bg-card p-4">
       <div className="mb-1 flex flex-wrap items-center gap-2">
         <Swords className="size-4 text-primary" />
-        <h3 className="font-medium">Weapon Mastery</h3>
+        <h3 className="font-medium">{t("mastery.title")}</h3>
         <Badge variant="secondary">2024</Badge>
         <span className="ml-auto text-sm text-muted-foreground">
-          {chosen.length} / {best.count} chosen
+          {t("mastery.chosen", { chosen: chosen.length, count: best.count })}
         </span>
       </div>
       <p className="mb-3 text-xs text-muted-foreground">
-        {best.className} {best.level} knows {best.count} mastery{" "}
-        {best.count === 1 ? "property" : "properties"}.
+        {t.n("mastery.tooMany", best.count, { className: best.className, level: best.level })}
       </p>
 
       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">

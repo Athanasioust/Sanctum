@@ -1,6 +1,7 @@
 import { UserPlus } from "lucide-react";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { CharacterForm } from "@/components/characters/character-form";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,12 +15,13 @@ export default async function NewCharacterAdvancedPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   return (
     <PageContainer>
       <PageHeader
-        title="New Character: full form"
-        description="Every field on the sheet, nothing filled in for you."
+        title={t("page.char.newFull")}
+        description={t("page.char.newFullHint")}
         icon={UserPlus}
       />
       <CharacterForm campaignId={campaignId} />

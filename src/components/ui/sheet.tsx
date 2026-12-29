@@ -3,6 +3,7 @@
 import * as React from "react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 
+import { useT } from "@/components/i18n/i18n-provider"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
@@ -50,14 +51,12 @@ function SheetContent({
   children,
   side = "right",
   showCloseButton = true,
-  closeLabel = "Close",
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left"
   showCloseButton?: boolean
-  /** Screen-reader text for the close button, for translated sheets. */
-  closeLabel?: string
 }) {
+  const t = useT()
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -80,7 +79,7 @@ function SheetContent({
             >
               <XIcon
               />
-              <span className="sr-only">{closeLabel}</span>
+              <span className="sr-only">{t("action.close")}</span>
             </Button>
           </SheetPrimitive.Close>
         )}

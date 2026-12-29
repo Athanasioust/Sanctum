@@ -14,11 +14,14 @@ import {
 } from "@/lib/dnd";
 import type { AbilityKey } from "@/lib/constants";
 import type { Npc, StatBlockAction } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
 
 /** A named d20 check with its bonus, e.g. a monster's proficient save or skill. */
 type NamedCheck = { name: string; bonus: number };
 
 export function StatBlock({ npc }: { npc: Npc }) {
+  const t = useT();
   const prof = proficiencyBonusForCR(npc.challengeRating || "0");
   const scores: Record<AbilityKey, number> = {
     str: npc.str, dex: npc.dex, con: npc.con, int: npc.int, wis: npc.wis, cha: npc.cha,
@@ -27,17 +30,17 @@ export function StatBlock({ npc }: { npc: Npc }) {
   const saves: NamedCheck[] = ABILITIES.filter((a) =>
     npc.savingThrowProficiencies.includes(a.key),
   ).map((a) => ({
-    name: `${a.short} save`,
+    name: t("char.abilitySave", { ability: a.short }),
     bonus: abilityModifier(scores[a.key]) + prof,
   }));
   const skills: NamedCheck[] = SKILLS.filter((s) =>
     npc.skillProficiencies.includes(s.key),
   ).map((s) => ({
-    name: s.label,
+    name: term(t, "skill", s.key),
     bonus: abilityModifier(scores[s.ability]) + prof,
   }));
 
-  const typeLine = [npc.size, npc.race || (npc.type === "monster" ? "monster" : "NPC"), npc.alignment]
+  const typeLine = [npc.size && term(t, "size", npc.size), npc.race || (npc.type === "monster" ? t("npc.kindMonster") : t("atlas.link.npc")), npc.alignment && term(t, "alignment", npc.alignment)]
     .filter(Boolean)
     .join(", ");
 
@@ -51,7 +54,7 @@ export function StatBlock({ npc }: { npc: Npc }) {
           ))}
           {npc.exhaustionLevel > 0 ? (
             <Badge className="bg-destructive/20 text-red-200">
-              Exhaustion {npc.exhaustionLevel}: {EXHAUSTION_EFFECTS[npc.exhaustionLevel]}
+              {t("char.exhaustionEffect", { level: npc.exhaustionLevel, effect: EXHAUSTION_EFFECTS[npc.exhaustionLevel] })}
             </Badge>
           ) : null}
         </div>
@@ -61,10 +64,10 @@ export function StatBlock({ npc }: { npc: Npc }) {
         <p className="text-sm italic text-muted-foreground">{typeLine}</p>
 
         <div className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="Armor Class" value={npc.armorClass} />
-          <Stat label="Hit Points" value={`${npc.hpMax}`} />
-          <Stat label="Speed" value={npc.speed} />
-          <Stat label="Challenge" value={npc.challengeRating ? `${npc.challengeRating} (${npc.experiencePoints.toLocaleString()} XP)` : "-"} />
+          <Stat label={t("char.armorClass")} value={npc.armorClass} />
+          <Stat label={t("sheet.hitPoints")} value={`${npc.hpMax}`} />
+          <Stat label={t("char.speed")} value={npc.speed} />
+          <Stat label={t("npc.challenge")} value={npc.challengeRating ? `${npc.challengeRating} (${t.num(npc.experiencePoints)} XP)` : "-"} />
         </div>
 
         <HpBar current={npc.hpCurrent} max={npc.hpMax} />
@@ -80,11 +83,11 @@ export function StatBlock({ npc }: { npc: Npc }) {
                 onClick={() =>
                   rollDice({
                     formula: checkFormula(mod),
-                    label: `${a.label} check`,
+                    label: t("char.abilityCheck", { ability: term(t, "ability", a.key) }),
                     actorName: npc.name,
                   })
                 }
-                title={`Roll a ${a.label} check`}
+                title={t("char.rollCheck", { ability: term(t, "ability", a.key) })}
                 className="rounded-lg py-1 text-center transition-colors hover:bg-primary/10"
               >
                 <p className="text-xs font-semibold uppercase text-muted-foreground">{a.short}</p>
@@ -96,25 +99,25 @@ export function StatBlock({ npc }: { npc: Npc }) {
         </div>
 
         <dl className="space-y-1.5 text-sm">
-          {saves.length > 0 ? <CheckLine term="Saving Throws" checks={saves} actorName={npc.name} /> : null}
-          {skills.length > 0 ? <CheckLine term="Skills" checks={skills} actorName={npc.name} /> : null}
-          {npc.resistances.length > 0 ? <Line term="Resistances" desc={npc.resistances.join(", ")} /> : null}
-          {npc.immunities.length > 0 ? <Line term="Immunities" desc={npc.immunities.join(", ")} /> : null}
-          {npc.vulnerabilities.length > 0 ? <Line term="Vulnerabilities" desc={npc.vulnerabilities.join(", ")} /> : null}
-          {npc.senses.length > 0 ? <Line term="Senses" desc={npc.senses.join(", ")} /> : null}
-          {npc.languages.length > 0 ? <Line term="Languages" desc={npc.languages.join(", ")} /> : null}
+          {saves.length > 0 ? <CheckLine term={t("char.savingThrows")} checks={saves} actorName={npc.name} /> : null}
+          {skills.length > 0 ? <CheckLine term={t("char.skills")} checks={skills} actorName={npc.name} /> : null}
+          {npc.resistances.length > 0 ? <Line term={t("char.resistances")} desc={npc.resistances.map((d) => term(t, "damage", d)).join(", ")} /> : null}
+          {npc.immunities.length > 0 ? <Line term={t("char.immunities")} desc={npc.immunities.map((d) => term(t, "damage", d)).join(", ")} /> : null}
+          {npc.vulnerabilities.length > 0 ? <Line term={t("char.vulnerabilities")} desc={npc.vulnerabilities.map((d) => term(t, "damage", d)).join(", ")} /> : null}
+          {npc.senses.length > 0 ? <Line term={t("npc.senses")} desc={npc.senses.join(", ")} /> : null}
+          {npc.languages.length > 0 ? <Line term={t("char.languages")} desc={npc.languages.map((l) => term(t, "language", l)).join(", ")} /> : null}
         </dl>
       </div>
 
-      <ActionGroup title="Traits" entries={npc.traits} actorName={npc.name} />
-      <ActionGroup title="Actions" entries={npc.actions} actorName={npc.name} />
-      <ActionGroup title="Reactions" entries={npc.reactions} actorName={npc.name} />
-      <ActionGroup title="Legendary Actions" entries={npc.legendaryActions} actorName={npc.name} />
-      <ActionGroup title="Lair Actions" entries={npc.lairActions} actorName={npc.name} />
+      <ActionGroup title={t("npc.traits")} entries={npc.traits} actorName={npc.name} />
+      <ActionGroup title={t("npc.actions")} entries={npc.actions} actorName={npc.name} />
+      <ActionGroup title={t("npc.reactions")} entries={npc.reactions} actorName={npc.name} />
+      <ActionGroup title={t("npc.legendaryActions")} entries={npc.legendaryActions} actorName={npc.name} />
+      <ActionGroup title={t("combat.lairRow")} entries={npc.lairActions} actorName={npc.name} />
 
       {npc.notes ? (
         <div className="rounded-xl border border-border bg-card p-4">
-          <h3 className="mb-1 text-sm font-medium">DM Notes</h3>
+          <h3 className="mb-1 text-sm font-medium">{t("common.dmNotes")}</h3>
           <p className="whitespace-pre-wrap text-sm text-muted-foreground">{npc.notes}</p>
         </div>
       ) : null}

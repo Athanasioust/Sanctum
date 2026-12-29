@@ -28,6 +28,7 @@ import { useT } from "@/components/i18n/i18n-provider";
 import { api } from "@/lib/client";
 import { LOCATION_TYPES } from "@/lib/constants";
 import type { Location } from "@/db/schema";
+import { term } from "@/lib/i18n/terms";
 
 type Option = { id: number; name: string };
 
@@ -89,7 +90,7 @@ export function LocationDialog({
       return;
     }
     if (!form.name.trim()) {
-      toast.error("Name is required");
+      toast.error(t("atlas.nameRequired"));
       return;
     }
     const ok = await autosave.flush();
@@ -103,18 +104,18 @@ export function LocationDialog({
 
   async function save() {
     if (!form.name.trim()) {
-      toast.error("Name is required");
+      toast.error(t("atlas.nameRequired"));
       return;
     }
     setPending(true);
     try {
       if (location) await api.patch(`/api/locations/${location.id}`, payload);
       else await api.post("/api/locations", payload);
-      toast.success(location ? "Location saved" : "Location created");
+      toast.success(location ? t("location.saved") : t("location.created"));
       setOpen(false);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
@@ -127,38 +128,38 @@ export function LocationDialog({
       <DialogTrigger asChild>
         {trigger ?? (
           <Button>
-            <Plus className="size-4" /> New Location
+            <Plus className="size-4" /> {t("location.newButton")}
           </Button>
         )}
       </DialogTrigger>
       <DialogContent guardUnsaved={!location} className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>{location ? "Edit location" : "New location"}</DialogTitle>
+          <DialogTitle>{location ? t("location.edit") : t("location.new")}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Name" required>
+          <Field label={t("common.name")} required>
             <Input value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Type">
+            <Field label={t("common.type")}>
               <Select value={form.type} onValueChange={(v) => set("type", v)}>
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  {LOCATION_TYPES.map((t) => <SelectItem key={t} value={t} className="capitalize">{t}</SelectItem>)}
+                  {LOCATION_TYPES.map((v) => <SelectItem key={v} value={v} className="capitalize">{term(t, "place", v)}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
-            <Field label="Parent location">
+            <Field label={t("location.parent")}>
               <Select value={form.parentLocationId} onValueChange={(v) => set("parentLocationId", v)}>
                 <SelectTrigger className="w-full"><SelectValue placeholder="-" /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">None (top level)</SelectItem>
+                  <SelectItem value="none">{t("location.noParent")}</SelectItem>
                   {selectableParents.map((o) => <SelectItem key={o.id} value={String(o.id)}>{o.name}</SelectItem>)}
                 </SelectContent>
               </Select>
             </Field>
           </div>
-          <Field label="Description">
+          <Field label={t("common.description")}>
             <Textarea
               value={form.description}
               onChange={(e) => set("description", e.target.value)}
@@ -166,7 +167,7 @@ export function LocationDialog({
               rows={3}
             />
           </Field>
-          <Field label="Notes" hint={t("location.notesHint")}>
+          <Field label={t("common.notes")} hint={t("location.notesHint")}>
             <Textarea
               value={form.notes}
               onChange={(e) => set("notes", e.target.value)}
@@ -182,8 +183,8 @@ export function LocationDialog({
           </DialogFooter>
         ) : (
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-            <Button onClick={save} disabled={pending}>{pending ? "Saving…" : "Save"}</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+            <Button onClick={save} disabled={pending}>{pending ? t("common.saving") : t("action.save")}</Button>
           </DialogFooter>
         )}
       </DialogContent>

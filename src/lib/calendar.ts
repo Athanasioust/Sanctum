@@ -1,4 +1,5 @@
 import type { CustomCalendarConfig } from "@/db/schema";
+import type { Translate } from "@/lib/i18n";
 
 /** A date in a custom in-world calendar. monthIndex is 0-based. */
 export type CustomDate = { year: number; monthIndex: number; day: number };
@@ -23,10 +24,11 @@ export function parseCustomDate(value: string | null | undefined): CustomDate | 
 export function formatCustomDate(
   d: CustomDate,
   config: CustomCalendarConfig,
+  t: Translate,
 ): string {
   const month = config.months[d.monthIndex];
   const label = config.yearLabel ? ` ${config.yearLabel}` : "";
-  return `${d.day} ${month?.name ?? `Month ${d.monthIndex + 1}`}, ${d.year}${label}`;
+  return `${d.day} ${month?.name ?? t("calendar.monthN", { number: d.monthIndex + 1 })}, ${d.year}${label}`;
 }
 
 export function daysInCustomYear(config: CustomCalendarConfig): number {

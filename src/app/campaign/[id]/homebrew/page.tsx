@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { homebrewFeats, homebrewSpells, magicItems, npcs } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { HomebrewManager } from "@/components/homebrew/homebrew-manager";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function HomebrewPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
 
   const [spells, feats, homebrewMonsters, homebrewItems] = await Promise.all([
@@ -38,8 +40,8 @@ export default async function HomebrewPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Homebrew"
-        description="Your own spells, feats, monsters and items, living alongside the SRD content."
+        title={t("nav.homebrew")}
+        description={t("hb.pageHint")}
         icon={FlaskConical}
       />
       <HomebrewManager

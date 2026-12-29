@@ -119,6 +119,8 @@ import { portraitKey } from "@/lib/portrait-key";
 import { applyHpDelta, concentrationDc } from "@/lib/combat-hp";
 import { announceCombatChange, useCombatChanges } from "@/lib/combat-sync";
 import type { CombatParticipant, CombatLogEntry, Encounter, EncounterPlan } from "@/db/schema";
+import { Rich } from "@/components/i18n/rich";
+import { formatModifier } from "@/lib/dnd";
 
 export type Addable = {
   id: number;
@@ -309,13 +311,13 @@ export function CombatTracker({
       setLogEntries((prev) => [...prev, entry]);
       changed();
     } catch {
-      toast.error("Failed to log action");
+      toast.error(t("combat.logFailed"));
     }
   }
 
   function logHpDelta(name: string, delta: number) {
-    if (delta < 0) addLogEntry("", `${-delta} dmg to ${name}`, "");
-    else if (delta > 0) addLogEntry("", `${delta} HP restored to ${name}`, "");
+    if (delta < 0) addLogEntry("", t("combat.logDamage", { amount: -delta, name }), "");
+    else if (delta > 0) addLogEntry("", t("combat.logHeal", { amount: delta, name }), "");
   }
 
   function scheduleHpSave(id: number, patch: Partial<CombatParticipant>) {
@@ -336,7 +338,7 @@ export function CombatTracker({
         api
           .patch(`/api/participants/${id}`, patch)
           .then(changed)
-          .catch(() => toast.error("Failed to save HP"));
+          .catch(() => toast.error(t("combat.hpFailed")));
       }, 400),
     );
   }
@@ -368,7 +370,7 @@ export function CombatTracker({
       const dmgDealt = p.hpCurrent - hpCurrent + (p.hpTemp - hpTemp);
       const dc = concentrationDc(dmgDealt);
       toast.warning(
-        `${p.name} is concentrating on ${p.concentrationSpell}! CON save DC ${dc}`,
+        t("aoe.concentrating", { name: p.name, spell: p.concentrationSpell, dc }),
         { duration: 6000 },
       );
     }
@@ -393,7 +395,7 @@ export function CombatTracker({
       await api.patch(`/api/participants/${id}`, patch);
       changed();
     } catch {
-      toast.error("Failed to save change");
+      toast.error(t("combat.changeFailed"));
     }
   }
 
@@ -402,7 +404,7 @@ export function CombatTracker({
       await api.patch(`/api/encounters/${encounter.id}`, patch);
       changed();
     } catch {
-      toast.error("Failed to update encounter");
+      toast.error(t("combat.updateFailed"));
     }
   }
 
@@ -442,7 +444,7 @@ export function CombatTracker({
 
   async function addParticipant(input: AddInput) {
     const count = Math.max(1, Math.min(30, Math.round(input.count ?? 1)));
-    const base = input.name.trim() || "Combatant";
+    const base = input.name.trim() || t("combat.combatant");
     const taken = new Set(partsRef.current.map((p) => p.name));
     const groupId = input.group && count > 1 ? crypto.randomUUID() : null;
 
@@ -474,11 +476,11 @@ export function CombatTracker({
       changed();
       toast.success(
         created.length > 1
-          ? `Added ${created.length} × ${base}`
-          : `Added ${created[0]?.name ?? base}`,
+          ? t("combat.addedMany", { count: created.length, name: base })
+          : t("feat.added", { name: created[0]?.name ?? base }),
       );
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add combatant");
+      toast.error(err instanceof Error ? err.message : t("combat.addFailed"));
     }
   }
 
@@ -489,7 +491,7 @@ export function CombatTracker({
     );
     const missing = addableCharacters.filter((c) => !present.has(c.id));
     if (missing.length === 0) {
-      toast.info("All player characters are already in this encounter");
+      toast.info(t("combat.allPcsIn"));
       return;
     }
     try {
@@ -507,9 +509,9 @@ export function CombatTracker({
       const created = await api.post<CombatParticipant[]>("/api/participants", payloads);
       setParts((prev) => [...prev, ...created]);
       changed();
-      toast.success(`Added ${created.length} player character${created.length > 1 ? "s" : ""}`);
+      toast.success(t.n("combat.pcsAdded", created.length));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to add party");
+      toast.error(err instanceof Error ? err.message : t("combat.partyFailed"));
     }
   }
 
@@ -519,7 +521,7 @@ export function CombatTracker({
       await api.delete(`/api/participants/${id}`);
       changed();
     } catch {
-      toast.error("Failed to remove combatant");
+      toast.error(t("combat.removeFailed"));
     }
   }
 
@@ -532,7 +534,7 @@ export function CombatTracker({
       ),
     )
       .then(changed)
-      .catch(() => toast.error("Failed to save order"));
+      .catch(() => toast.error(t("combat.orderFailed")));
   }
 
   /** Rows are dragged a slot at a time, so a group moves as one block. */
@@ -589,9 +591,9 @@ export function CombatTracker({
       ),
     )
       .then(changed)
-      .catch(() => toast.error("Failed to save initiative"));
+      .catch(() => toast.error(t("combat.initiativeFailed")));
     saveEncounter({ ...start, roundNumber: 1 });
-    toast.success("Rolled initiative for NPCs & monsters");
+    toast.success(t("combat.npcsRolled"));
   }
 
   /** A group shares one initiative, so setting it on one member sets them all. */
@@ -621,6 +623,28 @@ export function CombatTracker({
   }
 
   const slots = turnSlots(parts);
+
+  /** What a screen reader says while a combatant is moved with the keyboard. */
+  const dragAccessibility = (() => {
+    const order = slots.flatMap((s) => (s.kind === "creatures" ? [slotKey(s, parts)] : []));
+    const name = (id: string | number) => {
+      const slot = slots.find((s) => s.kind === "creatures" && slotKey(s, parts) === id);
+      const first = slot?.kind === "creatures" ? parts.find((p) => p.id === slot.ids[0]) : undefined;
+      return first?.name ?? "";
+    };
+    const place = (id: string | number) => order.indexOf(id) + 1;
+    return {
+      screenReaderInstructions: { draggable: t("a11y.dragHelp") },
+      announcements: {
+        onDragStart: ({ active }: Pick<DragEndEvent, "active">) => t("a11y.dragStart", { name: name(active.id) }),
+        onDragOver: ({ active, over }: Pick<DragEndEvent, "active" | "over">) =>
+          over ? t("a11y.dragOver", { name: name(active.id), place: place(over.id) }) : undefined,
+        onDragEnd: ({ active, over }: Pick<DragEndEvent, "active" | "over">) =>
+          over ? t("a11y.dragEnd", { name: name(active.id), place: place(over.id) }) : t("a11y.dragCancel"),
+        onDragCancel: () => t("a11y.dragCancel"),
+      },
+    };
+  })();
   const currentSlot = currentSlotIndex(slots, turnIndex, lairActive);
   const progress = actedProgress(slots, parts);
 
@@ -653,7 +677,7 @@ export function CombatTracker({
       if (next === p.conditions) continue;
       savePart(id, { conditions: next });
       for (const name of expired) {
-        addLogEntry(p.name, `${name} ends`, "");
+        addLogEntry(p.name, t("combat.logEnds", { name }), "");
         const text = t(autoRemove ? "conditions.endedToast" : "conditions.expiredToast")
           .replace("{condition}", name)
           .replace("{name}", p.name);
@@ -742,7 +766,7 @@ export function CombatTracker({
     if (!p || p.legendaryActionsUsed >= p.legendaryActionsMax) return;
     const used = p.legendaryActionsUsed + 1;
     savePart(id, { legendaryActionsUsed: used });
-    addLogEntry(p.name, "Legendary action", `${p.legendaryActionsMax - used}/${p.legendaryActionsMax} left`);
+    addLogEntry(p.name, t("combat.logLegendary"), `${p.legendaryActionsMax - used}/${p.legendaryActionsMax} left`);
   }
 
   function refundLegendary(id: number) {
@@ -756,7 +780,7 @@ export function CombatTracker({
     if (!p) return;
     const reactionAvailable = !p.reactionAvailable;
     savePart(id, { reactionAvailable });
-    if (!reactionAvailable) addLogEntry(p.name, "Reaction", "");
+    if (!reactionAvailable) addLogEntry(p.name, t("combat.reaction"), "");
   }
 
   /* ---------------------------------------------------------------------- */
@@ -859,7 +883,7 @@ export function CombatTracker({
   async function endEncounter() {
     await api.patch(`/api/encounters/${encounter.id}`, { status: "completed" });
     changed();
-    toast.success("Encounter ended");
+    toast.success(t("combat.ended"));
     router.refresh();
   }
 
@@ -873,7 +897,7 @@ export function CombatTracker({
       <div data-tour="combat-tracker" className="flex flex-col gap-3 rounded-xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-4">
           <div className="text-center">
-            <p className="text-xs uppercase text-muted-foreground">Round</p>
+            <p className="text-xs uppercase text-muted-foreground">{t("common.round")}</p>
             <p className="font-heading text-2xl font-semibold tabular-nums">{round}</p>
             {progress.total > 0 ? (
               <p
@@ -888,11 +912,11 @@ export function CombatTracker({
             ) : null}
           </div>
           <div className="flex items-center gap-1">
-            <Button size="icon" variant="outline" onClick={prevTurn} aria-label="Previous turn">
+            <Button size="icon" variant="outline" onClick={prevTurn} aria-label={t("shortcuts.previousTurn")}>
               <ChevronLeft className="size-4" />
             </Button>
             <Button onClick={nextTurn}>
-              Next turn <ChevronRight className="size-4" />
+              {t("shortcuts.nextTurn")} <ChevronRight className="size-4" />
             </Button>
           </div>
           <LiveDifficulty
@@ -907,16 +931,16 @@ export function CombatTracker({
             variant="outline"
             onClick={rollAll}
             disabled={parts.length === 0}
-            title="Rolls initiative for NPCs & monsters only; players type their own"
+            title={t("combat.rollNpcsHint")}
           >
-            <Dices className="size-4" /> Roll NPCs
+            <Dices className="size-4" /> {t("combat.rollNpcs")}
           </Button>
           <Button variant="outline" onClick={sortByInitiative} disabled={parts.length === 0}>
-            Sort
+            {t("combat.sort")}
           </Button>
           {addableCharacters.length > 0 ? (
             <Button variant="outline" onClick={addParty}>
-              <Users className="size-4" /> Add party
+              <Users className="size-4" /> {t("encounter.addParty")}
             </Button>
           ) : null}
           <AddCombatantMenu
@@ -936,7 +960,7 @@ export function CombatTracker({
           </Button>
           <SaveEncounterButton encounterId={encounter.id} name={encounter.name} />
           <Button variant="destructive" onClick={() => setEndOpen(true)}>
-            <Flag className="size-4" /> End
+            <Flag className="size-4" /> {t("combat.end")}
           </Button>
         </div>
       </div>
@@ -944,9 +968,9 @@ export function CombatTracker({
       {/* Turn order */}
       {parts.length === 0 ? (
         <div className="rounded-xl border border-dashed border-border bg-card/40 py-12 text-center">
-          <p className="text-muted-foreground">No combatants yet.</p>
+          <p className="text-muted-foreground">{t("combat.noCombatants")}</p>
           <p className="text-sm text-muted-foreground">
-            Add player characters, NPCs/monsters, or a quick creature to begin.
+            {t("combat.noCombatantsHint")}
           </p>
         </div>
       ) : (
@@ -954,6 +978,7 @@ export function CombatTracker({
           sensors={sensors}
           collisionDetection={closestCenter}
           modifiers={[restrictToVerticalAxis]}
+          accessibility={dragAccessibility}
           onDragEnd={onDragEnd}
         >
           <SortableContext
@@ -1013,9 +1038,9 @@ export function CombatTracker({
       <ConfirmDialog
         open={endOpen}
         onOpenChange={setEndOpen}
-        title="End this encounter?"
-        description="The encounter will be marked as completed. You can still view it afterwards."
-        confirmLabel="End encounter"
+        title={t("combat.endTitle")}
+        description={t("combat.endBody")}
+        confirmLabel={t("combat.endConfirm")}
         destructive
         onConfirm={endEncounter}
       />
@@ -1027,7 +1052,7 @@ export function CombatTracker({
           className="flex w-full items-center justify-between px-4 py-3 text-sm font-medium hover:bg-muted/40 rounded-xl"
         >
           <span className="flex items-center gap-2">
-            <ScrollText className="size-4 text-primary" /> Combat Log
+            <ScrollText className="size-4 text-primary" /> {t("combat.log")}
             {logEntries.length > 0 && (
               <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-xs text-primary">
                 {logEntries.length}
@@ -1078,11 +1103,11 @@ function LiveDifficulty({
   const is2024 = rating.ruleset === "2024";
   // 2024 bands are budgets (the most XP each may spend); 2014's are where each starts.
   const bands = rating.bands.map(
-    (b) => `${t(difficultyKey(b.band))} ${is2024 ? "≤ " : ""}${b.xp.toLocaleString()}`,
+    (b) => `${t(difficultyKey(b.band))} ${is2024 ? "≤ " : ""}${t.num(b.xp)}`,
   );
   if (is2024) {
     const high = rating.bands[rating.bands.length - 1].xp;
-    bands.push(`${t(difficultyKey("Deadly"))} > ${high.toLocaleString()}`);
+    bands.push(`${t(difficultyKey("Deadly"))} > ${t.num(high)}`);
   }
   return (
     <div
@@ -1100,7 +1125,7 @@ function LiveDifficulty({
       <p className={cn("text-sm font-semibold", DIFFICULTY_STYLES[rating.difficulty])}>
         {t(difficultyKey(rating.difficulty))}
         <span className="ml-1 font-normal text-muted-foreground tabular-nums">
-          {rating.comparedXp.toLocaleString()} XP
+          {t("combat.xp", { xp: rating.comparedXp })}
         </span>
       </p>
     </div>
@@ -1181,13 +1206,13 @@ function GroupRow({
           {...attributes}
           {...listeners}
           className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
-          aria-label="Drag to reorder"
+          aria-label={t("combat.reorder")}
         >
           <GripVertical className="size-5" />
         </button>
         <div className="flex items-center gap-1">
           <div className="flex w-12 flex-col items-center">
-            <span className="text-[10px] uppercase text-muted-foreground">Init</span>
+            <span className="text-[10px] uppercase text-muted-foreground">{t("combat.init")}</span>
             <Input
               value={lead.initiativeTotal}
               onChange={(e) => onSetInitiative(lead.id, Number(e.target.value || 0))}
@@ -1196,7 +1221,7 @@ function GroupRow({
             />
           </div>
           <div className="flex w-11 flex-col items-center">
-            <span className="text-[10px] uppercase text-muted-foreground">Mod</span>
+            <span className="text-[10px] uppercase text-muted-foreground">{t("combat.mod")}</span>
             <Input
               type="number"
               value={lead.initiativeMod}
@@ -1223,14 +1248,14 @@ function GroupRow({
               <span className="truncate font-medium">
                 {members.length}× {label}
               </span>
-              {isCurrent ? <Badge className="bg-primary text-primary-foreground">Turn</Badge> : null}
+              {isCurrent ? <Badge className="bg-primary text-primary-foreground">{t("common.turn")}</Badge> : null}
             </span>
             <span className="block text-xs text-muted-foreground">
               {t("combat.groupSummary")
                 .replace("{up}", String(up))
                 .replace("{down}", String(down))}
               {" · "}
-              <span className="tabular-nums">HP {hpNow}/{hpMax}</span>
+              <span className="tabular-nums">{t("combat.hpOf", { current: hpNow, max: hpMax })}</span>
             </span>
           </span>
         </button>
@@ -1309,6 +1334,7 @@ function ParticipantRow({
   /** Picked with the keyboard (↑/↓) as the target of +/-. */
   isSelected?: boolean;
 }) {
+  const t = useT();
   // Players type their own initiative; NPCs/monsters get a modifier the DM can
   // set, which "Roll NPCs" uses.
   const isNpc = p.entityType !== "character";
@@ -1341,7 +1367,7 @@ function ParticipantRow({
           {...attributes}
           {...listeners}
           className="cursor-grab text-muted-foreground hover:text-foreground active:cursor-grabbing"
-          aria-label="Drag to reorder"
+          aria-label={t("combat.reorder")}
         >
           <GripVertical className="size-5" />
         </button>
@@ -1351,23 +1377,23 @@ function ParticipantRow({
         {nested ? null : (
         <div className="flex items-center gap-1">
           <div className="flex w-12 flex-col items-center">
-            <span className="text-[10px] uppercase text-muted-foreground">Init</span>
+            <span className="text-[10px] uppercase text-muted-foreground">{t("combat.init")}</span>
             <Input
               value={p.initiativeTotal}
               onChange={(e) => onSetInitiative(p.id, Number(e.target.value || 0))}
               className="h-8 w-11 px-1 text-center text-sm tabular-nums"
-              title="Initiative total: players type their own roll here"
+              title={t("combat.initTotalHint")}
             />
           </div>
           {isNpc ? (
             <div className="flex w-11 flex-col items-center">
-              <span className="text-[10px] uppercase text-muted-foreground">Mod</span>
+              <span className="text-[10px] uppercase text-muted-foreground">{t("combat.mod")}</span>
               <Input
                 type="number"
                 value={p.initiativeMod}
                 onChange={(e) => onSetInitiativeMod(p.id, Number(e.target.value || 0))}
                 className="h-8 w-11 px-1 text-center text-sm tabular-nums"
-                title="Initiative modifier, added to the d20 when you roll NPCs"
+                title={t("combat.initModHint")}
               />
             </div>
           ) : null}
@@ -1380,7 +1406,7 @@ function ParticipantRow({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <EditableName participant={p} isDown={isDown} onSave={onSave} />
-            {isCurrent ? <Badge className="bg-primary text-primary-foreground">Turn</Badge> : null}
+            {isCurrent ? <Badge className="bg-primary text-primary-foreground">{t("common.turn")}</Badge> : null}
             {nested ? null : (
               <ActedToggle acted={p.hasActed} onToggle={() => onToggleActed(p.id)} />
             )}
@@ -1392,11 +1418,11 @@ function ParticipantRow({
             ) : null}
             {isDown ? (
               <Badge variant="destructive" className="gap-1">
-                <Skull className="size-3" /> Down
+                <Skull className="size-3" /> {t("player.down")}
               </Badge>
             ) : null}
             {isBloodied ? (
-              <Badge className="bg-orange-500/20 text-orange-300">Bloodied</Badge>
+              <Badge className="bg-orange-500/20 text-orange-300">{t("player.bloodied")}</Badge>
             ) : null}
           </div>
           <div className="mt-1 flex flex-wrap gap-1">
@@ -1410,7 +1436,7 @@ function ParticipantRow({
               />
             ))}
             {p.exhaustionLevel > 0 ? (
-              <Badge className="bg-destructive/20 text-red-200 text-xs">Exhaustion {p.exhaustionLevel}</Badge>
+              <Badge className="bg-destructive/20 text-red-200 text-xs">{t("char.exhaustionN", { level: p.exhaustionLevel })}</Badge>
             ) : null}
             {p.concentrationSpell ? (
               <Badge className="bg-blue-500/15 text-blue-300 border-blue-500/20 text-xs gap-1">
@@ -1442,7 +1468,7 @@ function ParticipantRow({
               max={p.hpMax}
               step={1}
               onValueChange={([v]) => onSetHpCurrent(p.id, v)}
-              aria-label={`Set ${p.name} HP`}
+              aria-label={t("combat.setHp", { name: p.name })}
             />
           ) : null}
         </div>
@@ -1464,8 +1490,8 @@ function ParticipantRow({
             onClick={() =>
               rollDice({ formula: "1d20", label: `${p.name} d20`, actorName: p.name })
             }
-            aria-label={`Roll a d20 for ${p.name}`}
-            title="Roll a d20 for this combatant"
+            aria-label={t("combat.rollD20For", { name: p.name })}
+            title={t("combat.rollD20")}
           >
             <Dices className="size-4" />
           </Button>
@@ -1474,7 +1500,7 @@ function ParticipantRow({
             variant="ghost"
             className="size-8 text-muted-foreground hover:text-danger"
             onClick={() => setConfirmOpen(true)}
-            aria-label="Remove"
+            aria-label={t("action.remove")}
           >
             <Trash2 className="size-4" />
           </Button>
@@ -1491,7 +1517,7 @@ function ParticipantRow({
             max={p.hpMax}
             step={1}
             onValueChange={([v]) => onSetHpCurrent(p.id, v)}
-            aria-label={`Set ${p.name} HP`}
+            aria-label={t("combat.setHp", { name: p.name })}
           />
         ) : null}
       </div>
@@ -1503,9 +1529,9 @@ function ParticipantRow({
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`Remove ${p.name}?`}
-        description="They will be removed from this encounter."
-        confirmLabel="Remove"
+        title={t("combat.removeTitle", { name: p.name })}
+        description={t("combat.removeBody")}
+        confirmLabel={t("action.remove")}
         onConfirm={() => onRemove(p.id)}
       />
     </div>
@@ -1530,7 +1556,7 @@ function LairRow({ isCurrent, onUse }: { isCurrent: boolean; onUse: () => void }
       )}
     >
       <div className="flex w-12 flex-col items-center">
-        <span className="text-[10px] uppercase text-muted-foreground">Init</span>
+        <span className="text-[10px] uppercase text-muted-foreground">{t("combat.init")}</span>
         <span className="text-sm tabular-nums">20</span>
       </div>
       <Castle className={cn("size-4", isCurrent ? "animate-pulse text-amber-400" : "text-primary")} />
@@ -1771,8 +1797,8 @@ function BossDialog({
           </label>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={save}>Save</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)}>{t("action.cancel")}</Button>
+          <Button onClick={save}>{t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -1793,6 +1819,7 @@ function EditableName({
   isDown: boolean;
   onSave: (id: number, patch: Partial<CombatParticipant>) => void;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(p.name);
 
@@ -1821,7 +1848,7 @@ function EditableName({
         }}
         maxLength={120}
         className="h-7 w-44 px-2 text-sm font-medium"
-        aria-label="Combatant name"
+        aria-label={t("combat.combatantName")}
       />
     );
   }
@@ -1829,7 +1856,7 @@ function EditableName({
   return (
     <button
       onClick={begin}
-      title="Click to rename"
+      title={t("combat.renameHint")}
       className={cn(
         "group flex items-center gap-1.5 rounded px-1 -mx-1 text-left font-medium hover:bg-accent",
         isDown && "text-muted-foreground line-through",
@@ -1848,17 +1875,18 @@ function DeathSaves({
   participant: CombatParticipant;
   onSave: (id: number, patch: Partial<CombatParticipant>) => void;
 }) {
+  const t = useT();
   return (
     <div className="mt-2 flex flex-wrap items-center gap-4 rounded-lg bg-destructive/10 px-3 py-2">
-      <span className="text-xs font-medium text-red-200">Death Saves</span>
+      <span className="text-xs font-medium text-red-200">{t("combat.deathSaves")}</span>
       <Pips
-        label="Successes"
+        label={t("combat.successes")}
         color="bg-success"
         count={p.deathSaveSuccesses}
         onChange={(n) => onSave(p.id, { deathSaveSuccesses: n })}
       />
       <Pips
-        label="Failures"
+        label={t("combat.failures")}
         color="bg-destructive"
         count={p.deathSaveFailures}
         onChange={(n) => onSave(p.id, { deathSaveFailures: n })}
@@ -1907,17 +1935,18 @@ function HpStepper({
   participantId: number;
   onAdjustHp: (id: number, delta: number) => void;
 }) {
+  const t = useT();
   return (
     <div className="flex items-center gap-0.5">
       <HoldRepeatButton
-        ariaLabel="Damage 1 (hold for faster)"
+        ariaLabel={t("combat.damage1")}
         className="text-muted-foreground hover:text-danger"
         onStep={(magnitude) => onAdjustHp(participantId, -magnitude)}
       >
         <Minus className="size-4" />
       </HoldRepeatButton>
       <HoldRepeatButton
-        ariaLabel="Heal 1 (hold for faster)"
+        ariaLabel={t("combat.heal1")}
         className="text-muted-foreground hover:text-success"
         onStep={(magnitude) => onAdjustHp(participantId, magnitude)}
       >
@@ -1997,6 +2026,7 @@ function HpDialog({
   onSave: (id: number, patch: Partial<CombatParticipant>) => void;
   onAdjustHp: (id: number, delta: number) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
   const [temp, setTemp] = useState("");
@@ -2021,13 +2051,13 @@ function HpDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="icon" variant="ghost" className="size-8" aria-label="Adjust HP">
+        <Button size="icon" variant="ghost" className="size-8" aria-label={t("combat.adjustHp")}>
           <Heart className="size-4 text-danger" />
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>{p.name}: HP</DialogTitle>
+          <DialogTitle>{t("combat.hpTitle", { name: p.name })}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <HpBar current={p.hpCurrent} max={p.hpMax} temp={p.hpTemp} />
@@ -2036,22 +2066,22 @@ function HpDialog({
               type="number"
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
-              placeholder="Amount"
+              placeholder={t("combat.amount")}
               autoFocus
             />
             <div className="grid grid-cols-2 gap-2">
               <Button variant="destructive" onClick={() => apply("damage")}>
-                <Heart className="size-4" /> Damage
+                <Heart className="size-4" /> {t("aoe.damage")}
               </Button>
               <Button className="bg-success text-success-foreground hover:bg-success/90" onClick={() => apply("heal")}>
-                <ShieldPlus className="size-4" /> Heal
+                <ShieldPlus className="size-4" /> {t("combat.heal")}
               </Button>
             </div>
           </div>
-          <Field label="Set temporary HP">
+          <Field label={t("combat.setTempHp")}>
             <div className="flex gap-2">
               <Input type="number" value={temp} onChange={(e) => setTemp(e.target.value)} placeholder={String(p.hpTemp)} />
-              <Button variant="outline" onClick={applyTemp}>Set</Button>
+              <Button variant="outline" onClick={applyTemp}>{t("common.set")}</Button>
             </div>
           </Field>
         </div>
@@ -2189,13 +2219,13 @@ function ConditionsDialog({
       }}
     >
       <DialogTrigger asChild>
-        <Button size="icon" variant="ghost" className="size-8" aria-label="Conditions">
+        <Button size="icon" variant="ghost" className="size-8" aria-label={t("char.conditionsTitle")}>
           <Plus className="size-4" />
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{p.name}: Conditions</DialogTitle>
+          <DialogTitle>{t("combat.conditionsTitle", { name: p.name })}</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
           <CheckboxGroup
@@ -2261,20 +2291,20 @@ function ConditionsDialog({
               </label>
             </div>
           ) : null}
-          <Field label="Exhaustion Level">
+          <Field label={t("char.exhaustionLevel")}>
             <Select value={String(exhaustion)} onValueChange={(v) => setExhaustion(Number(v))}>
               <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {Object.entries(EXHAUSTION_EFFECTS).map(([lvl, eff]) => (
-                  <SelectItem key={lvl} value={lvl}>{lvl}: {eff}</SelectItem>
+                  <SelectItem key={lvl} value={lvl}>{lvl}: {lvl === "0" ? t("char.noExhaustion") : eff}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={save}>Save</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)}>{t("action.cancel")}</Button>
+          <Button onClick={save}>{t("action.save")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -2287,13 +2317,14 @@ function ConditionsDialog({
  * short reason so it's clear why (rather than just greyed out).
  */
 function CombatantOption({ entity, onAdd }: { entity: Addable; onAdd: () => void }) {
+  const t = useT();
   const noHpSet = entity.hpMax <= 0;
   const isDown = !noHpSet && entity.hpCurrent <= 0;
   const blocked = noHpSet || isDown;
-  const reason = noHpSet ? "No HP set" : "Down · 0 HP";
+  const reason = noHpSet ? t("combat.noHpSet") : t("combat.downZero");
   const title = noHpSet
-    ? "Can't add: set this creature's Max HP first"
-    : "Can't add: currently at 0 HP";
+    ? t("combat.cantAddNoHp")
+    : t("combat.cantAddDown");
   return (
     <DropdownMenuItem
       disabled={blocked}
@@ -2326,6 +2357,7 @@ function AddCombatantMenu({
   bestiary: Addable[];
   onAdd: (input: AddInput) => void;
 }) {
+  const t = useT();
   const [quickOpen, setQuickOpen] = useState(false);
   const [quick, setQuick] = useState({ name: "", hpMax: 10, armorClass: 10, initiativeMod: 0 });
   const [bestiaryOpen, setBestiaryOpen] = useState(false);
@@ -2335,22 +2367,22 @@ function AddCombatantMenu({
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button>
-            <Plus className="size-4" /> Add combatant
+            <Plus className="size-4" /> {t("combat.addCombatant")}
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="max-h-96 w-64 overflow-y-auto">
           <DropdownMenuItem onSelect={() => setQuickOpen(true)}>
-            <Plus className="size-4" /> Quick add creature…
+            <Plus className="size-4" /> {t("combat.quickAddMenu")}
           </DropdownMenuItem>
           {bestiary.length > 0 ? (
             <DropdownMenuItem onSelect={() => setBestiaryOpen(true)}>
-              <BookOpen className="size-4" /> Add from Bestiary…
+              <BookOpen className="size-4" /> {t("combat.fromBestiaryMenu")}
             </DropdownMenuItem>
           ) : null}
           {characters.length > 0 ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>Player Characters</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("combat.pcs")}</DropdownMenuLabel>
               {characters.map((c) => (
                 <CombatantOption
                   key={`c-${c.id}`}
@@ -2365,7 +2397,7 @@ function AddCombatantMenu({
           {npcs.length > 0 ? (
             <>
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>NPCs & Monsters</DropdownMenuLabel>
+              <DropdownMenuLabel>{t("nav.npcs")}</DropdownMenuLabel>
               {npcs.map((n) => (
                 <CombatantOption
                   key={`n-${n.id}`}
@@ -2383,38 +2415,38 @@ function AddCombatantMenu({
       <Dialog open={quickOpen} onOpenChange={setQuickOpen}>
         <DialogContent className="max-w-sm">
           <DialogHeader>
-            <DialogTitle>Quick add creature</DialogTitle>
+            <DialogTitle>{t("combat.quickAdd")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-3 py-2">
-            <Field label="Name" hint="Defaults to “Goblin 1” if left blank">
-              <Input value={quick.name} onChange={(e) => setQuick((q) => ({ ...q, name: e.target.value }))} placeholder="Goblin 1" autoFocus />
+            <Field label={t("combat.nameShort")} hint={t("combat.quickNameHint")}>
+              <Input value={quick.name} onChange={(e) => setQuick((q) => ({ ...q, name: e.target.value }))} placeholder={t("combat.quickNamePlaceholder")} autoFocus />
             </Field>
             <div className="grid grid-cols-3 gap-3">
-              <Field label="Max HP">
+              <Field label={t("char.maxHp")}>
                 <Input type="number" value={quick.hpMax} onChange={(e) => setQuick((q) => ({ ...q, hpMax: Number(e.target.value || 0) }))} />
               </Field>
-              <Field label="Armor Class">
+              <Field label={t("char.armorClass")}>
                 <Input type="number" value={quick.armorClass} onChange={(e) => setQuick((q) => ({ ...q, armorClass: Number(e.target.value || 0) }))} />
               </Field>
-              <Field label="Init Mod">
+              <Field label={t("combat.initMod")}>
                 <Input type="number" value={quick.initiativeMod} onChange={(e) => setQuick((q) => ({ ...q, initiativeMod: Number(e.target.value || 0) }))} />
               </Field>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="ghost" onClick={() => setQuickOpen(false)}>Cancel</Button>
+            <Button variant="ghost" onClick={() => setQuickOpen(false)}>{t("action.cancel")}</Button>
             <Button
               onClick={() => {
                 // Fall back to the placeholder defaults so a blank Add still
                 // produces a usable combatant (Goblin 1, 10 HP, AC 10).
-                const name = quick.name.trim() || "Goblin 1";
+                const name = quick.name.trim() || t("combat.quickNamePlaceholder");
                 const hpMax = quick.hpMax > 0 ? quick.hpMax : 10;
                 onAdd({ name, hpMax, armorClass: quick.armorClass, initiativeMod: quick.initiativeMod });
                 setQuick({ name: "", hpMax: 10, armorClass: 10, initiativeMod: 0 });
                 setQuickOpen(false);
               }}
             >
-              Add
+              {t("action.add")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -2437,6 +2469,7 @@ function ConcentrationDialog({
   participant: CombatParticipant;
   onSave: (id: number, patch: Partial<CombatParticipant>) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [spell, setSpell] = useState(p.concentrationSpell ?? "");
 
@@ -2458,33 +2491,33 @@ function ConcentrationDialog({
           size="icon"
           variant="ghost"
           className={cn("size-8", p.concentrationSpell ? "text-blue-400" : "text-muted-foreground")}
-          aria-label="Concentration"
-          title={p.concentrationSpell ? `Concentrating: ${p.concentrationSpell}` : "Set concentration spell"}
+          aria-label={t("spells.concentration")}
+          title={p.concentrationSpell ? t("combat.concentratingOn", { spell: p.concentrationSpell }) : t("combat.setConcentration")}
         >
           {p.concentrationSpell ? <Zap className="size-4" /> : <ZapOff className="size-4" />}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>{p.name}: Concentration</DialogTitle>
+          <DialogTitle>{t("combat.concentrationTitle", { name: p.name })}</DialogTitle>
         </DialogHeader>
         <div className="space-y-3 py-2">
           <Input
             value={spell}
             onChange={(e) => setSpell(e.target.value)}
-            placeholder="Spell name (e.g. Hold Person)"
+            placeholder={t("combat.concentrationPlaceholder")}
             autoFocus
           />
           <p className="text-xs text-muted-foreground">
-            When this combatant takes damage, you&apos;ll see the concentration check DC.
+            {t("combat.concentrationHint")}
           </p>
         </div>
         <DialogFooter className="flex gap-2">
           {p.concentrationSpell && (
-            <Button variant="outline" onClick={clear}>Clear</Button>
+            <Button variant="outline" onClick={clear}>{t("common.clear")}</Button>
           )}
-          <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
-          <Button onClick={save}>Set</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)}>{t("action.cancel")}</Button>
+          <Button onClick={save}>{t("common.set")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
@@ -2506,13 +2539,14 @@ function CombatLogPanel({
   entries: CombatLogEntry[];
   onAdd: (actorName: string, action: string, details: string) => void;
 }) {
+  const t = useT();
   const [actor, setActor] = useState("");
   const [action, setAction] = useState("");
   const [details, setDetails] = useState("");
 
   function submit() {
-    if (!action.trim()) { toast.error("Action is required"); return; }
-    onAdd(actor || "Unknown", action.trim(), details.trim());
+    if (!action.trim()) { toast.error(t("combat.actionRequired")); return; }
+    onAdd(actor || t("combat.unknownActor"), action.trim(), details.trim());
     setAction("");
     setDetails("");
   }
@@ -2526,7 +2560,7 @@ function CombatLogPanel({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs text-muted-foreground">Round {round}</span>
+        <span className="text-xs text-muted-foreground">{t("common.roundN", { round })}</span>
         <CombatLogExport encounterId={encounterId} encounterName={encounterName} entries={entries} />
       </div>
       {/* Quick log form */}
@@ -2536,7 +2570,7 @@ function CombatLogPanel({
           onChange={(e) => setActor(e.target.value)}
           className="rounded-md border border-border bg-background px-2 py-1.5 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
         >
-          <option value="">Actor…</option>
+          <option value="">{t("combat.actor")}</option>
           {participants.map((p) => (
             <option key={p.id} value={p.name}>{p.name}</option>
           ))}
@@ -2544,30 +2578,30 @@ function CombatLogPanel({
         <Input
           value={action}
           onChange={(e) => setAction(e.target.value)}
-          placeholder="Action (e.g. Attack with longsword)"
+          placeholder={t("combat.actionPlaceholder")}
           className="flex-1"
           onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
         />
         <Input
           value={details}
           onChange={(e) => setDetails(e.target.value)}
-          placeholder="Details (optional)"
+          placeholder={t("combat.detailsPlaceholder")}
           className="flex-1"
           onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
         />
-        <Button size="sm" onClick={submit}>Log</Button>
+        <Button size="sm" onClick={submit}>{t("combat.logButton")}</Button>
       </div>
 
       {/* Entries */}
       {entries.length === 0 ? (
-        <p className="py-4 text-center text-sm text-muted-foreground">No log entries yet.</p>
+        <p className="py-4 text-center text-sm text-muted-foreground">{t("combat.noLog")}</p>
       ) : (
         <div className="max-h-64 space-y-3 overflow-y-auto">
           {Object.entries(grouped)
             .sort(([a], [b]) => Number(b) - Number(a))
             .map(([r, rEntries]) => (
               <div key={r}>
-                <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">Round {r}</p>
+                <p className="mb-1 text-xs font-semibold uppercase text-muted-foreground">{t("common.roundN", { round: r })}</p>
                 <ul className="space-y-1">
                   {rEntries.map((e) => (
                     <li key={e.id} className="flex items-start gap-2 rounded-lg bg-muted/40 px-3 py-2 text-sm">
@@ -2659,15 +2693,15 @@ function BestiaryPicker({
       <DialogContent className="flex max-h-[85vh] max-w-md flex-col">
         <DialogHeader>
           <DialogTitle>
-            {naming ? `Add ${naming.name}` : "Add from Bestiary"}
+            {naming ? t("combat.addNamed", { name: naming.name }) : t("combat.addFromBestiary")}
           </DialogTitle>
         </DialogHeader>
 
         {naming ? (
           <div className="space-y-4 py-1">
             <Field
-              label="Name in this fight"
-              hint="What you'll call it at the table, like “Jerry”, “Goblin Boss”, “Archer”."
+              label={t("combat.nameInFight")}
+              hint={t("combat.nameInFightHint")}
             >
               <Input
                 value={customName}
@@ -2680,7 +2714,7 @@ function BestiaryPicker({
                 }}
               />
             </Field>
-            <Field label="How many?" hint="More than one gets numbered: Jerry 1, Jerry 2…">
+            <Field label={t("combat.howMany")} hint={t("combat.howManyHint")}>
               <Input
                 type="number"
                 min={1}
@@ -2704,20 +2738,19 @@ function BestiaryPicker({
               </label>
             ) : null}
             <p className="flex items-center gap-3 text-xs text-muted-foreground">
-              <span>HP {naming.hpMax}</span>
+              <span>{t("combat.hpN", { hp: naming.hpMax })}</span>
               <span className="flex items-center gap-0.5">
                 <Shield className="size-3" /> {naming.armorClass}
               </span>
               <span>
-                Init {naming.initiativeMod >= 0 ? "+" : ""}
-                {naming.initiativeMod}
+                {t("combat.initN", { modifier: formatModifier(naming.initiativeMod) })}
               </span>
             </p>
             <DialogFooter>
               <Button variant="ghost" onClick={() => setNaming(null)}>
-                Back
+                {t("action.back")}
               </Button>
-              <Button onClick={confirmNaming}>Add</Button>
+              <Button onClick={confirmNaming}>{t("action.add")}</Button>
             </DialogFooter>
           </div>
         ) : (
@@ -2727,19 +2760,21 @@ function BestiaryPicker({
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Search monsters…"
+                placeholder={t("builder.searchMonsters")}
                 className="pl-8"
                 autoFocus
               />
             </div>
             <p className="-mt-1 text-xs text-muted-foreground">
-              Tap a creature to add it, or use{" "}
-              <Tag className="inline size-3 align-[-2px]" /> to name it and add several.
+              <Rich
+                text={t("combat.pickerHint")}
+                parts={{ icon: <Tag className="inline size-3 align-[-2px]" /> }}
+              />
             </p>
             <div className="min-h-0 flex-1 overflow-y-auto rounded-lg border border-border">
               {filtered.length === 0 ? (
                 <p className="py-6 text-center text-sm text-muted-foreground">
-                  No monsters match.
+                  {t("combat.noMonsters")}
                 </p>
               ) : (
                 <div className="divide-y divide-border">
@@ -2748,8 +2783,8 @@ function BestiaryPicker({
                     const isDown = !noHpSet && b.hpCurrent <= 0;
                     const blocked = noHpSet || isDown;
                     const blockedReason = noHpSet
-                      ? "Can't add: set this creature's Max HP first"
-                      : "Can't add: currently at 0 HP";
+                      ? t("combat.cantAddNoHp")
+                      : t("combat.cantAddDown");
                     return (
                       <div
                         key={b.id}
@@ -2758,7 +2793,7 @@ function BestiaryPicker({
                         <button
                           type="button"
                           disabled={blocked}
-                          title={blocked ? blockedReason : `Add ${b.name}`}
+                          title={blocked ? blockedReason : t("combat.addNamed", { name: b.name })}
                           onClick={() =>
                             onAdd({
                               name: b.name,
@@ -2775,12 +2810,12 @@ function BestiaryPicker({
                           {blocked ? (
                             <span className="flex shrink-0 items-center gap-1 text-xs text-danger/80">
                               {isDown ? <Skull className="size-3" /> : null}
-                              {noHpSet ? "No HP set" : "Down · 0 HP"}
+                              {noHpSet ? t("combat.noHpSet") : t("combat.downZero")}
                             </span>
                           ) : (
                             <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
-                              {b.cr ? <span>CR {b.cr}</span> : null}
-                              <span>HP {b.hpMax}</span>
+                              {b.cr ? <span>{t("stat.cr", { cr: b.cr })}</span> : null}
+                              <span>{t("combat.hpN", { hp: b.hpMax })}</span>
                               <span className="flex items-center gap-0.5">
                                 <Shield className="size-3" />
                                 {b.armorClass}
@@ -2792,8 +2827,8 @@ function BestiaryPicker({
                           type="button"
                           disabled={blocked}
                           onClick={() => startNaming(b)}
-                          title={blocked ? blockedReason : `Name ${b.name} and add several`}
-                          aria-label={`Add ${b.name} with a custom name`}
+                          title={blocked ? blockedReason : t("combat.nameAndAdd", { name: b.name })}
+                          aria-label={t("combat.addCustomName", { name: b.name })}
                           className="flex shrink-0 items-center border-l border-border px-2.5 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           <Tag className="size-3.5" />

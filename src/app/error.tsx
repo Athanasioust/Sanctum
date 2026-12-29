@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/i18n-provider";
 
 export default function GlobalError({
   error,
@@ -11,6 +12,7 @@ export default function GlobalError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const t = useT();
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -21,12 +23,12 @@ export default function GlobalError({
         <TriangleAlert className="size-7" />
       </div>
       <div>
-        <h1 className="font-heading text-2xl font-semibold">Something went wrong</h1>
+        <h1 className="font-heading text-2xl font-semibold">{t("page.error.title")}</h1>
         <p className="mt-1 max-w-md text-sm text-muted-foreground">
-          {error.message || "An unexpected error occurred."}
+          {error.message || t("page.error.short")}
         </p>
       </div>
-      <Button onClick={reset}>Try again</Button>
+      <Button onClick={reset}>{t("common.tryAgain")}</Button>
     </div>
   );
 }

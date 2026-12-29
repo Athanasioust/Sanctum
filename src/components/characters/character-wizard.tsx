@@ -54,23 +54,26 @@ import { abilityModifier, formatModifier, proficiencyBonusForLevel } from "@/lib
 import { cn } from "@/lib/utils";
 import type { AbilityKey } from "@/lib/constants";
 import type { Character } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
+import { Rich } from "@/components/i18n/rich";
 
 type AbilityScores = Record<AbilityKey, number>;
 type ScoreMethod = "point-buy" | "standard-array" | "roll" | "manual";
 
 const STEPS = [
-  { key: "species", label: "Species" },
-  { key: "class", label: "Class" },
-  { key: "background", label: "Background" },
-  { key: "abilities", label: "Ability Scores" },
-  { key: "skills", label: "Skills" },
-  { key: "review", label: "Review" },
+  { key: "species", labelKey: "wizard.species" },
+  { key: "class", labelKey: "char.class" },
+  { key: "background", labelKey: "char.background" },
+  { key: "abilities", labelKey: "char.abilityScores" },
+  { key: "skills", labelKey: "char.skills" },
+  { key: "review", labelKey: "wizard.review" },
 ] as const;
 
 const BASE_SCORES: AbilityScores = { str: 8, dex: 8, con: 8, int: 8, wis: 8, cha: 8 };
-const SKILL_LABELS = new Map(SKILLS.map((s) => [s.key, s.label]));
 
 export function CharacterWizard({ campaignId }: { campaignId: number }) {
+  const t = useT();
   const router = useRouter();
   const { rulebooks, used } = useCampaignOptions();
 
@@ -135,17 +138,17 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
   function stepError(index: number): string | null {
     switch (STEPS[index].key) {
       case "species":
-        return name.trim() ? null : "Give your character a name.";
+        return name.trim() ? null : t("wizard.needName");
       case "class":
-        return className.trim() ? null : "Pick a class.";
+        return className.trim() ? null : t("wizard.needClass");
       case "abilities":
         if (method === "point-buy" && pointBuySpent(base) > POINT_BUY_BUDGET) {
-          return `You've spent ${pointBuySpent(base)} of ${POINT_BUY_BUDGET} points.`;
+          return t("wizard.overspent", { spent: pointBuySpent(base), budget: POINT_BUY_BUDGET });
         }
         return null;
       case "skills":
         return skillsRemaining < 0
-          ? `Pick ${classSkillCount} class skills; you've chosen ${chosenClassSkills.length}.`
+          ? t("wizard.needSkills", { count: classSkillCount, chosen: chosenClassSkills.length })
           : null;
       default:
         return null;
@@ -238,11 +241,11 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
       // Grant the spell slots this class and level should have.
       await syncSpellSlots(created.id, "character", classLevels(className, level, []));
 
-      toast.success(`${created.name} created`);
+      toast.success(t("wizard.created", { name: created.name }));
       router.push(`/campaign/${campaignId}/characters/${created.id}`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create character");
+      toast.error(err instanceof Error ? err.message : t("wizard.createFailed"));
     } finally {
       setPending(false);
     }
@@ -267,7 +270,7 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
               )}
             >
               {i < step ? <Check className="size-3" /> : <span className="tabular-nums">{i + 1}</span>}
-              {s.label}
+              {t(s.labelKey)}
             </button>
           </li>
         ))}
@@ -276,26 +279,26 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
       <div className="rounded-xl border border-border bg-card p-5">
         {STEPS[step].key === "species" && (
           <StepPanel
-            title="Who are they?"
-            description="Species sets your speed, darkvision, starting languages and ability bonuses."
+            title={t("wizard.who")}
+            description={t("wizard.whoHint")}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Name" htmlFor="wizard-name" required>
+              <Field label={t("common.name")} htmlFor="wizard-name" required>
                 <Input
                   id="wizard-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Character name"
+                  placeholder={t("char.namePlaceholder")}
                   autoFocus
                 />
               </Field>
-              <Field label="Species" htmlFor="wizard-species">
+              <Field label={t("wizard.species")} htmlFor="wizard-species">
                 <Combobox
                   id="wizard-species"
                   value={species}
                   onValueChange={setSpecies}
                   options={raceChoices}
-                  placeholder="Select a species"
+                  placeholder={t("wizard.selectSpecies")}
                 />
               </Field>
             </div>
@@ -308,17 +311,17 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
                       {ability.toUpperCase()} +{bonus}
                     </Badge>
                   ))}
-                  <Badge variant="secondary">Speed {traits.speed} ft</Badge>
+                  <Badge variant="secondary">{t("wizard.speed", { feet: traits.speed })}</Badge>
                   {traits.darkvision > 0 && (
-                    <Badge variant="secondary">Darkvision {traits.darkvision} ft</Badge>
+                    <Badge variant="secondary">{t("wizard.darkvision", { feet: traits.darkvision })}</Badge>
                   )}
                   {traits.languages.map((l) => (
-                    <Badge key={l} variant="secondary">{l}</Badge>
+                    <Badge key={l} variant="secondary">{term(t, "language", l)}</Badge>
                   ))}
                 </div>
                 {traits.flexible && (
                   <p className="mt-2 text-xs text-muted-foreground">
-                    {traits.flexible}. Set these yourself on the Ability Scores step.
+                    {t("wizard.flexible", { rule: traits.flexible })}
                   </p>
                 )}
               </div>
@@ -328,37 +331,37 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
 
         {STEPS[step].key === "class" && (
           <StepPanel
-            title="What do they do?"
-            description="Class sets your hit die, saving throws and spellcasting."
+            title={t("wizard.what")}
+            description={t("wizard.whatHint")}
           >
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field label="Class" htmlFor="wizard-class" required>
+              <Field label={t("char.class")} htmlFor="wizard-class" required>
                 <Combobox
                   id="wizard-class"
                   value={className}
                   onValueChange={setClassName}
                   options={classChoices}
-                  placeholder="Select a class"
+                  placeholder={t("char.selectClass")}
                 />
               </Field>
-              <Field label="Level">
+              <Field label={t("common.level")}>
                 <Select value={String(level)} onValueChange={(v) => setLevel(Number(v))}>
                   <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {Array.from({ length: 20 }, (_, i) => i + 1).map((l) => (
-                      <SelectItem key={l} value={String(l)}>Level {l}</SelectItem>
+                      <SelectItem key={l} value={String(l)}>{t("spells.levelN", { level: l })}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
               </Field>
               {subclassDue && (
                 <Field
-                  label={rules?.subclassLabel ?? "Subclass"}
+                  label={rules?.subclassLabel ?? t("char.subclass")}
                   htmlFor="wizard-subclass"
                   className="sm:col-span-2"
                   hint={
                     rules
-                      ? `${rules.name}s choose this at level ${rules.subclassLevel}.`
+                      ? t("wizard.subclassAt", { className: rules.name, level: rules.subclassLevel })
                       : undefined
                   }
                 >
@@ -367,7 +370,7 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
                     value={subclass}
                     onValueChange={setSubclass}
                     options={subclassChoices}
-                    placeholder="Select a subclass"
+                    placeholder={t("char.selectSubclass")}
                   />
                 </Field>
               )}
@@ -375,22 +378,21 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
 
             {rules && (
               <div className="flex flex-wrap gap-2 rounded-lg border border-border bg-muted/40 p-3">
-                <Badge variant="secondary">Hit die d{rules.hitDie}</Badge>
+                <Badge variant="secondary">{t("wizard.hitDie", { die: rules.hitDie })}</Badge>
                 <Badge variant="secondary">
-                  Saves: {rules.savingThrows.map((s) => s.toUpperCase()).join(", ")}
+                  {t("wizard.saves", { abilities: rules.savingThrows.map((s) => s.toUpperCase()).join(", ") })}
                 </Badge>
                 {rules.caster !== "none" && (
                   <Badge variant="secondary">
-                    {rules.caster === "pact" ? "Pact Magic" : `${rules.caster} caster`}
+                    {rules.caster === "pact" ? t("wizard.pactMagic") : t(rules.caster === "full" ? "wizard.casterFull" : rules.caster === "half" ? "wizard.casterHalf" : "wizard.casterThird")}
                   </Badge>
                 )}
-                <Badge variant="secondary">Proficiency {formatModifier(proficiencyBonus)}</Badge>
+                <Badge variant="secondary">{t("wizard.proficiency", { bonus: formatModifier(proficiencyBonus) })}</Badge>
               </div>
             )}
             {!rules && className && (
               <InfoNote>
-                {className} isn&apos;t a class Sanctum knows, so hit die, saves and spell
-                slots are left for you to fill in. Everything else still works.
+                {t("wizard.unknownClass", { className })}
               </InfoNote>
             )}
           </StepPanel>
@@ -398,30 +400,35 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
 
         {STEPS[step].key === "background" && (
           <StepPanel
-            title="Where did they come from?"
-            description="Background grants a couple of skill proficiencies."
+            title={t("wizard.where")}
+            description={t("wizard.whereHint")}
           >
-            <Field label="Background" htmlFor="wizard-background" className="sm:max-w-sm">
+            <Field label={t("char.background")} htmlFor="wizard-background" className="sm:max-w-sm">
               <Combobox
                 id="wizard-background"
                 value={background}
                 onValueChange={chooseBackground}
                 options={backgroundChoices}
-                placeholder="Select a background"
+                placeholder={t("char.selectBackground")}
               />
             </Field>
             {background && (
               <div className="rounded-lg border border-border bg-muted/40 p-3 text-sm">
                 {grantedSkills.length > 0 ? (
                   <p>
-                    Grants{" "}
-                    <span className="font-medium">
-                      {grantedSkills.map((s) => SKILL_LABELS.get(s) ?? s).join(" and ")}
-                    </span>
-                    .
+                    <Rich
+                      text={t("wizard.grants")}
+                      parts={{
+                        skills: (
+                          <span className="font-medium">
+                            {t.list(grantedSkills.map((s) => term(t, "skill", s)))}
+                          </span>
+                        ),
+                      }}
+                    />
                   </p>
                 ) : (
-                  <p className="text-muted-foreground">No fixed skills.</p>
+                  <p className="text-muted-foreground">{t("wizard.noFixedSkills")}</p>
                 )}
                 {bgTraits.note && (
                   <p className="mt-1 text-xs text-muted-foreground">{bgTraits.note}</p>
@@ -433,16 +440,16 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
 
         {STEPS[step].key === "abilities" && (
           <StepPanel
-            title="Ability scores"
-            description="Species bonuses are added on top of the numbers you assign here."
+            title={t("wizard.abilityScores")}
+            description={t("wizard.abilityHint")}
           >
             <div className="flex flex-wrap items-center gap-2">
               {(
                 [
-                  ["point-buy", "Point buy"],
-                  ["standard-array", "Standard array"],
-                  ["roll", "Roll 4d6"],
-                  ["manual", "Manual"],
+                  ["point-buy", t("wizard.pointBuy")],
+                  ["standard-array", t("wizard.standardArray")],
+                  ["roll", t("wizard.roll4d6")],
+                  ["manual", t("wizard.manual")],
                 ] as [ScoreMethod, string][]
               ).map(([value, label]) => (
                 <Button
@@ -457,7 +464,7 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
               ))}
               {method === "roll" && (
                 <Button type="button" size="sm" variant="ghost" onClick={rollScores}>
-                  <RotateCcw className="size-3" /> Reroll
+                  <RotateCcw className="size-3" /> {t("gen.rerollAll")}
                 </Button>
               )}
             </div>
@@ -465,12 +472,12 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
             {method === "point-buy" && <PointBuyMeter scores={base} />}
             {method === "standard-array" && (
               <p className="text-xs text-muted-foreground">
-                Standard array: {STANDARD_ARRAY.join(", ")}. Assign them however you like.
+                {t("wizard.standardArrayHint", { values: STANDARD_ARRAY.join(", ") })}
               </p>
             )}
             {method === "roll" && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Dices className="size-3" /> Rolled 4d6, dropping the lowest die, for each ability.
+                <Dices className="size-3" /> {t("wizard.rolledHint")}
               </p>
             )}
 
@@ -479,7 +486,7 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
                 <AbilityCard
                   key={ability.key}
                   label={ability.short}
-                  fullLabel={ability.label}
+                  fullLabel={term(t, "ability", ability.key)}
                   value={base[ability.key]}
                   bonus={traits.abilityBonuses[ability.key] ?? 0}
                   total={finalScores[ability.key]}
@@ -493,17 +500,16 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
 
         {STEPS[step].key === "skills" && (
           <StepPanel
-            title="Skill proficiencies"
+            title={t("wizard.skillProficiencies")}
             description={
               rules
-                ? `${rules.name}s choose ${classSkillCount} skills. Background skills are already ticked.`
-                : "Pick the skills this character is proficient in."
+                ? t("wizard.skillsHint", { className: rules.name, count: classSkillCount })
+                : t("wizard.skillsHintFree")
             }
           >
             {grantedSkills.length > 0 && (
               <p className="text-xs text-muted-foreground">
-                From {background}:{" "}
-                {grantedSkills.map((s) => SKILL_LABELS.get(s) ?? s).join(", ")}
+                {t("wizard.fromBackground", { background, skills: grantedSkills.map((s) => term(t, "skill", s)).join(", ") })}
               </p>
             )}
             <p
@@ -513,16 +519,18 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
               )}
             >
               {skillsRemaining > 0
-                ? `${skillsRemaining} class skill${skillsRemaining === 1 ? "" : "s"} left to choose`
+                ? t.n("wizard.skillsLeft", skillsRemaining)
                 : skillsRemaining === 0
-                  ? "All class skills chosen"
-                  : `${-skillsRemaining} too many chosen`}
+                  ? t("wizard.skillsDone")
+                  : t("wizard.skillsOver", { count: -skillsRemaining })}
             </p>
             <CheckboxGroup
               columns={3}
               options={SKILLS.map((s) => ({
                 value: s.key,
-                label: classSkillPool.includes(s.key) ? s.label : `${s.label} (off-list)`,
+                label: classSkillPool.includes(s.key) 
+                  ? term(t, "skill", s.key)
+                  : t("wizard.offList", { skill: term(t, "skill", s.key) }),
               }))}
               value={skills}
               onChange={setSkills}
@@ -531,16 +539,16 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
         )}
 
         {STEPS[step].key === "review" && (
-          <StepPanel title="Review" description="Everything the wizard will create.">
+          <StepPanel title={t("wizard.review")} description={t("wizard.reviewHint")}>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Summary label="Name" value={name || "-"} />
-              <Summary label="Species" value={species || "-"} />
-              <Summary label="Class" value={className ? `${className} ${level}` : "-"} />
-              <Summary label={rules?.subclassLabel ?? "Subclass"} value={(subclassDue && subclass) || "-"} />
-              <Summary label="Background" value={background || "-"} />
-              <Summary label="Max HP" value={`${hpMax} (d${hitDie}${formatModifier(conMod)})`} />
-              <Summary label="Armor Class" value={String(10 + abilityModifier(finalScores.dex))} />
-              <Summary label="Proficiency" value={formatModifier(proficiencyBonus)} />
+              <Summary label={t("common.name")} value={name || "-"} />
+              <Summary label={t("wizard.species")} value={species || "-"} />
+              <Summary label={t("char.class")} value={className ? `${className} ${level}` : "-"} />
+              <Summary label={rules?.subclassLabel ?? t("char.subclass")} value={(subclassDue && subclass) || "-"} />
+              <Summary label={t("char.background")} value={background || "-"} />
+              <Summary label={t("char.maxHp")} value={`${hpMax} (d${hitDie}${formatModifier(conMod)})`} />
+              <Summary label={t("char.armorClass")} value={String(10 + abilityModifier(finalScores.dex))} />
+              <Summary label={t("char.proficiency")} value={formatModifier(proficiencyBonus)} />
             </div>
 
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -557,21 +565,21 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
 
             <div className="space-y-1.5 text-sm">
               <ReviewLine
-                label="Saving throws"
-                value={rules?.savingThrows.map((s) => s.toUpperCase()).join(", ") || "None set"}
+                label={t("wizard.savingThrows")}
+                value={rules?.savingThrows.map((s) => s.toUpperCase()).join(", ") || t("common.none")}
               />
               <ReviewLine
-                label="Skills"
+                label={t("char.skills")}
                 value={
                   skills.length
-                    ? skills.map((s) => SKILL_LABELS.get(s) ?? s).join(", ")
-                    : "None"
+                    ? skills.map((s) => term(t, "skill", s)).join(", ")
+                    : t("common.none")
                 }
               />
-              <ReviewLine label="Languages" value={traits.languages.join(", ")} />
-              <ReviewLine label="Hit dice" value={`${level}d${hitDie}`} />
+              <ReviewLine label={t("char.languages")} value={traits.languages.map((l) => term(t, "language", l)).join(", ")} />
+              <ReviewLine label={t("wizard.hitDice")} value={`${level}d${hitDie}`} />
               {rules && rules.caster !== "none" && (
-                <ReviewLine label="Spell slots" value="Granted automatically for this class and level" />
+                <ReviewLine label={t("wizard.spellSlots")} value={t("wizard.slotsAuto")} />
               )}
             </div>
           </StepPanel>
@@ -589,7 +597,7 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-2">
           <Button variant="ghost" asChild>
             <Link href={`/campaign/${campaignId}/characters/new/advanced`}>
-              Use the full form instead
+              {t("wizard.fullForm")}
             </Link>
           </Button>
           <div className="flex items-center gap-2">
@@ -598,16 +606,16 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
               onClick={() => setStep((s) => Math.max(0, s - 1))}
               disabled={step === 0 || pending}
             >
-              <ArrowLeft className="size-4" /> Back
+              <ArrowLeft className="size-4" /> {t("action.back")}
             </Button>
             {isLast ? (
               <Button onClick={create} disabled={pending}>
                 <Sparkles className="size-4" />
-                {pending ? "Creating…" : "Create character"}
+                {pending ? t("common.creating") : t("char.create")}
               </Button>
             ) : (
               <Button onClick={next} disabled={pending}>
-                Next <ArrowRight className="size-4" />
+                {t("action.next")} <ArrowRight className="size-4" />
               </Button>
             )}
           </div>
@@ -646,6 +654,7 @@ function InfoNote({ children }: { children: React.ReactNode }) {
 }
 
 function PointBuyMeter({ scores }: { scores: AbilityScores }) {
+  const t = useT();
   const spent = pointBuySpent(scores);
   const over = spent > POINT_BUY_BUDGET;
   return (
@@ -657,7 +666,7 @@ function PointBuyMeter({ scores }: { scores: AbilityScores }) {
         />
       </div>
       <p className={cn("text-sm tabular-nums", over && "text-danger")}>
-        {spent} / {POINT_BUY_BUDGET} points
+        {t("wizard.points", { spent, budget: POINT_BUY_BUDGET })}
       </p>
     </div>
   );
@@ -680,6 +689,7 @@ function AbilityCard({
   method: ScoreMethod;
   onChange: (value: number) => void;
 }) {
+  const t = useT();
   // Point buy is capped at 8-15 (the buyable range); every other method lets
   // any legal score be typed, including rolled 16s and 17s.
   const min = method === "point-buy" ? POINT_BUY_MIN : 1;
@@ -704,12 +714,12 @@ function AbilityCard({
         aria-label={fullLabel}
       />
       <p className="mt-1 text-xs text-muted-foreground">
-        {bonus > 0 ? `+${bonus} species → ` : ""}
+        {bonus > 0 ? t("wizard.speciesBonus", { bonus: bonus }) : ""}
         <span className="font-medium text-foreground">{total}</span>{" "}
         <span className="text-primary">{formatModifier(abilityModifier(total))}</span>
       </p>
       {method === "point-buy" && cost !== undefined && (
-        <p className="text-[10px] text-muted-foreground">{cost} pts</p>
+        <p className="text-[10px] text-muted-foreground">{t("wizard.cost", { cost })}</p>
       )}
     </div>
   );

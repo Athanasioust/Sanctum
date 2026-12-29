@@ -15,10 +15,14 @@ import { ABILITIES } from "@/lib/constants";
 import { abilityModifier, formatModifier } from "@/lib/dnd";
 import type { ParsedCharacterSheet } from "@/lib/pdf-character-sheet";
 import type { Character } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { Rich } from "@/components/i18n/rich";
+import { term } from "@/lib/i18n/terms";
 
 type ParseResponse = ParsedCharacterSheet & { fileName: string };
 
 export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
+  const t = useT();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
 
@@ -39,9 +43,9 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
       const parsed = await api.upload<ParseResponse>("/api/import/character-sheet", fd);
       setSheet(parsed);
       setName(parsed.character.name);
-      toast.success(`Read ${parsed.fieldCount} fields from the sheet`);
+      toast.success(t.n("sheet.read", parsed.fieldCount));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not read that PDF", {
+      toast.error(err instanceof Error ? err.message : t("sheet.readFailed"), {
         duration: 10000,
       });
     } finally {
@@ -52,7 +56,7 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
   async function createCharacter() {
     if (!sheet) return;
     if (!name.trim()) {
-      toast.error("Give the character a name");
+      toast.error(t("sheet.needName"));
       return;
     }
     setCreating(true);
@@ -67,11 +71,11 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
           inventory: withInventory ? sheet.inventory : [],
         },
       );
-      toast.success(`${character.name} added to the party`);
+      toast.success(t("sheet.added", { name: character.name }));
       router.push(`/campaign/${campaignId}/characters`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create the character");
+      toast.error(err instanceof Error ? err.message : t("sheet.createFailed"));
     } finally {
       setCreating(false);
     }
@@ -80,17 +84,18 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-border bg-card p-5">
-        <h2 className="font-heading text-lg font-semibold">Import a character sheet</h2>
+        <h2 className="font-heading text-lg font-semibold">{t("sheet.title")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Upload a filled-in 5e character sheet PDF and Sanctum reads the form fields
-          straight off it: abilities, skills, HP, equipment, currency and spells.
+          {t("sheet.hint")}
         </p>
         <p className="mt-2 text-sm text-muted-foreground">
-          It has to be a <strong className="font-medium text-foreground">fillable</strong> sheet
-          (one where you can click into a box and type). The official Wizards fillable PDF is
-          the reference. Sheets that were printed, scanned, or exported from a character
-          builder are usually <em>flattened</em>: they look identical but carry no form data,
-          and nothing can be read out of them.
+          <Rich
+            text={t("sheet.fillableHint")}
+            parts={{
+              fillable: <strong className="font-medium text-foreground">{t("sheet.fillable")}</strong>,
+              flattened: <em>{t("sheet.flattened")}</em>,
+            }}
+          />
         </p>
 
         <input
@@ -109,43 +114,43 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
           disabled={parsing}
           onClick={() => input.current?.click()}
         >
-          <FileUp className="size-4" /> {parsing ? "Reading PDF…" : "Choose a PDF sheet"}
+          <FileUp className="size-4" /> {parsing ? t("sheet.reading") : t("sheet.choose")}
         </Button>
       </div>
 
       {!sheet ? (
         <EmptyState
           icon={FileUp}
-          title="No sheet loaded"
-          description="Pick a filled-in character sheet PDF. You'll see everything that was read before anything is saved."
+          title={t("sheet.none")}
+          description={t("sheet.noneHint")}
         />
       ) : (
         <div className="space-y-4">
           <div className="rounded-xl border border-border bg-card p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-heading text-lg font-semibold">What was read</h3>
+              <h3 className="font-heading text-lg font-semibold">{t("sheet.whatRead")}</h3>
               <Badge variant="outline">
-                {sheet.fileName} · {sheet.fieldCount} fields
+                {t("sheet.fileFields", { file: sheet.fileName, count: sheet.fieldCount })}
               </Badge>
             </div>
 
-            <Field label="Name" className="mt-4 max-w-sm" required>
+            <Field label={t("common.name")} className="mt-4 max-w-sm" required>
               <Input value={name} onChange={(e) => setName(e.target.value)} />
             </Field>
 
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
-              <Stat label="Class">
+              <Stat label={t("char.class")}>
                 {[sheet.character.class, sheet.character.level].filter(Boolean).join(" ") || "-"}
               </Stat>
-              <Stat label="Race">{sheet.character.race || "-"}</Stat>
-              <Stat label="Background">{sheet.character.background || "-"}</Stat>
-              <Stat label="Alignment">{sheet.character.alignment || "-"}</Stat>
-              <Stat label="Armor Class">{sheet.character.armorClass}</Stat>
-              <Stat label="Hit Points">
+              <Stat label={t("char.race")}>{sheet.character.race || "-"}</Stat>
+              <Stat label={t("char.background")}>{sheet.character.background || "-"}</Stat>
+              <Stat label={t("char.alignment")}>{sheet.character.alignment ? term(t, "alignment", sheet.character.alignment) : "-"}</Stat>
+              <Stat label={t("char.armorClass")}>{sheet.character.armorClass}</Stat>
+              <Stat label={t("sheet.hitPoints")}>
                 {sheet.character.hpCurrent} / {sheet.character.hpMax}
               </Stat>
-              <Stat label="Speed">{sheet.character.speed} ft.</Stat>
-              <Stat label="Proficiency">{formatModifier(sheet.character.proficiencyBonus)}</Stat>
+              <Stat label={t("char.speed")}>{t("sheet.feet", { feet: sheet.character.speed })}</Stat>
+              <Stat label={t("char.proficiency")}>{formatModifier(sheet.character.proficiencyBonus)}</Stat>
             </dl>
 
             <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -170,26 +175,25 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
 
             <div className="mt-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
               <Badge variant="outline">
-                {sheet.character.savingThrowProficiencies.length} save proficiencies
+                {t("sheet.saveProfs", { count: sheet.character.savingThrowProficiencies.length })}
               </Badge>
               <Badge variant="outline">
-                {sheet.character.skillProficiencies.length} skill proficiencies
+                {t("sheet.skillProfs", { count: sheet.character.skillProficiencies.length })}
               </Badge>
               <Badge variant="outline">
-                {sheet.character.featuresAndTraits.length} features
+                {t("sheet.features", { count: sheet.character.featuresAndTraits.length })}
               </Badge>
-              <Badge variant="outline">{sheet.character.languages.length} languages</Badge>
+              <Badge variant="outline">{t("sheet.languages", { count: sheet.character.languages.length })}</Badge>
             </div>
           </div>
 
           <div className="space-y-3 rounded-xl border border-border bg-card p-5">
-            <h3 className="font-heading text-lg font-semibold">Also import</h3>
+            <h3 className="font-heading text-lg font-semibold">{t("sheet.alsoImport")}</h3>
             <label className="flex items-center justify-between gap-4 text-sm">
               <span>
-                Spells
+                {t("char.tab.spells")}
                 <span className="text-muted-foreground">
-                  {" "}
-                  ({sheet.spells.length} found, {sheet.spellSlots.length} slot levels)
+                  {" "}{t("sheet.spellsFound", { count: sheet.spells.length, levels: sheet.spellSlots.length })}
                 </span>
               </span>
               <Switch
@@ -200,8 +204,8 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
             </label>
             <label className="flex items-center justify-between gap-4 text-sm">
               <span>
-                Equipment
-                <span className="text-muted-foreground"> ({sheet.inventory.length} items)</span>
+                {t("sheet.equipment")}
+                <span className="text-muted-foreground"> {t("sheet.itemsFound", { count: sheet.inventory.length })}</span>
               </span>
               <Switch
                 checked={withInventory}
@@ -214,18 +218,20 @@ export function CharacterSheetImport({ campaignId }: { campaignId: number }) {
           {sheet.warnings.length > 0 ? (
             <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
               <p className="flex items-center gap-2 text-sm font-medium text-amber-500">
-                <AlertTriangle className="size-4" /> Worth checking
+                <AlertTriangle className="size-4" /> {t("sheet.check")}
               </p>
               <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
                 {sheet.warnings.map((warning) => (
-                  <li key={warning}>{warning}</li>
+                  <li key={warning.key}>
+                    {warning.count === undefined ? t(warning.key) : t.n(warning.key, warning.count)}
+                  </li>
                 ))}
               </ul>
             </div>
           ) : null}
 
           <Button onClick={createCharacter} disabled={creating}>
-            <UserPlus className="size-4" /> {creating ? "Creating…" : "Create character"}
+            <UserPlus className="size-4" /> {creating ? t("common.creating") : t("char.create")}
           </Button>
         </div>
       )}

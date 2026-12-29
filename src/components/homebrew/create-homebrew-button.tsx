@@ -1,6 +1,9 @@
+"use client";
+
 import Link from "next/link";
 import { FlaskConical } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useT } from "@/components/i18n/i18n-provider";
 
 /**
  * A contextual shortcut to the homebrew tools. Homebrew has its own sidebar
@@ -9,7 +12,7 @@ import { Button } from "@/components/ui/button";
  */
 export function CreateHomebrewButton({
   campaignId,
-  label = "Create homebrew",
+  label,
   variant = "outline",
   size = "default",
   className,
@@ -20,10 +23,11 @@ export function CreateHomebrewButton({
   size?: React.ComponentProps<typeof Button>["size"];
   className?: string;
 }) {
+  const t = useT();
   return (
     <Button variant={variant} size={size} className={className} asChild>
       <Link href={`/campaign/${campaignId}/homebrew`}>
-        <FlaskConical className="size-4" /> {label}
+        <FlaskConical className="size-4" /> {label ?? t("homebrew.create")}
       </Link>
     </Button>
   );

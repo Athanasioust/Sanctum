@@ -35,7 +35,7 @@ export default async function SettingsPage({
 
   return (
     <PageContainer>
-      <PageHeader title="Settings" description="Manage this campaign, exports and backups." icon={Settings} />
+      <PageHeader title={t("nav.settings")} description={t("settings.pageHint")} icon={Settings} />
 
       <div className="space-y-10">
         <section>
@@ -53,9 +53,9 @@ export default async function SettingsPage({
 
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-5">
           <div>
-            <h2 className="font-heading text-lg font-semibold">Sanctum {APP_VERSION}</h2>
+            <h2 className="font-heading text-lg font-semibold">{t("settings.version", { version: APP_VERSION })}</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              See what changed in this release and the ones before it.
+              {t("settings.versionHint")}
             </p>
           </div>
           <WhatsNewButton />
@@ -77,33 +77,32 @@ export default async function SettingsPage({
             step, not somewhere you navigate to mid-session. */}
         <section className="rounded-xl border border-border bg-card p-5">
           <h2 className="flex items-center gap-2 font-heading text-lg font-semibold">
-            <Upload className="size-4 text-primary" /> Import
+            <Upload className="size-4 text-primary" /> {t("settings.importTitle")}
           </h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Bring in a markdown vault or a filled-in character sheet PDF.
+            {t("settings.importHint")}
           </p>
           <Button asChild className="mt-4" variant="outline">
             <Link href={`/campaign/${campaignId}/import`}>
-              <Upload className="size-4" /> Open the importer
+              <Upload className="size-4" /> {t("settings.importAction")}
             </Link>
           </Button>
         </section>
 
         <section className="rounded-xl border border-border bg-card p-5">
-          <h2 className="font-heading text-lg font-semibold">Export</h2>
+          <h2 className="font-heading text-lg font-semibold">{t("settings.exportTitle")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Download this entire campaign as a single JSON file, with characters, NPCs, world,
-            story, factions, shops, sessions and notes included.
+            {t("settings.exportHint")}
           </p>
           <Button asChild className="mt-4" variant="outline">
             <a href={`/api/campaigns/${campaignId}/export`} download>
-              <Download className="size-4" /> Export campaign
+              <Download className="size-4" /> {t("settings.exportCampaign")}
             </a>
           </Button>
         </section>
 
         <section>
-          <h2 className="mb-3 font-heading text-lg font-semibold">Backups</h2>
+          <h2 className="mb-3 font-heading text-lg font-semibold">{t("backup.heading")}</h2>
           <BackupsManager initialBackups={backupList} />
         </section>
 

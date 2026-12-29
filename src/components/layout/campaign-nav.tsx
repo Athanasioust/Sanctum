@@ -109,7 +109,7 @@ function CampaignSwitcher({ campaign, campaigns }: Props) {
                 {campaign.setting}
               </p>
             ) : (
-              <p className="truncate text-xs text-muted-foreground">Campaign</p>
+              <p className="truncate text-xs text-muted-foreground">{t("nav.campaign")}</p>
             )}
           </div>
           <ChevronsUpDown className="size-4 shrink-0 text-muted-foreground" />
@@ -119,7 +119,7 @@ function CampaignSwitcher({ campaign, campaigns }: Props) {
         align="start"
         className="w-(--radix-dropdown-menu-trigger-width) min-w-60"
       >
-        <DropdownMenuLabel>Switch campaign</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("nav.switchCampaign")}</DropdownMenuLabel>
         {campaigns.map((c) => (
           <DropdownMenuItem key={c.id} asChild>
             <Link href={`/campaign/${c.id}`}>
@@ -344,17 +344,18 @@ export function DesktopSidebar(props: Props) {
 
 /** Mobile top bar with a sheet-based drawer. */
 export function MobileNavBar(props: Props) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-2.5 backdrop-blur md:hidden">
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetTrigger asChild>
-          <Button size="icon" variant="ghost" aria-label="Open navigation">
+          <Button size="icon" variant="ghost" aria-label={t("nav.openNavigation")}>
             <Menu className="size-5" />
           </Button>
         </SheetTrigger>
         <SheetContent side="left" className="w-72 bg-sidebar p-0">
-          <SheetTitle className="sr-only">Campaign navigation</SheetTitle>
+          <SheetTitle className="sr-only">{t("nav.campaignNavigation")}</SheetTitle>
           <CampaignNavContent {...props} onNavigate={() => setOpen(false)} />
         </SheetContent>
       </Sheet>
@@ -365,7 +366,7 @@ export function MobileNavBar(props: Props) {
         size="icon"
         variant="ghost"
         className="ml-auto"
-        aria-label="Search"
+        aria-label={t("nav.searchLabel")}
         onClick={() => openCommandPalette()}
         data-tour="search"
       >

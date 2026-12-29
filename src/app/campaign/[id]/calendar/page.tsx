@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { campaigns, calendarEvents } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { CalendarClient } from "@/components/calendar/calendar-client";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -12,6 +13,7 @@ export default async function CalendarPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const [[campaign], events] = await Promise.all([
     db.select().from(campaigns).where(eq(campaigns.id, campaignId)),
@@ -21,8 +23,8 @@ export default async function CalendarPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Calendar"
-        description="Festivals, deadlines and events across your world."
+        title={t("nav.calendar")}
+        description={t("calendar.pageHint")}
         icon={CalendarIcon}
       />
       <CalendarClient

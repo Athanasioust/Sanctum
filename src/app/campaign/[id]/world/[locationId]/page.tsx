@@ -14,6 +14,7 @@ import { EntityActions } from "@/components/shared/entity-actions";
 import { LocationDialog } from "@/components/world/location-dialog";
 import { AppearsOnMaps } from "@/components/atlas/appears-on-maps";
 import { Button } from "@/components/ui/button";
+import { term } from "@/lib/i18n/terms";
 
 export const dynamic = "force-dynamic";
 
@@ -78,7 +79,7 @@ export default async function LocationDetailPage({
         href={`/campaign/${campaignId}/world`}
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> Back to World
+        <ArrowLeft className="size-4" /> {t("location.back")}
       </Link>
 
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -90,7 +91,7 @@ export default async function LocationDetailPage({
           ) : null}
           <div className="flex items-center gap-3">
             <h1 className="font-heading text-3xl font-semibold tracking-tight">{location.name}</h1>
-            <Badge variant="secondary" className="capitalize">{location.type}</Badge>
+            <Badge variant="secondary" className="capitalize">{term(t, "place", location.type)}</Badge>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -98,11 +99,11 @@ export default async function LocationDetailPage({
             campaignId={campaignId}
             location={location}
             parentOptions={all}
-            trigger={<Button variant="outline">Edit</Button>}
+            trigger={<Button variant="outline">{t("action.edit")}</Button>}
           />
           <EntityActions
             deleteEndpoint={`/api/locations/${location.id}`}
-            entityLabel="Location"
+            kind="location"
             redirectTo={`/campaign/${campaignId}/world`}
           />
         </div>
@@ -116,7 +117,7 @@ export default async function LocationDetailPage({
 
       {location.notes ? (
         <div className="mb-6 rounded-xl border border-border bg-card p-4">
-          <h3 className="mb-1 text-sm font-medium">Notes</h3>
+          <h3 className="mb-1 text-sm font-medium">{t("common.notes")}</h3>
           <p className="whitespace-pre-wrap text-sm text-muted-foreground">{location.notes}</p>
         </div>
       ) : null}

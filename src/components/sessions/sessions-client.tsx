@@ -22,6 +22,8 @@ import { api } from "@/lib/client";
 import { statusClasses } from "@/lib/ui";
 import { cn } from "@/lib/utils";
 import type { SessionPrep } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
 
 export function SessionsClient({
   campaignId,
@@ -30,6 +32,7 @@ export function SessionsClient({
   campaignId: number;
   initialSessions: SessionPrep[];
 }) {
+  const t = useT();
   const [sessions, setSessions] = useState(initialSessions);
 
   const sorted = [...sessions].sort(
@@ -45,8 +48,8 @@ export function SessionsClient({
       {sorted.length === 0 ? (
         <EmptyState
           icon={ClipboardList}
-          title="No sessions yet"
-          description="Plan your next session: encounters, NPCs, plot beats and private notes."
+          title={t("session.none")}
+          description={t("session.noneHint")}
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -58,9 +61,9 @@ export function SessionsClient({
                 <Link href={`/campaign/${campaignId}/sessions/${s.id}`} className="block p-5">
                   <div className="flex items-center justify-between">
                     <h3 className="font-heading text-lg font-semibold">
-                      {s.sessionNumber != null ? `Session ${s.sessionNumber}` : "Session"}
+                      {s.sessionNumber != null ? t("common.sessionN", { number: s.sessionNumber }) : t("search.type.session")}
                     </h3>
-                    <Badge className={cn("capitalize", statusClasses(s.status))}>{s.status}</Badge>
+                    <Badge className={cn("capitalize", statusClasses(s.status))}>{term(t, "status", s.status)}</Badge>
                   </div>
                   {s.sessionDate ? (
                     <p className="mt-1 flex items-center gap-1 text-sm text-muted-foreground">
@@ -69,7 +72,7 @@ export function SessionsClient({
                   ) : null}
                   {total > 0 ? (
                     <p className="mt-3 text-sm text-muted-foreground">
-                      Plot points: {done}/{total}
+                      {t("session.plotProgress", { done, total })}
                     </p>
                   ) : null}
                   {s.dmNotes ? (
@@ -77,7 +80,7 @@ export function SessionsClient({
                   ) : null}
                 </Link>
                 <div className="absolute right-3 top-3 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
-                  <EntityActions deleteEndpoint={`/api/session-preps/${s.id}`} entityLabel="Session" />
+                  <EntityActions deleteEndpoint={`/api/session-preps/${s.id}`} kind="session" />
                 </div>
               </div>
             );
@@ -95,6 +98,7 @@ function NewSessionDialog({
   campaignId: number;
   onSaved: (s: SessionPrep) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [sessionNumber, setSessionNumber] = useState("");
@@ -109,13 +113,13 @@ function NewSessionDialog({
         sessionDate: sessionDate || null,
         status: "planned",
       });
-      toast.success("Session created");
+      toast.success(t("session.created"));
       onSaved(saved);
       setOpen(false);
       setSessionNumber("");
       setSessionDate("");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to create");
+      toast.error(err instanceof Error ? err.message : t("common.failedCreate"));
     } finally {
       setPending(false);
     }
@@ -124,21 +128,21 @@ function NewSessionDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button><Plus className="size-4" /> New Session</Button>
+        <Button><Plus className="size-4" /> {t("session.newButton")}</Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
-        <DialogHeader><DialogTitle>Plan a session</DialogTitle></DialogHeader>
+        <DialogHeader><DialogTitle>{t("session.plan")}</DialogTitle></DialogHeader>
         <div className="space-y-3 py-2">
-          <Field label="Session number">
+          <Field label={t("session.number")}>
             <Input type="number" value={sessionNumber} onChange={(e) => setSessionNumber(e.target.value)} placeholder="12" />
           </Field>
-          <Field label="Date">
+          <Field label={t("common.date")}>
             <Input value={sessionDate} onChange={(e) => setSessionDate(e.target.value)} placeholder="2026-06-30" />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
-          <Button onClick={save} disabled={pending}>{pending ? "Creating…" : "Create"}</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
+          <Button onClick={save} disabled={pending}>{pending ? t("common.creating") : t("action.create")}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

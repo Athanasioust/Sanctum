@@ -9,10 +9,14 @@ import { SampleCampaignButton } from "@/components/campaigns/sample-campaign-but
 import { EmptyState } from "@/components/shared/empty-state";
 import { SupportLink } from "@/components/shared/support-link";
 import { TakeTourButton } from "@/components/tour/help-menu";
+import { getTranslation, rememberLocale } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
+  const { locale, t } = await getTranslation();
+  // Choices made before 1.6 live only in the cookie; every launch opens here.
+  rememberLocale(locale);
   const allCampaigns = await db
     .select()
     .from(campaigns)
@@ -30,7 +34,7 @@ export default async function HomePage() {
               Sanctum
             </h1>
             <p className="text-sm text-muted-foreground">
-              Your campaigns, characters and worlds, all in one place.
+              {t("page.home.hint")}
             </p>
           </div>
         </div>
@@ -45,8 +49,8 @@ export default async function HomePage() {
       {allCampaigns.length === 0 ? (
         <EmptyState
           icon={Sparkles}
-          title="No campaigns yet"
-          description="Create your first campaign to start tracking characters, combat, your world and story, or load a ready-made sample to look around first. It's a normal campaign you can change or delete."
+          title={t("page.home.none")}
+          description={t("page.home.noneHint")}
           action={
             <div className="flex flex-wrap items-center justify-center gap-2">
               <SampleCampaignButton variant="default" />

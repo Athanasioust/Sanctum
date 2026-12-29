@@ -28,6 +28,7 @@ import {
   type ParsedDoc,
 } from "@/lib/markdown-import";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/i18n-provider";
 
 type Row = ParsedDoc & { content: string; target: ImportTarget };
 
@@ -53,6 +54,7 @@ export function MarkdownImport({
   campaignId: number;
   owners: OwnerOption[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [rows, setRows] = useState<Row[]>([]);
   const [skipped, setSkipped] = useState<string[]>([]);
@@ -106,7 +108,7 @@ export function MarkdownImport({
       const path = (file as File & { webkitRelativePath?: string }).webkitRelativePath || file.name;
       if (!MD_EXTENSION.test(file.name)) continue; // silently ignore vault assets
       if (file.size > MAX_FILE_BYTES) {
-        rejected.push(`${path}: larger than 400 KB`);
+        rejected.push(t("import.tooLarge", { file: path }));
         continue;
       }
       try {
@@ -114,21 +116,21 @@ export function MarkdownImport({
         const doc = parseMarkdownDoc(path, content);
         next.push({ ...doc, content, target: doc.detected });
       } catch {
-        rejected.push(`${path}: could not be read`);
+        rejected.push(t("import.unreadable", { file: path }));
       }
     }
 
     if (files.length > MAX_FILES) {
-      rejected.push(`Only the first ${MAX_FILES} files were loaded.`);
+      rejected.push(t("import.maxFiles", { count: MAX_FILES }));
     }
 
     setRows(next);
     setSkipped(rejected);
     setReading(false);
     if (next.length === 0) {
-      toast.error("No markdown files found in that selection");
+      toast.error(t("import.noneFound"));
     } else {
-      toast.success(`Loaded ${next.length} markdown file${next.length === 1 ? "" : "s"}`);
+      toast.success(t.n("import.loaded", next.length));
     }
   }
 
@@ -148,7 +150,7 @@ export function MarkdownImport({
   async function runImport() {
     if (importable.length === 0) return;
     if (needsOwner) {
-      toast.error("Choose who owns the imported spells");
+      toast.error(t("import.needOwner"));
       return;
     }
 
@@ -175,13 +177,13 @@ export function MarkdownImport({
       const created = collected.filter((r) => r.status === "created").length;
       const failed = collected.filter((r) => r.status === "failed").length;
       if (created > 0) {
-        toast.success(`Imported ${created} record${created === 1 ? "" : "s"}`);
+        toast.success(t.n("import.imported", created));
         router.refresh();
       }
-      if (failed > 0) toast.error(`${failed} file${failed === 1 ? "" : "s"} failed`);
-      if (created === 0 && failed === 0) toast.info("Everything was already in this campaign");
+      if (failed > 0) toast.error(t.n("import.filesFailed", failed));
+      if (created === 0 && failed === 0) toast.info(t("import.nothingNew"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Import failed");
+      toast.error(err instanceof Error ? err.message : t("import.failed"));
     } finally {
       setProgress(null);
     }
@@ -190,12 +192,9 @@ export function MarkdownImport({
   return (
     <div className="space-y-5">
       <div className="rounded-xl border border-border bg-card p-5">
-        <h2 className="font-heading text-lg font-semibold">Import markdown</h2>
+        <h2 className="font-heading text-lg font-semibold">{t("import.title")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Bring in notes from Obsidian or any other markdown folder. Sanctum reads YAML
-          frontmatter and stat-block layouts to guess what each note is. Check the guesses
-          below and change any that are wrong. This is a one-way copy: your vault is never
-          modified, and re-running it later only adds what&apos;s new.
+          {t("import.hint")}
         </p>
 
         <div className="mt-4 flex flex-wrap gap-2">
@@ -220,22 +219,21 @@ export function MarkdownImport({
             }}
           />
           <Button variant="outline" disabled={reading} onClick={() => fileInput.current?.click()}>
-            <FileText className="size-4" /> Choose .md files
+            <FileText className="size-4" /> {t("import.chooseFiles")}
           </Button>
           <Button variant="outline" disabled={reading} onClick={() => folderInput.current?.click()}>
-            <FolderOpen className="size-4" /> Choose a folder / vault
+            <FolderOpen className="size-4" /> {t("import.chooseFolder")}
           </Button>
         </div>
         {reading ? (
-          <p className="mt-3 text-sm text-muted-foreground">Reading files…</p>
+          <p className="mt-3 text-sm text-muted-foreground">{t("import.reading")}</p>
         ) : null}
       </div>
 
       {skipped.length > 0 ? (
         <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-4">
           <p className="flex items-center gap-2 text-sm font-medium text-amber-500">
-            <AlertTriangle className="size-4" /> {skipped.length} file
-            {skipped.length === 1 ? "" : "s"} skipped
+            <AlertTriangle className="size-4" /> {t.n("import.skipped", skipped.length)}
           </p>
           <ul className="mt-2 space-y-0.5 text-xs text-muted-foreground">
             {skipped.slice(0, 10).map((item) => (
@@ -248,35 +246,35 @@ export function MarkdownImport({
       {rows.length === 0 ? (
         <EmptyState
           icon={Upload}
-          title="Nothing loaded yet"
-          description="Pick individual .md files or point Sanctum at a whole vault folder. Files are read in your browser first so you can review everything before anything is saved."
+          title={t("import.none")}
+          description={t("import.noneHint")}
         />
       ) : (
         <div className="space-y-4">
           <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-4">
-            <Field label="Filter" className="min-w-48 flex-1">
+            <Field label={t("common.filter")} className="min-w-48 flex-1">
               <Input
                 value={filter}
                 onChange={(e) => setFilter(e.target.value)}
-                placeholder="Filter by name or folder…"
+                placeholder={t("import.filterPlaceholder")}
               />
             </Field>
-            <Field label="Set filtered to">
+            <Field label={t("import.setFiltered")}>
               <Select onValueChange={(v) => setAll(v as ImportTarget)}>
                 <SelectTrigger className="w-44">
-                  <SelectValue placeholder="Change type…" />
+                  <SelectValue placeholder={t("import.changeType")} />
                 </SelectTrigger>
                 <SelectContent>
-                  {IMPORT_TARGETS.map((t) => (
-                    <SelectItem key={t.key} value={t.key}>
-                      {t.label}
+                  {IMPORT_TARGETS.map((option) => (
+                    <SelectItem key={option.key} value={option.key}>
+                      {t(option.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </Field>
             <Button variant="ghost" onClick={resetDetected}>
-              Reset to detected
+              {t("import.resetDetected")}
             </Button>
             <div className="flex items-center gap-2 pb-1.5">
               <Switch
@@ -285,7 +283,7 @@ export function MarkdownImport({
                 onCheckedChange={setSkipDuplicates}
               />
               <label htmlFor="skip-duplicates" className="text-sm text-muted-foreground">
-                Skip names that already exist
+                {t("import.skipExisting")}
               </label>
             </div>
           </div>
@@ -293,13 +291,13 @@ export function MarkdownImport({
           {spellCount > 0 ? (
             <div className="rounded-xl border border-border bg-card p-4">
               <Field
-                label="Spells belong to"
-                hint="Spells in Sanctum live on a character or NPC, so imported spells need an owner."
+                label={t("import.spellsBelong")}
+                hint={t("import.spellsBelongHint")}
                 className="max-w-sm"
               >
                 <Select value={spellOwner} onValueChange={setSpellOwner}>
                   <SelectTrigger className={cn("w-full", needsOwner && "border-destructive")}>
-                    <SelectValue placeholder="Choose a character or NPC…" />
+                    <SelectValue placeholder={t("import.chooseOwner")} />
                   </SelectTrigger>
                   <SelectContent>
                     {owners.map((owner) => (
@@ -307,7 +305,7 @@ export function MarkdownImport({
                         key={`${owner.type}-${owner.id}`}
                         value={JSON.stringify({ id: owner.id, type: owner.type })}
                       >
-                        {owner.name} · {owner.type === "character" ? "Character" : "NPC"}
+                        {owner.name} · {owner.type === "character" ? t("search.type.character") : t("atlas.link.npc")}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -315,8 +313,7 @@ export function MarkdownImport({
               </Field>
               {owners.length === 0 ? (
                 <p className="mt-2 text-xs text-danger">
-                  This campaign has no characters or NPCs yet. Create one first, or import
-                  those spell notes as Notes instead.
+                  {t("import.noOwners")}
                 </p>
               ) : null}
             </div>
@@ -327,9 +324,9 @@ export function MarkdownImport({
               <table className="w-full text-sm">
                 <thead className="sticky top-0 bg-muted/60 backdrop-blur">
                   <tr className="text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-3 py-2 font-medium">Note</th>
-                    <th className="px-3 py-2 font-medium">Detected</th>
-                    <th className="px-3 py-2 font-medium">Import as</th>
+                    <th className="px-3 py-2 font-medium">{t("atlas.cat.note")}</th>
+                    <th className="px-3 py-2 font-medium">{t("import.detected")}</th>
+                    <th className="px-3 py-2 font-medium">{t("import.importAs")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -347,14 +344,14 @@ export function MarkdownImport({
                           {row.path}
                         </div>
                         <div className="mt-0.5 text-xs text-muted-foreground">
-                          {describeDoc(row, row.target)}
+                          {describeDoc(t, row, row.target)}
                         </div>
                       </td>
                       <td className="px-3 py-2">
                         <Badge variant={row.confidence === "high" ? "default" : "outline"}>
-                          {importTargetLabel(row.detected)}
+                          {importTargetLabel(t, row.detected)}
                         </Badge>
-                        <div className="mt-1 text-xs text-muted-foreground">{row.reason}</div>
+                        <div className="mt-1 text-xs text-muted-foreground">{t(row.reason.key, { value: row.reason.value ?? "" })}</div>
                       </td>
                       <td className="px-3 py-2">
                         <Select
@@ -365,9 +362,9 @@ export function MarkdownImport({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            {IMPORT_TARGETS.map((t) => (
-                              <SelectItem key={t.key} value={t.key}>
-                                {t.label}
+                            {IMPORT_TARGETS.map((option) => (
+                              <SelectItem key={option.key} value={option.key}>
+                                {t(option.labelKey)}
                               </SelectItem>
                             ))}
                           </SelectContent>
@@ -382,20 +379,20 @@ export function MarkdownImport({
 
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm text-muted-foreground">
-              {importable.length} of {rows.length} will be imported
+              {t("import.willImport", { count: importable.length, total: rows.length })}
               {counts.size > 0 ? (
                 <>
                   {": "}
                   {[...counts.entries()]
                     .filter(([target]) => target !== "skip")
-                    .map(([target, n]) => `${n} ${importTargetLabel(target).toLowerCase()}`)
+                    .map(([target, n]) => `${n} ${importTargetLabel(t, target)}`)
                     .join(", ")}
                 </>
               ) : null}
             </p>
             <Button onClick={runImport} disabled={progress !== null || importable.length === 0}>
               <Upload className="size-4" />
-              {progress !== null ? "Importing…" : `Import ${importable.length} file${importable.length === 1 ? "" : "s"}`}
+              {progress !== null ? t("common.importing") : t.n("import.button", importable.length)}
             </Button>
           </div>
 
@@ -409,17 +406,17 @@ export function MarkdownImport({
 }
 
 function ImportResults({ results }: { results: ImportResult[] }) {
+  const t = useT();
   const created = results.filter((r) => r.status === "created");
   const problems = results.filter((r) => r.status !== "created");
 
   return (
     <div className="rounded-xl border border-border bg-card p-5">
       <h3 className="flex items-center gap-2 font-heading text-lg font-semibold">
-        <CheckCircle2 className="size-5 text-primary" /> Import finished
+        <CheckCircle2 className="size-5 text-primary" /> {t("import.finished")}
       </h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        {created.length} created · {results.filter((r) => r.status === "skipped").length} skipped ·{" "}
-        {results.filter((r) => r.status === "failed").length} failed
+        {t("import.summary", { created: created.length, skipped: results.filter((r) => r.status === "skipped").length, failed: results.filter((r) => r.status === "failed").length })}
       </p>
       {problems.length > 0 ? (
         <ul className="mt-3 max-h-64 space-y-1 overflow-y-auto text-xs">
@@ -431,7 +428,7 @@ function ImportResults({ results }: { results: ImportResult[] }) {
                   r.status === "failed" ? "text-danger" : "text-muted-foreground",
                 )}
               >
-                {r.status}
+                {t(`import.status.${r.status}`)}
               </span>
               <span className="text-muted-foreground">
                 {r.name || r.path}

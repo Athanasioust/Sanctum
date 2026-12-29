@@ -8,6 +8,7 @@ import { Soundpad } from "@/components/soundpad/soundpad";
 import { KeyboardShortcuts } from "@/components/shared/keyboard-shortcuts";
 import { PopoutShell } from "@/components/layout/popout-shell";
 import { getLocale } from "@/lib/i18n/server";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +21,7 @@ export default async function PopoutSoundpadPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const id = Number((await params).id);
   if (!Number.isInteger(id) || id <= 0) notFound();
   const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, id));
@@ -34,7 +36,7 @@ export default async function PopoutSoundpadPage({
   return (
     <I18nProvider locale={locale}>
       <SoundpadProvider campaignId={id} popout>
-        <PopoutShell campaignName={campaign.name} title="Soundpad">
+        <PopoutShell campaignName={campaign.name} title={t("nav.soundpad")}>
           <Soundpad campaignId={id} assets={assets} soundscapes={scapes} />
         </PopoutShell>
         <KeyboardShortcuts campaignId={id} popout="soundpad" />

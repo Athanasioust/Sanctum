@@ -26,6 +26,8 @@ import { api } from "@/lib/client";
 import type { AbilityKey } from "@/lib/constants";
 import type { Character, CharacterResource, MagicItem, SpellSlot } from "@/db/schema";
 import type { Currency } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
 
 export function CharacterDetail({
   character,
@@ -37,6 +39,7 @@ export function CharacterDetail({
   /** Limited-use abilities (Second Wind, Channel Divinity…). */
   resources?: CharacterResource[];
 }) {
+  const t = useT();
   const prof = character.proficiencyBonus;
   const scores: Record<AbilityKey, number> = {
     str: character.str,
@@ -69,11 +72,11 @@ export function CharacterDetail({
           <div>
             <div className="flex items-center gap-3">
               <h1 className="font-heading text-3xl font-semibold tracking-tight">{character.name}</h1>
-              <Badge variant="secondary">Level {character.level}</Badge>
+              <Badge variant="secondary">{t("spells.levelN", { level: character.level })}</Badge>
             </div>
-            <p className="mt-1 text-muted-foreground">{classLine || "Adventurer"}</p>
+            <p className="mt-1 text-muted-foreground">{classLine || t("char.adventurer")}</p>
             {character.alignment ? (
-              <p className="text-sm text-muted-foreground">{character.alignment}</p>
+              <p className="text-sm text-muted-foreground">{term(t, "alignment", character.alignment)}</p>
             ) : null}
           </div>
         </div>
@@ -82,12 +85,12 @@ export function CharacterDetail({
           <ExportSheetButton characterId={character.id} />
           <Button asChild variant="outline">
             <Link href={`/campaign/${campaignId}/characters/${character.id}/edit`}>
-              <Pencil className="size-4" /> Edit
+              <Pencil className="size-4" /> {t("action.edit")}
             </Link>
           </Button>
           <EntityActions
             deleteEndpoint={`/api/characters/${character.id}`}
-            entityLabel="Character"
+            kind="character"
             redirectTo={`/campaign/${campaignId}/characters`}
           />
         </div>
@@ -96,13 +99,13 @@ export function CharacterDetail({
       {/* Conditions banner */}
       {(character.conditions.length > 0 || character.exhaustionLevel > 0) && (
         <div className="mb-6 flex flex-wrap items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2.5">
-          <span className="text-sm font-medium text-amber-300">Conditions:</span>
+          <span className="text-sm font-medium text-amber-300">{t("char.conditions")}</span>
           {character.conditions.map((c) => (
             <Badge key={c} className="bg-amber-500/20 text-amber-200">{c}</Badge>
           ))}
           {character.exhaustionLevel > 0 ? (
             <Badge className="bg-destructive/20 text-red-200">
-              Exhaustion {character.exhaustionLevel}: {EXHAUSTION_EFFECTS[character.exhaustionLevel]}
+              {t("char.exhaustionEffect", { level: character.exhaustionLevel, effect: EXHAUSTION_EFFECTS[character.exhaustionLevel] })}
             </Badge>
           ) : null}
         </div>
@@ -110,30 +113,30 @@ export function CharacterDetail({
 
       <Tabs defaultValue="overview">
         <TabsList className="mb-4 flex w-full flex-wrap justify-start gap-1 h-auto">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="abilities">Abilities</TabsTrigger>
-          <TabsTrigger value="spells">Spells</TabsTrigger>
-          <TabsTrigger value="inventory">Inventory</TabsTrigger>
-          <TabsTrigger value="magic-items">Magic Items</TabsTrigger>
-          <TabsTrigger value="characteristics">Characteristics</TabsTrigger>
-          <TabsTrigger value="background">Background</TabsTrigger>
-          <TabsTrigger value="features">Features &amp; Feats</TabsTrigger>
-          <TabsTrigger value="notes">Notes</TabsTrigger>
+          <TabsTrigger value="overview">{t("char.tab.overview")}</TabsTrigger>
+          <TabsTrigger value="abilities">{t("char.tab.abilities")}</TabsTrigger>
+          <TabsTrigger value="spells">{t("char.tab.spells")}</TabsTrigger>
+          <TabsTrigger value="inventory">{t("char.tab.inventory")}</TabsTrigger>
+          <TabsTrigger value="magic-items">{t("nav.magicItems")}</TabsTrigger>
+          <TabsTrigger value="characteristics">{t("char.tab.characteristics")}</TabsTrigger>
+          <TabsTrigger value="background">{t("char.background")}</TabsTrigger>
+          <TabsTrigger value="features">{t("char.tab.features")}</TabsTrigger>
+          <TabsTrigger value="notes">{t("common.notes")}</TabsTrigger>
         </TabsList>
 
         {/* Overview */}
         <TabsContent value="overview" className="space-y-6">
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            <StatTile icon={Shield} label="Armor Class" value={character.armorClass} />
-            <StatTile icon={Gauge} label="Speed" value={`${character.speed} ft`} />
-            <StatTile icon={Zap} label="Initiative" value={character.initiative} />
-            <StatTile icon={Zap} label="Initiative Bonus" value={formatModifier(character.initiativeBonus)} />
-            <StatTile icon={Eye} label="Passive Perception" value={character.passivePerception} />
+            <StatTile icon={Shield} label={t("char.armorClass")} value={character.armorClass} />
+            <StatTile icon={Gauge} label={t("char.speed")} value={`${character.speed} ft`} />
+            <StatTile icon={Zap} label={t("player.initiative")} value={character.initiative} />
+            <StatTile icon={Zap} label={t("char.initiativeBonus")} value={formatModifier(character.initiativeBonus)} />
+            <StatTile icon={Eye} label={t("char.passivePerception")} value={character.passivePerception} />
             {character.darkvision > 0 ? (
-              <StatTile icon={Moon} label="Darkvision" value={`${character.darkvision} ft`} />
+              <StatTile icon={Moon} label={t("char.darkvision")} value={`${character.darkvision} ft`} />
             ) : null}
-            <StatTile icon={Award} label="Proficiency" value={formatModifier(prof)} />
-            <StatTile icon={Heart} label="Experience" value={character.experiencePoints} />
+            <StatTile icon={Award} label={t("char.proficiency")} value={formatModifier(prof)} />
+            <StatTile icon={Heart} label={t("char.experience")} value={character.experiencePoints} />
           </div>
 
           <div className="rounded-xl border border-border bg-card p-4">
@@ -141,12 +144,12 @@ export function CharacterDetail({
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <DefenseList title="Resistances" items={character.resistances} tone="text-blue-300" />
-            <DefenseList title="Immunities" items={character.immunities} tone="text-green-300" />
-            <DefenseList title="Vulnerabilities" items={character.vulnerabilities} tone="text-red-300" />
+            <DefenseList title={t("char.resistances")} items={character.resistances.map((d) => term(t, "damage", d))} tone="text-blue-300" />
+            <DefenseList title={t("char.immunities")} items={character.immunities.map((d) => term(t, "damage", d))} tone="text-green-300" />
+            <DefenseList title={t("char.vulnerabilities")} items={character.vulnerabilities.map((d) => term(t, "damage", d))} tone="text-red-300" />
           </div>
 
-          <ChipSection title="Languages" items={character.languages} />
+          <ChipSection title={t("char.languages")} items={character.languages.map((l) => term(t, "language", l))} />
 
           {/* Currency */}
           <CurrencyTracker characterId={character.id} initial={character.currency as Currency} />
@@ -181,11 +184,11 @@ export function CharacterDetail({
                   onClick={() =>
                     rollDice({
                       formula: checkFormula(mod),
-                      label: `${a.label} check`,
+                      label: t("char.abilityCheck", { ability: term(t, "ability", a.key) }),
                       actorName: character.name,
                     })
                   }
-                  title={`Roll a ${a.label} check`}
+                  title={t("char.rollCheck", { ability: term(t, "ability", a.key) })}
                   className="rounded-xl border border-border bg-card p-3 text-center transition-colors hover:border-primary/50 hover:bg-primary/5"
                 >
                   <p className="text-xs font-semibold uppercase text-muted-foreground">{a.short}</p>
@@ -198,7 +201,7 @@ export function CharacterDetail({
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
             <div className="rounded-xl border border-border bg-card p-4">
-              <h3 className="mb-3 font-medium">Saving Throws</h3>
+              <h3 className="mb-3 font-medium">{t("char.savingThrows")}</h3>
               <div className="grid grid-cols-2 gap-1.5">
                 {ABILITIES.map((a) => {
                   const proficient = character.savingThrowProficiencies.includes(a.key);
@@ -206,10 +209,10 @@ export function CharacterDetail({
                   return (
                     <RollableStat
                       key={a.key}
-                      label={a.label}
+                      label={term(t, "ability", a.key)}
                       bonus={bonus}
                       proficient={proficient}
-                      rollLabel={`${a.label} save`}
+                      rollLabel={t("char.abilitySave", { ability: term(t, "ability", a.key) })}
                       actorName={character.name}
                       className="odd:bg-muted/40"
                     />
@@ -219,7 +222,7 @@ export function CharacterDetail({
             </div>
 
             <div className="rounded-xl border border-border bg-card p-4">
-              <h3 className="mb-3 font-medium">Skills</h3>
+              <h3 className="mb-3 font-medium">{t("char.skills")}</h3>
               <div className="grid grid-cols-1 gap-1">
                 {SKILLS.map((s) => {
                   const proficient = character.skillProficiencies.includes(s.key);
@@ -227,11 +230,11 @@ export function CharacterDetail({
                   return (
                     <RollableStat
                       key={s.key}
-                      label={s.label}
+                      label={term(t, "skill", s.key)}
                       ability={s.ability}
                       bonus={bonus}
                       proficient={proficient}
-                      rollLabel={`${s.label} check`}
+                      rollLabel={t("char.abilityCheck", { ability: term(t, "skill", s.key) })}
                       actorName={character.name}
                       className="odd:bg-muted/40"
                     />
@@ -256,26 +259,26 @@ export function CharacterDetail({
 
         {/* Characteristics */}
         <TabsContent value="characteristics" className="space-y-4">
-          <TextBlock title="Personality Traits" text={character.personalityTraits} />
-          <TextBlock title="Ideals" text={character.ideals} />
-          <TextBlock title="Bonds" text={character.bonds} />
-          <TextBlock title="Flaws" text={character.flaws} />
+          <TextBlock title={t("char.personalityTraits")} text={character.personalityTraits} />
+          <TextBlock title={t("char.ideals")} text={character.ideals} />
+          <TextBlock title={t("char.bonds")} text={character.bonds} />
+          <TextBlock title={t("char.flaws")} text={character.flaws} />
         </TabsContent>
 
         {/* Background */}
         <TabsContent value="background" className="space-y-4">
-          <TextBlock title="Background" text={character.background} />
-          <TextBlock title="Backstory" text={character.backstory} />
+          <TextBlock title={t("char.background")} text={character.background} />
+          <TextBlock title={t("char.backstory")} text={character.backstory} />
         </TabsContent>
 
         {/* Features & feats */}
         <TabsContent value="features" className="space-y-6">
           <WeaponMasterySection character={character} />
-          <EntryList title="Features & Traits" entries={character.featuresAndTraits} empty="No features recorded." />
-          <EntryList title="Feats" entries={character.feats} empty="No feats recorded." />
+          <EntryList title={t("char.featuresTraits")} entries={character.featuresAndTraits} empty={t("char.noFeatures")} />
+          <EntryList title={t("char.feats")} entries={character.feats} empty={t("char.noFeats")} />
           {character.multiclassInfo.length > 0 ? (
             <div>
-              <h3 className="mb-2 font-medium">Multiclassing</h3>
+              <h3 className="mb-2 font-medium">{t("char.multiclassing")}</h3>
               <div className="flex flex-wrap gap-2">
                 {character.multiclassInfo.map((m, i) => (
                   <Badge key={i} variant="secondary">
@@ -293,7 +296,7 @@ export function CharacterDetail({
               {character.notes}
             </div>
           ) : (
-            <p className="py-8 text-center text-sm text-muted-foreground">No notes.</p>
+            <p className="py-8 text-center text-sm text-muted-foreground">{t("char.noNotes")}</p>
           )}
         </TabsContent>
       </Tabs>
@@ -313,11 +316,12 @@ function StatTile({ icon: Icon, label, value }: { icon: React.ComponentType<{ cl
 }
 
 function DefenseList({ title, items, tone }: { title: string; items: string[]; tone: string }) {
+  const t = useT();
   return (
     <div className="rounded-xl border border-border bg-card p-4">
       <h3 className="mb-2 text-sm font-medium">{title}</h3>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">None</p>
+        <p className="text-sm text-muted-foreground">{t("common.none")}</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {items.map((i) => (
@@ -330,11 +334,12 @@ function DefenseList({ title, items, tone }: { title: string; items: string[]; t
 }
 
 function ChipSection({ title, items }: { title: string; items: string[] }) {
+  const t = useT();
   return (
     <div>
       <h3 className="mb-2 text-sm font-medium">{title}</h3>
       {items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">None</p>
+        <p className="text-sm text-muted-foreground">{t("common.none")}</p>
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {items.map((i) => (
@@ -392,6 +397,7 @@ const COINS = [
 ];
 
 function CurrencyTracker({ characterId, initial }: { characterId: number; initial: Currency | null }) {
+  const t = useT();
   const defaultCurrency: Currency = { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 };
   const [currency, setCurrency] = useState<Currency>(
     // A row written by an older build can hold the encoded string rather than
@@ -405,7 +411,7 @@ function CurrencyTracker({ characterId, initial }: { characterId: number; initia
     try {
       await api.patch(`/api/characters/${characterId}`, { currency: updated });
     } catch {
-      toast.error("Failed to save currency");
+      toast.error(t("char.currencyFailed"));
     }
   }
 
@@ -424,7 +430,7 @@ function CurrencyTracker({ characterId, initial }: { characterId: number; initia
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      <h3 className="mb-3 font-medium">Currency</h3>
+      <h3 className="mb-3 font-medium">{t("char.currency")}</h3>
       <div className="grid grid-cols-5 gap-2">
         {COINS.map(({ key, label, color }) => (
           <div key={key} className="flex flex-col items-center gap-1">
@@ -451,7 +457,7 @@ function CurrencyTracker({ characterId, initial }: { characterId: number; initia
           </div>
         ))}
       </div>
-      <p className="mt-2 text-xs text-muted-foreground text-center">Click a value to edit</p>
+      <p className="mt-2 text-xs text-muted-foreground text-center">{t("char.currencyHint")}</p>
     </div>
   );
 }
@@ -481,6 +487,7 @@ function HitDiceTracker({
   hitDie: number;
   resources: CharacterResource[];
 }) {
+  const t = useT();
   const router = useRouter();
   // Every value shown here comes from the server-fetched character, so a rest
   // can't leave the tracker and the header showing different HP. `saving`
@@ -492,17 +499,17 @@ function HitDiceTracker({
   const available = Math.max(0, total - used);
 
   async function spendHitDie() {
-    if (available <= 0) { toast.error("No hit dice remaining"); return; }
+    if (available <= 0) { toast.error(t("char.noHitDice")); return; }
     const roll = Math.floor(Math.random() * hitDie) + 1;
     const healed = Math.max(1, roll + conMod);
     const newHp = Math.min(hpMax, hp + healed);
     setSaving(true);
     try {
       await api.patch(`/api/characters/${characterId}`, { hitDiceUsed: used + 1, hpCurrent: newHp });
-      toast.success(`Spent hit die: rolled d${hitDie} (${roll}) + CON ${conMod} = +${healed} HP`);
+      toast.success(t("char.spentHitDie", { die: hitDie, roll, con: conMod, healed }));
       startRefresh(() => router.refresh());
     } catch {
-      toast.error("Failed to save");
+      toast.error(t("npc.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -527,12 +534,12 @@ function HitDiceTracker({
       const restored = await restoreResources(["short"]);
       toast.success(
         restored > 0
-          ? `Short rest taken: ${restored} ${restored === 1 ? "ability" : "abilities"} recharged`
-          : "Short rest taken, nothing to recharge",
+          ? t.n("char.shortRestDone", restored)
+          : t("char.shortRestNothing"),
       );
       startRefresh(() => router.refresh());
     } catch {
-      toast.error("Failed to save");
+      toast.error(t("npc.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -566,10 +573,10 @@ function HitDiceTracker({
       // "At dawn" abilities are treated as coming back with the long rest,
       // which is when nearly every table's dawn falls.
       await restoreResources(["short", "long", "dawn"]);
-      toast.success("Long rest taken: HP, hit dice, spell slots and abilities restored");
+      toast.success(t("char.longRestDone"));
       startRefresh(() => router.refresh());
     } catch {
-      toast.error("Failed to save");
+      toast.error(t("npc.saveFailed"));
     } finally {
       setSaving(false);
     }
@@ -577,11 +584,11 @@ function HitDiceTracker({
 
   return (
     <div className="rounded-xl border border-border bg-card p-4">
-      <h3 className="mb-3 font-medium">Hit Dice &amp; Rests</h3>
+      <h3 className="mb-3 font-medium">{t("char.hitDiceRests")}</h3>
       <div className="mb-3 flex items-center gap-3">
         <div className="text-center">
           <p className="text-2xl font-semibold tabular-nums">{available}</p>
-          <p className="text-xs text-muted-foreground">available / {total}</p>
+          <p className="text-xs text-muted-foreground">{t("char.availableOf", { total })}</p>
         </div>
         <div className="h-10 w-px bg-border" />
         <div className="flex flex-wrap gap-1.5">
@@ -599,7 +606,7 @@ function HitDiceTracker({
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" size="sm" onClick={shortRest} disabled={busy}>
-          Short Rest
+          {t("char.shortRest")}
         </Button>
         <Button
           variant="outline"
@@ -607,10 +614,10 @@ function HitDiceTracker({
           onClick={spendHitDie}
           disabled={available <= 0 || busy}
         >
-          Spend hit die (1d{hitDie})
+          {t("char.spendHitDie", { die: hitDie })}
         </Button>
         <Button variant="outline" size="sm" onClick={longRest} disabled={busy}>
-          Long Rest
+          {t("char.longRest")}
         </Button>
       </div>
     </div>
@@ -620,6 +627,7 @@ function HitDiceTracker({
 /* ── Character Magic Items tab ────────────────────────────────────────────── */
 
 function CharacterMagicItemsTab({ characterId, campaignId }: { characterId: number; campaignId: number }) {
+  const t = useT();
   const [items, setItems] = useState<MagicItem[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -627,18 +635,18 @@ function CharacterMagicItemsTab({ characterId, campaignId }: { characterId: numb
     fetch(`/api/magic-items?campaignId=${campaignId}&characterId=${characterId}`)
       .then((r) => r.json())
       .then((items: MagicItem[]) => setItems(items))
-      .catch(() => toast.error("Failed to load magic items"))
+      .catch(() => toast.error(t("char.magicItemsFailed")))
       .finally(() => setLoading(false));
-  }, [characterId, campaignId]);
+  }, [characterId, campaignId, t]);
 
-  if (loading) return <p className="py-8 text-center text-sm text-muted-foreground">Loading…</p>;
+  if (loading) return <p className="py-8 text-center text-sm text-muted-foreground">{t("common.loading")}</p>;
 
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 py-12 text-center">
         <Sparkles className="size-8 text-muted-foreground/40" />
-        <p className="text-sm text-muted-foreground">No magic items assigned to this character.</p>
-        <p className="text-xs text-muted-foreground">Assign items on the Magic Items page.</p>
+        <p className="text-sm text-muted-foreground">{t("char.noMagicItems")}</p>
+        <p className="text-xs text-muted-foreground">{t("char.assignMagicItems")}</p>
       </div>
     );
   }
@@ -648,19 +656,19 @@ function CharacterMagicItemsTab({ characterId, campaignId }: { characterId: numb
       {items.map((item) => (
         <div key={item.id} className="rounded-xl border border-border bg-card p-4">
           <h3 className="font-semibold">{item.name}</h3>
-          <p className="text-xs capitalize text-muted-foreground">{item.rarity} · {item.itemType}</p>
+          <p className="text-xs capitalize text-muted-foreground">{term(t, "rarity", item.rarity)} · {term(t, "item", item.itemType)}</p>
           {item.description && (
             <p className="mt-1 line-clamp-3 text-sm text-muted-foreground">{item.description}</p>
           )}
           <div className="mt-2 flex flex-wrap gap-1.5">
             {item.requiresAttunement && (
               <Badge variant="secondary" className={item.isAttuned ? "bg-primary/15 text-primary" : ""}>
-                {item.isAttuned ? "Attuned" : "Needs Attunement"}
+                {item.isAttuned ? t("item.attuned") : t("item.needsAttunement")}
               </Badge>
             )}
-            {item.isCursed && <Badge variant="destructive">Cursed</Badge>}
+            {item.isCursed && <Badge variant="destructive">{t("item.cursed")}</Badge>}
             {item.charges !== null && (
-              <Badge variant="outline">{item.charges}{item.chargesMax !== null ? `/${item.chargesMax}` : ""} charges</Badge>
+              <Badge variant="outline">{t("item.chargesN", { charges: `item.charges${item.chargesMax !== null ? `/${item.chargesMax}` : ""}` })}</Badge>
             )}
           </div>
         </div>

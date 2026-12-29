@@ -16,18 +16,21 @@ import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
 import { api } from "@/lib/client";
 import type { Campaign } from "@/db/schema";
+import { useT } from "@/components/i18n/i18n-provider";
+import { dateLocale } from "@/lib/i18n/dates";
 
 export function CampaignCard({ campaign }: { campaign: Campaign }) {
+  const t = useT();
   const router = useRouter();
   const [confirmOpen, setConfirmOpen] = useState(false);
 
   async function handleDelete() {
     try {
       await api.delete(`/api/campaigns/${campaign.id}`);
-      toast.success("Campaign deleted");
+      toast.success(t("campaign.deleted"));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to delete campaign");
+      toast.error(err instanceof Error ? err.message : t("campaign.deleteFailed"));
     }
   }
 
@@ -59,7 +62,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
           ) : null}
         </div>
         <p className="mt-auto pt-2 text-xs text-muted-foreground">
-          Updated {formatDistanceToNow(campaign.updatedAt, { addSuffix: true })}
+          {t("campaign.updated", { when: formatDistanceToNow(campaign.updatedAt, { addSuffix: true, locale: dateLocale(t.locale) }) })}
         </p>
       </Link>
 
@@ -70,7 +73,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
               size="icon"
               variant="secondary"
               className="size-8"
-              aria-label="Campaign actions"
+              aria-label={t("campaign.actions")}
             >
               <MoreVertical className="size-4" />
             </Button>
@@ -79,7 +82,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
             <DropdownMenuItem asChild>
               <Link href={`/campaign/${campaign.id}/settings`}>
                 <Pencil className="size-4" />
-                Edit
+                {t("action.edit")}
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem
@@ -90,7 +93,7 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
               }}
             >
               <Trash2 className="size-4" />
-              Delete
+              {t("action.delete")}
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
@@ -99,9 +102,9 @@ export function CampaignCard({ campaign }: { campaign: Campaign }) {
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={`Delete "${campaign.name}"?`}
-        description="This permanently deletes the campaign and everything in it: characters, NPCs, encounters, locations, notes and more. This cannot be undone."
-        confirmLabel="Delete campaign"
+        title={t("common.deleteQuoted", { name: campaign.name })}
+        description={t("campaign.deleteBody")}
+        confirmLabel={t("campaign.delete")}
         onConfirm={handleDelete}
       />
     </div>

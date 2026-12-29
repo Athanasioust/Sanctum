@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { characters, factions, locations, mindMaps, npcs, quests } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { MindMap, type LinkableEntity } from "@/components/mindmap/mind-map";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -14,6 +15,7 @@ export default async function MindMapPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const mapParam = Number((await searchParams).map);
 
@@ -63,8 +65,8 @@ export default async function MindMapPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Mind Map"
-        description="An infinite canvas for mysteries, plot threads and faction webs."
+        title={t("nav.mindMap")}
+        description={t("mind.pageHint")}
         icon={Network}
       />
       <MindMap

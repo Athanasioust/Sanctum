@@ -7,6 +7,7 @@ import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { EmptyState } from "@/components/shared/empty-state";
 import { CharacterGrid } from "@/components/characters/character-grid";
 import { Button } from "@/components/ui/button";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +16,7 @@ export default async function CharactersPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const list = await db
     .select()
@@ -25,15 +27,15 @@ export default async function CharactersPage({
   return (
     <PageContainer>
       <PageHeader
-        title="Characters"
-        description="Your players' heroes and their full stat blocks."
+        title={t("nav.characters")}
+        description={t("page.char.hint")}
         icon={Users}
         actions={
           list.length > 0 ? (
             <Button asChild>
               <Link href={`/campaign/${campaignId}/characters/new`}>
                 <Plus className="size-4" />
-                New Character
+                {t("page.char.new")}
               </Link>
             </Button>
           ) : null
@@ -43,13 +45,13 @@ export default async function CharactersPage({
       {list.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="No characters yet"
-          description="Add your players' characters to track their stats, spells, inventory and more."
+          title={t("page.char.none")}
+          description={t("page.char.noneHint")}
           action={
             <Button asChild>
               <Link href={`/campaign/${campaignId}/characters/new`}>
                 <Plus className="size-4" />
-                New Character
+                {t("page.char.new")}
               </Link>
             </Button>
           }

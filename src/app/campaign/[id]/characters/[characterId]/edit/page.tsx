@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { characters } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { CharacterForm } from "@/components/characters/character-form";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,7 @@ export default async function EditCharacterPage({
 }: {
   params: Promise<{ id: string; characterId: string }>;
 }) {
+  const { t } = await getTranslation();
   const { id, characterId } = await params;
   const campaignId = Number(id);
   const [character] = await db
@@ -23,7 +25,7 @@ export default async function EditCharacterPage({
 
   return (
     <PageContainer>
-      <PageHeader title={`Edit ${character.name}`} icon={Pencil} />
+      <PageHeader title={t("common.editNamed", { name: character.name })} icon={Pencil} />
       <CharacterForm campaignId={campaignId} character={character} />
     </PageContainer>
   );

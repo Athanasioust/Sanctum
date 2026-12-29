@@ -57,7 +57,7 @@ export async function buildAtlasExport(opts: {
 }): Promise<{ filename: string; html: string; skipped: string[] }> {
   const { mapId, variant, scope, t } = opts;
   const [root] = await db.select().from(atlasMaps).where(eq(atlasMaps.id, mapId));
-  if (!root) throw new ApiError("Not found", 404);
+  if (!root) throw new ApiError("err.notFound", 404);
   const all = await db.select().from(atlasMaps).where(eq(atlasMaps.campaignId, root.campaignId));
 
   const inTree = scope === "tree" ? atlasDescendantIds(all, root.id) : new Set([root.id]);
@@ -66,7 +66,7 @@ export async function buildAtlasExport(opts: {
   );
   const playerImage = (m: AtlasMap) => (variant === "player" && m.fogEnabled ? m.playerImageUrl : m.imageUrl);
   if (!playerImage(root)) {
-    throw new ApiError(variant === "player" ? t("atlas.exportNeedsRender") : t("atlas.exportNeedsImage"), 409);
+    throw new ApiError(variant === "player" ? "atlas.exportNeedsRender" : "atlas.exportNeedsImage", 409);
   }
 
   const ids = included.map((m) => m.id);
@@ -84,7 +84,7 @@ export async function buildAtlasExport(opts: {
     const image = await mapImageAsDataUri(playerImage(m));
     if (!image) {
       // No picture, fogged with no render yet, or the file is gone.
-      if (m.id === root.id) throw new ApiError(t("atlas.exportUnreadable"), 409);
+      if (m.id === root.id) throw new ApiError("atlas.exportUnreadable", 409);
       skipped.push(m.name);
       continue;
     }
@@ -114,7 +114,7 @@ export async function buildAtlasExport(opts: {
         description: variant === "player" ? stripSecrets(mk.description) : mk.description,
         secretLabel: t("secret.label"),
         linkText: linked && mk.linkType ? `${t(ATLAS_LINK_LABEL_KEYS[mk.linkType])}: ${linked}` : null,
-        portal: portal ? { id: portal, label: t("atlas.enterMap").replace("{name}", exported.get(portal)!.name) } : null,
+        portal: portal ? { id: portal, label: t("atlas.enterMap", { name: exported.get(portal)!.name }) } : null,
         extraHtml:
           variant === "dm" && mk.dmNotes.trim()
             ? `<div class="atlas-popup-dm"><em>${escapeHtml(t("atlas.dmNotes"))}:</em> ${escapeHtml(mk.dmNotes)}${mk.hidden ? ` · ${escapeHtml(t("atlas.hiddenByDm"))}` : ""}</div>`
@@ -135,7 +135,7 @@ export async function buildAtlasExport(opts: {
 
   return {
     filename: `${slug}-${variant === "dm" ? "dm" : "players"}.html`,
-    html: page({ title, css, js, license, data }),
+    html: page({ lang: t.locale, title, css, js, license, data }),
     skipped,
   };
 }
@@ -147,14 +147,14 @@ function escapeHtml(s: string) {
 /** Text placed inside a <script> must not be able to close it. */
 const scriptSafe = (s: string) => s.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
-function page({ title, css, js, license, data }: { title: string; css: string; js: string; license: string; data: unknown }) {
+function page({ lang, title, css, js, license, data }: { lang: string; title: string; css: string; js: string; license: string; data: unknown }) {
   return `<!doctype html>
 <!--
 Made with Sanctum. Map viewer: Leaflet (https://leafletjs.com), included below under its licence:
 
 ${license.replace(/--/g, "- -")}
 -->
-<html lang="en">
+<html lang="${lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

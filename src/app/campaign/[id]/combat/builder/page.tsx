@@ -13,6 +13,7 @@ import {
 } from "@/components/combat/encounter-builder";
 import { abilityModifier } from "@/lib/dnd";
 import { CR_XP } from "@/lib/constants";
+import { getTranslation } from "@/lib/i18n/server";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,7 @@ export default async function EncounterBuilderPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ plan?: string }>;
 }) {
+  const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const planId = Number((await searchParams).plan);
 
@@ -90,11 +92,11 @@ export default async function EncounterBuilderPage({
         href={`/campaign/${campaignId}/combat`}
         className="mb-4 inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> Back to Combat
+        <ArrowLeft className="size-4" /> {t("page.builder.back")}
       </Link>
       <PageHeader
-        title="Encounter Builder"
-        description="Pick your party and some monsters to see how hard the fight will be before the session."
+        title={t("nav.encounterBuilder")}
+        description={t("page.builder.hint")}
         icon={Swords}
       />
       <EncounterBuilder

@@ -30,6 +30,7 @@ import { CombatLogExport } from "@/components/combat/combat-log-export";
 import type { Encounter, EncounterPlan } from "@/db/schema";
 import { DIFFICULTY_STYLES, difficultyKey, planMatchesRoster, type Difficulty } from "@/lib/encounter";
 import { useT } from "@/components/i18n/i18n-provider";
+import { term } from "@/lib/i18n/terms";
 
 export function NewEncounterButton({
   campaignId,
@@ -38,6 +39,7 @@ export function NewEncounterButton({
   campaignId: number;
   variant?: "default" | "outline";
 }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
@@ -45,19 +47,19 @@ export function NewEncounterButton({
 
   async function create() {
     if (!name.trim()) {
-      toast.error("Encounter name is required");
+      toast.error(t("enc.nameRequired"));
       return;
     }
     setPending(true);
     try {
       const created = await api.post<{ id: number }>("/api/encounters", { campaignId, name: name.trim() });
       announceCombatChange(created.id);
-      toast.success("Encounter started");
+      toast.success(t("randomEnc.started"));
       setOpen(false);
       setName("");
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to start encounter");
+      toast.error(err instanceof Error ? err.message : t("enc.startFailed"));
     } finally {
       setPending(false);
     }
@@ -67,28 +69,28 @@ export function NewEncounterButton({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
         <Button variant={variant}>
-          <Plus className="size-4" /> New Encounter
+          <Plus className="size-4" /> {t("builder.defaultName")}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <DialogHeader>
-          <DialogTitle>Start a new encounter</DialogTitle>
+          <DialogTitle>{t("enc.startNew")}</DialogTitle>
         </DialogHeader>
         <div className="py-2">
-          <Field label="Encounter name" required>
+          <Field label={t("enc.name")} required>
             <Input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Ambush at the bridge"
+              placeholder={t("enc.namePlaceholder")}
               autoFocus
               onKeyDown={(e) => e.key === "Enter" && create()}
             />
           </Field>
         </div>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>Cancel</Button>
+          <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>{t("action.cancel")}</Button>
           <Button onClick={create} disabled={pending}>
-            <Swords className="size-4" /> {pending ? "Starting…" : "Start"}
+            <Swords className="size-4" /> {pending ? t("builder.starting") : t("enc.start")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -97,6 +99,7 @@ export function NewEncounterButton({
 }
 
 export function ReopenEncounterButton({ encounterId }: { encounterId: number }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   async function reopen() {
@@ -104,39 +107,40 @@ export function ReopenEncounterButton({ encounterId }: { encounterId: number }) 
     try {
       await api.patch(`/api/encounters/${encounterId}`, { status: "active" });
       announceCombatChange(encounterId);
-      toast.success("Encounter reopened");
+      toast.success(t("enc.reopened"));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to reopen");
+      toast.error(err instanceof Error ? err.message : t("enc.reopenFailed"));
     } finally {
       setPending(false);
     }
   }
   return (
     <Button size="sm" variant="outline" onClick={reopen} disabled={pending}>
-      <RotateCcw className="size-4" /> Reopen
+      <RotateCcw className="size-4" /> {t("enc.reopen")}
     </Button>
   );
 }
 
 export function PastEncounters({ encounters }: { encounters: Encounter[] }) {
+  const t = useT();
   if (encounters.length === 0) return null;
   return (
     <div className="mt-10">
-      <h2 className="mb-3 text-sm font-medium text-muted-foreground">Past encounters</h2>
+      <h2 className="mb-3 text-sm font-medium text-muted-foreground">{t("enc.past")}</h2>
       <div className="space-y-2">
         {encounters.map((e) => (
           <div key={e.id} className="flex items-center justify-between rounded-lg border border-border bg-card p-3">
             <div>
               <p className="font-medium">{e.name}</p>
               <p className="text-xs text-muted-foreground">
-                {e.roundNumber} rounds · {e.status}
+                {t.n("enc.roundsStatus", e.roundNumber, { status: term(t, "status", e.status) })}
               </p>
             </div>
             <div className="flex items-center gap-2">
               <CombatLogExport encounterId={e.id} encounterName={e.name} size="icon" />
               <ReopenEncounterButton encounterId={e.id} />
-              <EntityActions deleteEndpoint={`/api/encounters/${e.id}`} entityLabel="Encounter" />
+              <EntityActions deleteEndpoint={`/api/encounters/${e.id}`} kind="encounter" />
             </div>
           </div>
         ))}
@@ -147,6 +151,7 @@ export function PastEncounters({ encounters }: { encounters: Encounter[] }) {
 
 /** Start a fresh live fight from a saved encounter. */
 export function StartSavedEncounterButton({ saved }: { saved: Encounter[] }) {
+  const t = useT();
   const router = useRouter();
   const [pending, setPending] = useState(false);
   if (saved.length === 0) return null;
@@ -156,10 +161,10 @@ export function StartSavedEncounterButton({ saved }: { saved: Encounter[] }) {
     try {
       const created = await api.post<{ id: number }>(`/api/encounters/${id}/clone`, { template: false });
       announceCombatChange(created.id);
-      toast.success("Encounter started from your saved fight");
+      toast.success(t("enc.startedSaved"));
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to start encounter");
+      toast.error(err instanceof Error ? err.message : t("enc.startFailed"));
     } finally {
       setPending(false);
     }
@@ -169,11 +174,11 @@ export function StartSavedEncounterButton({ saved }: { saved: Encounter[] }) {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" disabled={pending}>
-          <BookmarkCheck className="size-4" /> Start from saved
+          <BookmarkCheck className="size-4" /> {t("enc.startFromSaved")}
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="max-h-80 w-64 overflow-y-auto">
-        <DropdownMenuLabel>Saved encounters</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("enc.saved")}</DropdownMenuLabel>
         {saved.map((e) => (
           <DropdownMenuItem key={e.id} onSelect={() => start(e.id)}>
             {e.name}
@@ -186,21 +191,22 @@ export function StartSavedEncounterButton({ saved }: { saved: Encounter[] }) {
 
 /** Keep a copy of this fight (combatants, stats, groups) to run again later. */
 export function SaveEncounterButton({ encounterId, name }: { encounterId: number; name: string }) {
+  const t = useT();
   const [pending, setPending] = useState(false);
   async function save() {
     setPending(true);
     try {
       await api.post(`/api/encounters/${encounterId}/clone`, { template: true, name });
-      toast.success(`Saved "${name}". Start a fresh copy any time from the combat page`);
+      toast.success(t("enc.savedToast", { name }));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : t("npc.saveFailed"));
     } finally {
       setPending(false);
     }
   }
   return (
-    <Button variant="outline" onClick={save} disabled={pending} title="Save this fight to run again later">
-      <Bookmark className="size-4" /> Save for reuse
+    <Button variant="outline" onClick={save} disabled={pending} title={t("enc.saveForReuseHint")}>
+      <Bookmark className="size-4" /> {t("enc.saveForReuse")}
     </Button>
   );
 }
@@ -225,11 +231,11 @@ export function SavedEncounters({
     setPending(id);
     try {
       await api.post(`/api/encounters/${id}/clone`, { template: false });
-      toast.success("Encounter started");
+      toast.success(t("randomEnc.started"));
       router.push(`/campaign/${campaignId}/combat`);
       router.refresh();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to start encounter");
+      toast.error(err instanceof Error ? err.message : t("enc.startFailed"));
       setPending(null);
     }
   }
@@ -237,7 +243,7 @@ export function SavedEncounters({
   return (
     <div className="mt-8">
       <h2 className="mb-3 flex items-center gap-2 text-sm font-medium text-muted-foreground">
-        <Bookmark className="size-4" /> Saved encounters
+        <Bookmark className="size-4" /> {t("enc.saved")}
       </h2>
       <div className="space-y-2">
         {saved.map((e) => {
@@ -247,7 +253,7 @@ export function SavedEncounters({
             <div className="min-w-0">
               <p className="truncate font-medium">{e.name}</p>
               <p className="text-xs text-muted-foreground">
-                {e.combatants} combatant{e.combatants === 1 ? "" : "s"}
+                {t.n("enc.combatants", e.combatants)}
                 {plan ? <PlanSummary plan={plan} /> : null}
               </p>
             </div>
@@ -263,11 +269,11 @@ export function SavedEncounters({
                 size="sm"
                 onClick={() => start(e.id)}
                 disabled={pending !== null || fightInProgress}
-                title={fightInProgress ? "End the fight in progress first" : undefined}
+                title={fightInProgress ? t("enc.endFirst") : undefined}
               >
-                <Swords className="size-4" /> {pending === e.id ? "Starting…" : "Start"}
+                <Swords className="size-4" /> {pending === e.id ? t("builder.starting") : t("enc.start")}
               </Button>
-              <EntityActions deleteEndpoint={`/api/encounters/${e.id}`} entityLabel="Saved encounter" />
+              <EntityActions deleteEndpoint={`/api/encounters/${e.id}`} kind="savedEncounter" />
             </div>
           </div>
           );
@@ -289,7 +295,7 @@ function PlanSummary({ plan }: { plan: EncounterPlan }) {
         <span className={DIFFICULTY_STYLES[band]}>{t(difficultyKey(band))}</span>
       ) : null}
       {" · "}
-      {plan.totalXp.toLocaleString()} XP
+      {t.num(plan.totalXp)} XP
       {" · "}
       {plan.ruleset === "2024" ? t("encounter.ruleset2024") : t("encounter.ruleset2014")}
     </span>

@@ -5,6 +5,8 @@ import { Check, ChevronDown } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { useT } from "@/components/i18n/i18n-provider";
+import { Rich } from "@/components/i18n/rich";
 
 export type ComboboxOption = { value: string; group?: string };
 
@@ -23,9 +25,9 @@ export function Combobox({
   value,
   onValueChange,
   options,
-  placeholder = "Select…",
-  searchPlaceholder = "Search or type your own…",
-  emptyLabel = "No matches",
+  placeholder,
+  searchPlaceholder,
+  emptyLabel,
   allowCustom = true,
   disabled,
   id,
@@ -42,6 +44,7 @@ export function Combobox({
   id?: string;
   className?: string;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
@@ -60,8 +63,8 @@ export function Combobox({
     const current = value?.trim();
     if (!current) return normalized;
     if (normalized.some((o) => o.value === current)) return normalized;
-    return [{ value: current, group: "Current" }, ...normalized];
-  }, [normalized, value]);
+    return [{ value: current, group: t("common.currentGroup") }, ...normalized];
+  }, [normalized, value, t]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -147,7 +150,7 @@ export function Combobox({
           )}
         >
           <span className={cn("truncate", !value && "text-muted-foreground")}>
-            {value || placeholder}
+            {value || (placeholder ?? t("common.select"))}
           </span>
           <ChevronDown className="pointer-events-none size-4 shrink-0 text-muted-foreground" />
         </button>
@@ -166,13 +169,13 @@ export function Combobox({
           value={query}
           onChange={(e) => handleQueryChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={searchPlaceholder}
-          aria-label={searchPlaceholder}
+          placeholder={searchPlaceholder ?? t("common.searchOrType")}
+          aria-label={searchPlaceholder ?? t("common.searchOrType")}
         />
         <div ref={listRef} className="max-h-64 overflow-y-auto">
           {rows.length === 0 ? (
             <p className="px-2 py-3 text-center text-xs text-muted-foreground">
-              {emptyLabel}
+              {emptyLabel ?? t("atlas.noMatches")}
             </p>
           ) : null}
           {rows.map((row, i) => {
@@ -206,9 +209,9 @@ export function Combobox({
                   className={cn(base, highlighted && "bg-muted")}
                 >
                   <span className="truncate">
-                    Use <span className="font-medium">{typed}</span>
+                    <Rich text={t("common.useTyped")} parts={{ value: <span className="font-medium">{typed}</span> }} />
                   </span>
-                  <span className="shrink-0 text-xs text-muted-foreground">custom</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{t("common.custom")}</span>
                 </button>
               );
             }

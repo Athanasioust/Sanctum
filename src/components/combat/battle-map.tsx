@@ -67,14 +67,20 @@ import type {
   Encounter,
   MapAnnotation,
 } from "@/db/schema";
+import type { TranslationKey } from "@/lib/i18n";
+
+function LoadingMap() {
+  const t = useT();
+  return (
+    <div className="flex h-64 items-center justify-center rounded-lg border border-border text-sm text-muted-foreground">
+      {t("battleMap.loading")}
+    </div>
+  );
+}
 
 const BattleMapCanvas = dynamic(() => import("@/components/combat/battle-map-canvas"), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-64 items-center justify-center rounded-lg border border-border text-sm text-muted-foreground">
-      Loading map…
-    </div>
-  ),
+  loading: () => <LoadingMap />,
 });
 
 /** How often the map re-reads the encounter so token HP tracks the tracker. */
@@ -84,18 +90,18 @@ const TOKEN_COLORS = [
   "#7c3aed", "#dc2626", "#16a34a", "#2563eb", "#a16207", "#0891b2", "#db2777", "#65a30d",
 ];
 
-const TOOLS: { value: MapTool; label: string; icon: typeof MousePointer2; hint: string }[] = [
-  { value: "select", label: "Select", icon: MousePointer2, hint: "Select and drag tokens and shapes" },
-  { value: "measure", label: "Measure", icon: Ruler, hint: "Click to anchor, move to measure, click to clear" },
-  { value: "circle", label: "Sphere", icon: CircleIcon, hint: "Place a radius template" },
-  { value: "cone", label: "Cone", icon: Triangle, hint: "Place a cone template" },
-  { value: "line", label: "Line", icon: ArrowUpRight, hint: "Place a line template" },
-  { value: "cube", label: "Cube", icon: Square, hint: "Place a cube/square template" },
-  { value: "draw", label: "Draw", icon: Pencil, hint: "Freehand drawing" },
-  { value: "arrow", label: "Arrow", icon: ArrowUpRight, hint: "Drag to draw an arrow" },
-  { value: "text", label: "Text", icon: Type, hint: "Click to drop a label" },
-  { value: "fog-reveal", label: "Reveal", icon: Eye, hint: "Brush away the fog to show the players" },
-  { value: "fog-hide", label: "Hide", icon: EyeOff, hint: "Brush fog back over the map" },
+const TOOLS: { value: MapTool; labelKey: TranslationKey; icon: typeof MousePointer2; hintKey: TranslationKey }[] = [
+  { value: "select", labelKey: "battleMap.tool.select", icon: MousePointer2, hintKey: "battleMap.tool.selectHint" },
+  { value: "measure", labelKey: "battleMap.tool.measure", icon: Ruler, hintKey: "battleMap.tool.measureHint" },
+  { value: "circle", labelKey: "battleMap.tool.sphere", icon: CircleIcon, hintKey: "battleMap.tool.sphereHint" },
+  { value: "cone", labelKey: "battleMap.tool.cone", icon: Triangle, hintKey: "battleMap.tool.coneHint" },
+  { value: "line", labelKey: "battleMap.tool.line", icon: ArrowUpRight, hintKey: "battleMap.tool.lineHint" },
+  { value: "cube", labelKey: "battleMap.tool.cube", icon: Square, hintKey: "battleMap.tool.cubeHint" },
+  { value: "draw", labelKey: "battleMap.tool.draw", icon: Pencil, hintKey: "battleMap.tool.drawHint" },
+  { value: "arrow", labelKey: "battleMap.tool.arrow", icon: ArrowUpRight, hintKey: "battleMap.tool.arrowHint" },
+  { value: "text", labelKey: "battleMap.tool.text", icon: Type, hintKey: "battleMap.tool.textHint" },
+  { value: "fog-reveal", labelKey: "battleMap.tool.reveal", icon: Eye, hintKey: "battleMap.tool.revealHint" },
+  { value: "fog-hide", labelKey: "battleMap.tool.hide", icon: EyeOff, hintKey: "battleMap.tool.hideHint" },
 ];
 
 /** Common 5e template sizes, in feet. */
@@ -132,6 +138,8 @@ export function BattleMap({
   const [selectedTokenId, setSelectedTokenId] = useState<string | null>(null);
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [tool, setTool] = useState<MapTool>("select");
+  const activeTool = TOOLS.find((option) => option.value === tool);
+  const toolHint = activeTool ? t(activeTool.hintKey) : null;
   const [templateSizeFt, setTemplateSizeFt] = useState(20);
   const [templateColor, setTemplateColor] = useState(TEMPLATE_COLORS[0]);
   const [brushCells, setBrushCells] = useState(3);
@@ -192,9 +200,9 @@ export function BattleMap({
         );
       }
     } catch {
-      toast.error("Failed to save the map");
+      toast.error(t("battleMap.saveFailed"));
     }
-  }, []);
+  }, [t]);
 
   const update = useCallback(
     (patch: Partial<BattleMapRow>, { immediate = false } = {}) => {
@@ -240,7 +248,7 @@ export function BattleMap({
       await api.put("/api/lan", { allowPlayerTokenMoves });
       setLan({ ...lan, allowPlayerTokenMoves });
     } catch {
-      toast.error("Couldn't change the setting");
+      toast.error(t("battleMap.settingFailed"));
     }
   }
 
@@ -349,7 +357,7 @@ export function BattleMap({
       const { url } = await api.upload<{ url: string }>("/api/upload", fd);
       patchToken(tokenId, { imageUrl: url });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      toast.error(err instanceof Error ? err.message : t("common.uploadFailed"));
     } finally {
       setTokenArtUploading(false);
     }
@@ -363,12 +371,12 @@ export function BattleMap({
     try {
       const created = await api.post<BattleMapRow>("/api/battle-maps", {
         campaignId,
-        name: `Map ${maps.length + 1}`,
+        name: t("battleMap.defaultName", { number: maps.length + 1 }),
       });
       setMaps((prev) => [created, ...prev]);
       setActiveId(created.id);
     } catch {
-      toast.error("Failed to create the map");
+      toast.error(t("battleMap.createFailed"));
     }
   }
 
@@ -379,9 +387,9 @@ export function BattleMap({
       const remaining = maps.filter((m) => m.id !== map.id);
       setMaps(remaining);
       setActiveId(remaining[0]?.id ?? null);
-      toast.success("Map deleted");
+      toast.success(t("atlas.mapDeleted"));
     } catch {
-      toast.error("Failed to delete the map");
+      toast.error(t("battleMap.deleteFailed"));
     }
   }
 
@@ -392,9 +400,9 @@ export function BattleMap({
       fd.append("file", file);
       const { url } = await api.upload<{ url: string }>("/api/upload", fd);
       update({ imageUrl: url }, { immediate: true });
-      toast.success("Map image uploaded");
+      toast.success(t("atlas.imageUploaded"));
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Upload failed");
+      toast.error(err instanceof Error ? err.message : t("common.uploadFailed"));
     } finally {
       setUploading(false);
     }
@@ -429,7 +437,7 @@ export function BattleMap({
     if (!map) return;
     const token: BattleToken = {
       id: crypto.randomUUID(),
-      label: "Token",
+      label: t("battleMap.token"),
       x: 0,
       y: 0,
       color: TOKEN_COLORS[map.tokens.length % TOKEN_COLORS.length],
@@ -451,7 +459,7 @@ export function BattleMap({
     );
     const missing = live.participants.filter((p) => !existing.has(p.id));
     if (missing.length === 0) {
-      toast.info("Every combatant is already on the map");
+      toast.info(t("battleMap.allPlaced"));
       return;
     }
 
@@ -485,7 +493,7 @@ export function BattleMap({
     }
 
     update({ tokens: [...map.tokens, ...added] });
-    toast.success(`Added ${added.length} combatant${added.length === 1 ? "" : "s"}`);
+    toast.success(t.n("battleMap.combatantsAdded", added.length));
   }
 
   /* ---------------------------------------------------------------------- */
@@ -533,7 +541,7 @@ export function BattleMap({
     if (!map) return;
     update({ annotations: [] }, { immediate: true });
     setSelectedAnnotationId(null);
-    toast.success("Cleared all drawings and templates");
+    toast.success(t("battleMap.cleared"));
   }
 
   function clearDmLayer() {
@@ -581,7 +589,7 @@ export function BattleMap({
       },
       { immediate: true },
     );
-    toast.success(revealEverything ? "Whole map revealed" : "Fog reset");
+    toast.success(revealEverything ? t("battleMap.allRevealed") : t("battleMap.fogReset"));
   }
 
   const selectedToken = map?.tokens.find((t) => t.id === selectedTokenId) ?? null;
@@ -627,11 +635,11 @@ export function BattleMap({
     return (
       <EmptyState
         icon={MapIcon}
-        title="No battle maps yet"
-        description="Create a map, upload a floor plan and drop your encounter onto it."
+        title={t("battleMap.none")}
+        description={t("battleMap.noneHint")}
         action={
           <Button onClick={createMap}>
-            <Plus className="size-4" /> New map
+            <Plus className="size-4" /> {t("atlas.createChildMapShort")}
           </Button>
         }
       />
@@ -642,7 +650,7 @@ export function BattleMap({
     <div className="space-y-4">
       {/* Map picker + top actions */}
       <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
-        <Field label="Map" className="min-w-48 flex-1">
+        <Field label={t("atlas.searchTypeMap")} className="min-w-48 flex-1">
           <Select
             value={activeId ? String(activeId) : ""}
             onValueChange={(v) => {
@@ -659,7 +667,7 @@ export function BattleMap({
           </Select>
         </Field>
         <Button variant="outline" onClick={createMap}>
-          <Plus className="size-4" /> New map
+          <Plus className="size-4" /> {t("atlas.createChildMapShort")}
         </Button>
         {map && (
           <Button
@@ -667,7 +675,7 @@ export function BattleMap({
             className="text-muted-foreground hover:text-danger"
             onClick={() => setDeleteOpen(true)}
           >
-            <Trash2 className="size-4" /> Delete
+            <Trash2 className="size-4" /> {t("action.delete")}
           </Button>
         )}
       </div>
@@ -676,13 +684,13 @@ export function BattleMap({
         <>
           {/* Map settings */}
           <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border bg-card p-3">
-            <Field label="Name" className="min-w-40 flex-1">
+            <Field label={t("combat.nameShort")} className="min-w-40 flex-1">
               <Input
                 value={map.name}
                 onChange={(e) => update({ name: e.target.value })}
               />
             </Field>
-            <Field label="Columns" className="w-24">
+            <Field label={t("battleMap.columns")} className="w-24">
               <Input
                 type="number"
                 min={1}
@@ -691,7 +699,7 @@ export function BattleMap({
                 onChange={(e) => update({ gridCols: clamp(e.target.value, 1, 200) })}
               />
             </Field>
-            <Field label="Rows" className="w-24">
+            <Field label={t("battleMap.rows")} className="w-24">
               <Input
                 type="number"
                 min={1}
@@ -700,7 +708,7 @@ export function BattleMap({
                 onChange={(e) => update({ gridRows: clamp(e.target.value, 1, 200) })}
               />
             </Field>
-            <Field label="Cell px" className="w-24">
+            <Field label={t("battleMap.cellPx")} className="w-24">
               <Input
                 type="number"
                 min={16}
@@ -709,17 +717,17 @@ export function BattleMap({
                 onChange={(e) => update({ gridSize: clamp(e.target.value, 16, 200) })}
               />
             </Field>
-            <Field label="Encounter" className="min-w-44 flex-1">
+            <Field label={t("search.type.encounter")} className="min-w-44 flex-1">
               <Select
                 value={map.encounterId ? String(map.encounterId) : "none"}
                 onValueChange={(v) => update({ encounterId: v === "none" ? null : Number(v) }, { immediate: true })}
               >
                 <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Not linked</SelectItem>
+                  <SelectItem value="none">{t("battleMap.notLinked")}</SelectItem>
                   {encounters.map((e) => (
                     <SelectItem key={e.id} value={String(e.id)}>
-                      {e.name}{e.status === "completed" ? " (ended)" : ""}
+                      {e.status === "completed" ? t("battleMap.endedName", { name: e.name }) : e.name}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -739,7 +747,7 @@ export function BattleMap({
               <Button asChild variant="outline" disabled={uploading}>
                 <span>
                   <Upload className="size-4" />
-                  {uploading ? "Uploading…" : map.imageUrl ? "Replace image" : "Upload image"}
+                  {uploading ? t("common.uploading") : map.imageUrl ? t("atlas.replaceImage") : t("battleMap.uploadImage")}
                 </span>
               </Button>
             </label>
@@ -748,14 +756,14 @@ export function BattleMap({
           {/* Token actions */}
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="outline" onClick={addCombatants} disabled={!live}>
-              <Users className="size-4" /> Add combatants
+              <Users className="size-4" /> {t("battleMap.addCombatants")}
             </Button>
             <Button variant="outline" onClick={() => addToken()}>
-              <Plus className="size-4" /> Add token
+              <Plus className="size-4" /> {t("battleMap.addToken")}
             </Button>
             {!map.encounterId && (
               <span className="text-sm text-muted-foreground">
-                Link an encounter to pull its combatants onto the map.
+                {t("battleMap.linkHint")}
               </span>
             )}
           </div>
@@ -763,26 +771,26 @@ export function BattleMap({
           {/* Tools */}
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-card p-3">
             <div className="flex flex-wrap gap-1">
-              {TOOLS.map((t) => (
+              {TOOLS.map((option) => (
                 <button
-                  key={t.value}
+                  key={option.value}
                   onClick={() => {
-                    setTool(t.value);
-                    if (t.value !== "select") {
+                    setTool(option.value);
+                    if (option.value !== "select") {
                       setSelectedTokenId(null);
                       setSelectedAnnotationId(null);
                     }
                   }}
-                  title={t.hint}
+                  title={t(option.hintKey)}
                   className={cn(
                     "flex items-center gap-1.5 rounded-md border px-2.5 py-1.5 text-sm transition-colors",
-                    tool === t.value
+                    tool === option.value
                       ? "border-primary bg-primary/15 text-primary"
                       : "border-border hover:bg-muted",
                   )}
                 >
-                  <t.icon className="size-3.5" />
-                  {t.label}
+                  <option.icon className="size-3.5" />
+                  {t(option.labelKey)}
                 </button>
               ))}
             </div>
@@ -834,7 +842,7 @@ export function BattleMap({
 
             <div className="ml-auto flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-muted-foreground">Size</span>
+                <span className="text-xs text-muted-foreground">{t("gen.field.size")}</span>
                 <Select
                   value={String(templateSizeFt)}
                   onValueChange={(v) => setTemplateSizeFt(Number(v))}
@@ -842,7 +850,7 @@ export function BattleMap({
                   <SelectTrigger className="h-8 w-24"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {TEMPLATE_SIZES.map((ft) => (
-                      <SelectItem key={ft} value={String(ft)}>{ft} ft</SelectItem>
+                      <SelectItem key={ft} value={String(ft)}>{t("battleMap.feet", { feet: ft })}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -857,7 +865,7 @@ export function BattleMap({
                       templateColor === c ? "border-foreground" : "border-transparent",
                     )}
                     style={{ backgroundColor: c }}
-                    aria-label={`Template colour ${c}`}
+                    aria-label={t("battleMap.templateColor", { color: c })}
                   />
                 ))}
               </div>
@@ -867,17 +875,17 @@ export function BattleMap({
                   update({ diagonalRule: v as BattleMapRow["diagonalRule"] }, { immediate: true })
                 }
               >
-                <SelectTrigger className="h-8 w-36" title="How diagonal movement is counted">
+                <SelectTrigger className="h-8 w-36" title={t("battleMap.diagonalsHint")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="5-10-5">5-10-5 diagonals</SelectItem>
-                  <SelectItem value="5-5-5">5-5-5 diagonals</SelectItem>
+                  <SelectItem value="5-10-5">{t("battleMap.diagonals5105")}</SelectItem>
+                  <SelectItem value="5-5-5">{t("battleMap.diagonals555")}</SelectItem>
                 </SelectContent>
               </Select>
               {map.annotations.length > 0 && (
                 <Button variant="ghost" size="sm" onClick={clearAnnotations}>
-                  <Eraser className="size-3.5" /> Clear drawings
+                  <Eraser className="size-3.5" /> {t("battleMap.clearDrawings")}
                 </Button>
               )}
             </div>
@@ -890,28 +898,28 @@ export function BattleMap({
               size="sm"
               onClick={toggleFog}
             >
-              <Cloud className="size-3.5" /> Fog of war {map.fogEnabled ? "on" : "off"}
+              <Cloud className="size-3.5" /> {t(map.fogEnabled ? "battleMap.fogOn" : "battleMap.fogOff")}
             </Button>
 
             {map.fogEnabled && (
               <>
                 <div className="flex items-center gap-1.5">
-                  <span className="text-xs text-muted-foreground">Brush</span>
+                  <span className="text-xs text-muted-foreground">{t("battleMap.brush")}</span>
                   <Select value={String(brushCells)} onValueChange={(v) => setBrushCells(Number(v))}>
                     <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="1">1 square</SelectItem>
-                      <SelectItem value="3">3 squares</SelectItem>
-                      <SelectItem value="5">5 squares</SelectItem>
-                      <SelectItem value="9">9 squares</SelectItem>
+                      <SelectItem value="1">{t.n("battleMap.squares", 1)}</SelectItem>
+                      <SelectItem value="3">{t.n("battleMap.squares", 3)}</SelectItem>
+                      <SelectItem value="5">{t.n("battleMap.squares", 5)}</SelectItem>
+                      <SelectItem value="9">{t.n("battleMap.squares", 9)}</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => resetFog(true)}>
-                  Reveal all
+                  {t("atlas.fogRevealAll")}
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => resetFog(false)}>
-                  <RotateCcw className="size-3.5" /> Reset fog
+                  <RotateCcw className="size-3.5" /> {t("battleMap.resetFog")}
                 </Button>
               </>
             )}
@@ -923,11 +931,11 @@ export function BattleMap({
               onClick={() =>
                 update({ revealToPlayers: !map.revealToPlayers }, { immediate: true })
               }
-              title="Show this map on the player view"
+              title={t("battleMap.showHint")}
               data-tour="battle-map-reveal"
             >
               <Monitor className="size-3.5" />
-              {map.revealToPlayers ? "Showing to players" : "Show to players"}
+              {map.revealToPlayers ? t("battleMap.showing") : t("battleMap.show")}
             </Button>
             <Button
               variant={lan?.enabled && lan.allowPlayerTokenMoves ? "default" : "outline"}
@@ -936,14 +944,14 @@ export function BattleMap({
               disabled={!lan?.enabled}
               title={
                 lan?.enabled
-                  ? "Let players drag the tokens you've handed them from their phones"
-                  : "Turn on local-network sharing in Settings first"
+                  ? t("battleMap.movesHint")
+                  : t("battleMap.movesNeedSharing")
               }
             >
               <Hand className="size-3.5" />
               {lan?.enabled && lan.allowPlayerTokenMoves
-                ? "Players can move their tokens"
-                : "Player token moves off"}
+                ? t("battleMap.movesOn")
+                : t("battleMap.movesOff")}
             </Button>
           </div>
 
@@ -973,10 +981,7 @@ export function BattleMap({
 
           {map.revealToPlayers && (
             <p className="text-xs text-muted-foreground">
-              Players see this map within a few seconds. Fogged areas are solid black
-              for them, and tokens marked hidden or standing in fog aren&apos;t drawn at
-              all. But anything you draw on the map is visible, so keep secrets off it.{" "}
-              {t("battleMap.dmLayerPrivacy")}
+              {t("battleMap.privacy")}{" "}{t("battleMap.dmLayerPrivacy")}
             </p>
           )}
 
@@ -1024,28 +1029,28 @@ export function BattleMap({
             <div className="space-y-3">
               {selectedToken ? (
                 <div className="space-y-3 rounded-xl border border-border bg-card p-4">
-                  <h3 className="font-medium">Token</h3>
-                  <Field label="Label">
+                  <h3 className="font-medium">{t("battleMap.token")}</h3>
+                  <Field label={t("battleMap.tokenLabel")}>
                     <Input
                       value={selectedToken.label}
                       onChange={(e) => patchToken(selectedToken.id, { label: e.target.value })}
                     />
                   </Field>
-                  <Field label="Size">
+                  <Field label={t("gen.field.size")}>
                     <Select
                       value={String(selectedToken.sizeCells)}
                       onValueChange={(v) => patchToken(selectedToken.id, { sizeCells: Number(v) })}
                     >
                       <SelectTrigger className="w-full"><SelectValue /></SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="1">Medium (1×1)</SelectItem>
-                        <SelectItem value="2">Large (2×2)</SelectItem>
-                        <SelectItem value="3">Huge (3×3)</SelectItem>
-                        <SelectItem value="4">Gargantuan (4×4)</SelectItem>
+                        <SelectItem value="1">{t("battleMap.size1")}</SelectItem>
+                        <SelectItem value="2">{t("battleMap.size2")}</SelectItem>
+                        <SelectItem value="3">{t("battleMap.size3")}</SelectItem>
+                        <SelectItem value="4">{t("battleMap.size4")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </Field>
-                  <Field label="Colour">
+                  <Field label={t("clocks.color")}>
                     <div className="flex flex-wrap gap-2">
                       {TOKEN_COLORS.map((c) => (
                         <button
@@ -1056,19 +1061,19 @@ export function BattleMap({
                             selectedToken.color === c ? "border-foreground" : "border-transparent",
                           )}
                           style={{ backgroundColor: c }}
-                          aria-label={`Colour ${c}`}
+                          aria-label={t("battleMap.color", { color: c })}
                         />
                       ))}
                     </div>
                   </Field>
                   <Field
-                    label="Token art"
+                    label={t("battleMap.tokenArt")}
                     hint={
                       selectedToken.imageUrl
                         ? undefined
                         : tokenImages[selectedToken.id]
-                          ? "Using the combatant's portrait"
-                          : "None, a plain coloured disc"
+                          ? t("battleMap.usingPortrait")
+                          : t("battleMap.noArt")
                     }
                   >
                     <div className="flex items-center gap-2">
@@ -1094,7 +1099,7 @@ export function BattleMap({
                         <Button asChild variant="outline" size="sm" disabled={tokenArtUploading}>
                           <span>
                             <Upload className="size-3.5" />
-                            {tokenArtUploading ? "Uploading…" : selectedToken.imageUrl ? "Replace" : "Upload"}
+                            {tokenArtUploading ? t("common.uploading") : selectedToken.imageUrl ? t("battleMap.replace") : t("action.upload")}
                           </span>
                         </Button>
                       </label>
@@ -1104,7 +1109,7 @@ export function BattleMap({
                           size="sm"
                           onClick={() => patchToken(selectedToken.id, { imageUrl: undefined })}
                         >
-                          Clear
+                          {t("common.clear")}
                         </Button>
                       ) : null}
                     </div>
@@ -1123,7 +1128,7 @@ export function BattleMap({
                         }
                         className="accent-primary"
                       />
-                      <Hand className="size-3.5 text-muted-foreground" /> A player moves this token
+                      <Hand className="size-3.5 text-muted-foreground" /> {t("battleMap.playerMoves")}
                     </label>
                     {selectedToken.playerControllable ? (
                       <>
@@ -1132,17 +1137,12 @@ export function BattleMap({
                           onChange={(e) =>
                             patchToken(selectedToken.id, { controllerName: e.target.value.slice(0, 60) })
                           }
-                          placeholder="Player name"
-                          aria-label="Player name"
+                          placeholder={t("battleMap.playerName")}
+                          aria-label={t("battleMap.playerName")}
                           className="h-8"
                         />
                         <p className="text-xs text-muted-foreground">
-                          On the player view they pick this name, then drag the token.
-                          {!lan?.enabled
-                            ? " Needs local-network sharing (Settings)."
-                            : !lan.allowPlayerTokenMoves
-                              ? " Switch on “Players can move their tokens” above."
-                              : ""}
+                          {t(!lan?.enabled ? "battleMap.playerPickSharing" : !lan.allowPlayerTokenMoves ? "battleMap.playerPickMoves" : "battleMap.playerPick")}
                         </p>
                       </>
                     ) : null}
@@ -1156,9 +1156,9 @@ export function BattleMap({
                     }
                   >
                     {selectedToken.hidden ? (
-                      <><EyeOff className="size-4" /> Hidden from players</>
+                      <><EyeOff className="size-4" /> {t("atlas.hiddenFromPlayers")}</>
                     ) : (
-                      <><Eye className="size-4" /> Visible to players</>
+                      <><Eye className="size-4" /> {t("battleMap.visible")}</>
                     )}
                   </Button>
                   <Button
@@ -1167,7 +1167,7 @@ export function BattleMap({
                     className="w-full"
                     onClick={() => removeToken(selectedToken.id)}
                   >
-                    <Trash2 className="size-4" /> Remove token
+                    <Trash2 className="size-4" /> {t("battleMap.removeToken")}
                   </Button>
                 </div>
               ) : selectedAnnotation ? (
@@ -1185,7 +1185,7 @@ export function BattleMap({
                   )}
                   {isTemplate && (
                     <>
-                      <Field label="Size" hint={`${selectedAnnotation.sizeFt ?? 0} ft`}>
+                      <Field label={t("gen.field.size")} hint={t("battleMap.feet", { feet: selectedAnnotation.sizeFt ?? 0 })}>
                         <Input
                           type="number"
                           min={5}
@@ -1200,7 +1200,7 @@ export function BattleMap({
                         />
                       </Field>
                       {selectedAnnotation.kind === "line" && (
-                        <Field label="Width">
+                        <Field label={t("battleMap.width")}>
                           <Input
                             type="number"
                             min={5}
@@ -1217,7 +1217,7 @@ export function BattleMap({
                       )}
                       {selectedAnnotation.kind !== "circle" && (
                         <Field
-                          label="Rotation"
+                          label={t("battleMap.rotation")}
                           hint={`${Math.round(selectedAnnotation.rotation ?? 0)}°`}
                         >
                           <input
@@ -1231,7 +1231,7 @@ export function BattleMap({
                               })
                             }
                             className="w-full accent-primary"
-                            aria-label="Rotation"
+                            aria-label={t("battleMap.rotation")}
                           />
                         </Field>
                       )}
@@ -1254,11 +1254,10 @@ export function BattleMap({
                   )}
                   {isTemplate && !live && (
                     <p className="border-t border-border pt-3 text-xs text-muted-foreground">
-                      Link an encounter to this map to apply this area&apos;s damage to the
-                      combatants under it.
+                      {t("battleMap.aoeNeedsLink")}
                     </p>
                   )}
-                  <Field label="Colour">
+                  <Field label={t("clocks.color")}>
                     <div className="flex flex-wrap gap-2">
                       {TEMPLATE_COLORS.map((c) => (
                         <button
@@ -1271,7 +1270,7 @@ export function BattleMap({
                               : "border-transparent",
                           )}
                           style={{ backgroundColor: c }}
-                          aria-label={`Colour ${c}`}
+                          aria-label={t("battleMap.color", { color: c })}
                         />
                       ))}
                     </div>
@@ -1282,18 +1281,18 @@ export function BattleMap({
                     className="w-full"
                     onClick={() => removeAnnotation(selectedAnnotation.id)}
                   >
-                    <Trash2 className="size-4" /> Delete
+                    <Trash2 className="size-4" /> {t("action.delete")}
                   </Button>
                 </div>
               ) : (
                 <div className="rounded-xl border border-dashed border-border p-4 text-sm text-muted-foreground">
                   {tool === "measure"
-                    ? "Click a square to anchor the tape, move to read the distance, click again to clear."
+                    ? t("battleMap.measureHelp")
                     : tool !== "select"
-                      ? TOOLS.find((t) => t.value === tool)?.hint
+                      ? toolHint
                       : map.tokens.length === 0
-                        ? "No tokens yet. Add combatants from the linked encounter, or drop a blank token."
-                        : "Select a token or shape to edit it. Drag tokens to move them; they snap to the grid."}
+                        ? t("battleMap.noTokensHelp")
+                        : t("battleMap.selectHelp")}
                 </div>
               )}
 
@@ -1301,7 +1300,7 @@ export function BattleMap({
               {live && (
                 <div className="rounded-xl border border-border bg-card p-3">
                   <p className="mb-2 text-xs font-medium text-muted-foreground">
-                    {live.name}, round {live.roundNumber}
+                    {t("battleMap.liveRound", { name: live.name, round: live.roundNumber })}
                   </p>
                   <ul className="space-y-1">
                     {live.participants.map((p) => {
@@ -1318,7 +1317,7 @@ export function BattleMap({
                             </Badge>
                           ) : (
                             <span className="shrink-0 text-xs text-muted-foreground">
-                              not placed
+                              {t("battleMap.notPlaced")}
                             </span>
                           )}
                         </li>
@@ -1332,15 +1331,14 @@ export function BattleMap({
                 <div className="flex flex-col items-center rounded-xl border border-dashed border-border p-4 text-center">
                   <ImageIcon className="mb-2 size-8 text-muted-foreground" />
                   <p className="text-sm text-muted-foreground">
-                    No background image. The bare grid works fine for theatre of the mind.
+                    {t("battleMap.noImage")}
                   </p>
                 </div>
               )}
 
               <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
                 <Grid3x3 className="mt-0.5 size-3 shrink-0" />
-                One cell is 5 ft. Set columns and rows to match the squares on your
-                image, then adjust cell px until the grid lines up.
+                {t("battleMap.gridHelp")}
               </p>
             </div>
           </div>
@@ -1350,9 +1348,9 @@ export function BattleMap({
       <ConfirmDialog
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
-        title={`Delete ${map?.name}?`}
-        description="The map, its tokens and everything drawn on it will be removed."
-        confirmLabel="Delete"
+        title={t("battleMap.deleteTitle", { name: map?.name ?? "" })}
+        description={t("battleMap.deleteBody")}
+        confirmLabel={t("action.delete")}
         onConfirm={deleteMap}
       />
     </div>

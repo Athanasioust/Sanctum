@@ -499,7 +499,7 @@ export function EncounterBuilder({
                           <span className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
                             <span>
                               {m.cr ? `CR ${m.cr} · ` : ""}
-                              {m.xp.toLocaleString()} XP
+                              {t.num(m.xp)} XP
                             </span>
                             {withOne ? (
                               <span
@@ -563,7 +563,7 @@ export function EncounterBuilder({
                   <SelectContent>
                     {CHALLENGE_RATINGS.map((cr) => (
                       <SelectItem key={cr} value={cr}>
-                        CR {cr}
+                        {t("stat.cr", { cr })}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -576,7 +576,7 @@ export function EncounterBuilder({
                   increaseLabel={t("builder.manualMore")}
                 />
                 <span className="w-20 text-right text-xs tabular-nums text-muted-foreground">
-                  {((CR_XP[row.cr] ?? 0) * row.count).toLocaleString()} XP
+                  {t("combat.xp", { xp: ((CR_XP[row.cr] ?? 0) * row.count) })}
                 </span>
                 <Button
                   variant="ghost"
@@ -747,10 +747,10 @@ function DifficultyMeter({
           <p className="text-sm text-muted-foreground" data-testid="difficulty-xp">
             {ruleset === "2024" ? t("encounter.totalXp") : t("encounter.adjustedXp")}:{" "}
             <span className="font-medium text-foreground tabular-nums">
-              {rating.comparedXp.toLocaleString()}
+              {t.num(rating.comparedXp)}
             </span>{" "}
             {rating.multiplier !== 1
-              ? `(${rating.totalXp.toLocaleString()} × ${rating.multiplier})`
+              ? `(${t.num(rating.totalXp)} × ${rating.multiplier})`
               : null}
           </p>
         </div>
@@ -775,11 +775,11 @@ function DifficultyMeter({
               <p className="text-sm tabular-nums">
                 {col.xp === null
                   ? fill(t("encounter.overBudget"), {
-                      xp: (rating.bands[rating.bands.length - 1]?.xp ?? 0).toLocaleString(),
+                      xp: rating.bands[rating.bands.length - 1]?.xp ?? 0,
                     })
                   : ruleset === "2024"
-                    ? `≤ ${col.xp.toLocaleString()}`
-                    : col.xp.toLocaleString()}
+                    ? `≤ ${t.num(col.xp)}`
+                    : t.num(col.xp)}
               </p>
               {caption && <p className="text-[10px] text-muted-foreground">{caption}</p>}
             </div>

@@ -1,6 +1,6 @@
 import { cookies, headers } from "next/headers";
 import { LockKeyhole } from "lucide-react";
-import { createTranslator, getDictionary } from "@/lib/i18n";
+import { createTranslator } from "@/lib/i18n";
 import { DEFAULT_LOCALE, LOCALE_COOKIE, isLocale, type Locale } from "@/lib/i18n/locales";
 
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ async function pickLocale(): Promise<Locale> {
 }
 
 export default async function LinkExpiredPage() {
-  const t = createTranslator(getDictionary(await pickLocale()));
+  const t = createTranslator(await pickLocale());
   return (
     <main className="flex min-h-dvh items-center justify-center p-6">
       <div className="max-w-sm rounded-2xl border border-border bg-card p-6 text-center">
