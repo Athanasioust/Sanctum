@@ -30,13 +30,68 @@ export function getDictionary(locale: Locale): Dictionary {
   return DICTIONARIES[locale] ?? DICTIONARIES[DEFAULT_LOCALE];
 }
 
-export type Translate = (key: TranslationKey) => string;
+/** A key that also has a `…One` partner, for texts that count something. */
+export type PluralKey = {
+  [K in TranslationKey]: `${K}One` extends TranslationKey ? K : never;
+}[TranslationKey];
+
+export type TranslationParams = Record<string, string | number>;
+
+export type Translate = {
+  /**
+   * The text for a key, with `{placeholders}` filled in. Numbers are written
+   * the way the chosen language writes them; pass a string to keep digits
+   * exactly as they are.
+   */
+  (key: TranslationKey, params?: TranslationParams): string;
+  /**
+   * The text for a count: `<key>One` when the language uses its singular for
+   * that number (French does for 0 too), `<key>` otherwise. `{count}` is
+   * filled in by itself.
+   */
+  n: (key: PluralKey, count: number, params?: TranslationParams) => string;
+  /** A number the way the chosen language writes it. */
+  num: (value: number) => string;
+  /** "a, b and c" in the chosen language. */
+  list: (items: string[]) => string;
+  locale: Locale;
+};
+
+function fill(text: string, params: TranslationParams | undefined, num: (n: number) => string) {
+  if (!params) return text;
+  return text.replace(/\{(\w+)\}/g, (whole, name: string) => {
+    const value = params[name];
+    return value === undefined ? whole : typeof value === "number" ? num(value) : value;
+  });
+}
+
+/** One translator per language: every component asks for one, and the Intl objects aren't cheap. */
+const translators = new Map<Locale, Translate>();
 
 /**
- * Build a lookup for a dictionary. A key the chosen language hasn't translated
- * yet falls back to English rather than showing the raw key, so a partial
- * translation degrades to a mixed-language UI instead of a broken one.
+ * Build a lookup for a language. A key it hasn't translated yet falls back to
+ * English rather than showing the raw key, so a partial translation degrades
+ * to a mixed-language UI instead of a broken one. `npm run i18n:check` keeps
+ * that from ever shipping.
  */
-export function createTranslator(dictionary: Dictionary): Translate {
-  return (key) => dictionary[key] ?? en[key] ?? key;
+export function createTranslator(locale: Locale): Translate {
+  const ready = translators.get(locale);
+  if (ready) return ready;
+  const dictionary = getDictionary(locale);
+  const numbers = new Intl.NumberFormat(locale);
+  const plurals = new Intl.PluralRules(locale);
+  const num = (value: number) => numbers.format(value);
+  const lookup = (key: TranslationKey) => dictionary[key] ?? en[key] ?? key;
+  const t = ((key, params) => fill(lookup(key), params, num)) as Translate;
+  t.n = (key, count, params) =>
+    fill(
+      lookup((plurals.select(count) === "one" ? `${key}One` : key) as TranslationKey),
+      { count, ...params },
+      num,
+    );
+  t.num = num;
+  t.list = (items) => new Intl.ListFormat(locale).format(items);
+  t.locale = locale;
+  translators.set(locale, t);
+  return t;
 }

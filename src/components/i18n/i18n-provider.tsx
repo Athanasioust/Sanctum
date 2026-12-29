@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useMemo } from "react";
-import { createTranslator, getDictionary, type Translate } from "@/lib/i18n";
+import { createTranslator, type Translate } from "@/lib/i18n";
 import { DEFAULT_LOCALE, type Locale } from "@/lib/i18n/locales";
 
 /**
@@ -27,5 +27,5 @@ export function useLocale(): Locale {
 /** `const t = useT()` then `t("nav.combat")`. */
 export function useT(): Translate {
   const locale = useLocale();
-  return useMemo(() => createTranslator(getDictionary(locale)), [locale]);
+  return useMemo(() => createTranslator(locale), [locale]);
 }

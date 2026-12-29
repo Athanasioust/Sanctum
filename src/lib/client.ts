@@ -1,4 +1,13 @@
+import { createTranslator } from "@/lib/i18n";
+import { DEFAULT_LOCALE, isLocale } from "@/lib/i18n/locales";
+
 /** Browser-side helpers for calling the REST API with consistent errors. */
+
+/** The page's language, for code that runs outside React. */
+export function browserTranslator() {
+  const lang = document.documentElement.lang;
+  return createTranslator(isLocale(lang) ? lang : DEFAULT_LOCALE);
+}
 
 export class ApiClientError extends Error {
   status: number;
@@ -33,21 +42,21 @@ async function request<T>(
     let message =
       (data && typeof data === "object" && "error" in data
         ? String((data as { error: unknown }).error)
-        : null) ?? `Request failed (${res.status})`;
-    // Surface field-level validation errors ("name: Name is required") instead
-    // of the generic top-level message, so forms can show what's actually wrong.
+        : null) ??
+      browserTranslator()("common.requestFailed", { status: String(res.status) });
+    // Surface field-level validation errors ("Name is required") instead of the
+    // generic top-level message, so forms can show what's actually wrong. The
+    // server has already put them in the chosen language.
     const details = (data as { details?: unknown })?.details;
     if (Array.isArray(details) && details.length > 0) {
       const fieldMsgs = details
         .map((d) => {
           if (d && typeof d === "object" && "message" in d) {
-            const path =
-              "path" in d && d.path ? `${String((d as { path: unknown }).path)}: ` : "";
-            return `${path}${String((d as { message: unknown }).message)}`;
+            return String((d as { message: unknown }).message);
           }
           return String(d);
         })
-        .filter(Boolean)
+        .filter((message, i, all) => message && all.indexOf(message) === i)
         .join("; ");
       if (fieldMsgs) message = fieldMsgs;
     }

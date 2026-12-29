@@ -1,9 +1,12 @@
 /**
  * Supported UI languages.
  *
- * Only the app's own chrome is translated. Game rules text — SRD spells and
- * monsters, condition descriptions, class and species names — stays English,
- * because that is the language the books and every table's shorthand use.
+ * The whole interface is translated, from buttons to error messages, and
+ * `npm run i18n:check` fails when a text is missing somewhere. These stay
+ * English on purpose, because that is the language the books and every table's
+ * shorthand use: SRD rules text; spell, monster and condition names; class and
+ * species names; generator results; the sample campaign; the changelog; and
+ * shorthand such as HP, AC, DC, XP, CR, STR and d20.
  */
 export const LOCALES = [
   { code: "en", label: "English", english: "English" },
