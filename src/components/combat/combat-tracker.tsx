@@ -121,6 +121,7 @@ import { announceCombatChange, useCombatChanges } from "@/lib/combat-sync";
 import type { CombatParticipant, CombatLogEntry, Encounter, EncounterPlan } from "@/db/schema";
 import { Rich } from "@/components/i18n/rich";
 import { formatModifier } from "@/lib/dnd";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 export type Addable = {
   id: number;
@@ -2649,11 +2650,11 @@ function BestiaryPicker({
   const [asGroup, setAsGroup] = useState(true);
   const t = useT();
 
-  const q = search.trim().toLowerCase();
+  const q = fold(search.trim());
   const filtered = q
     ? bestiary.filter(
         (b) =>
-          b.name.toLowerCase().includes(q) || (b.cr ?? "").toLowerCase().includes(q),
+          foldedIncludes(b.name, q) || foldedIncludes(b.cr, q),
       )
     : bestiary;
 

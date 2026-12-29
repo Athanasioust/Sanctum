@@ -153,28 +153,31 @@ export function CharacterForm({ campaignId, character }: Props) {
       withCampaignValues(
         optionsFor(RACE_CATALOG, rulebooks).map((value) => ({ value })),
         used.races,
+        t.locale,
       ),
-    [rulebooks, used.races],
+    [rulebooks, used.races, t.locale],
   );
   const classChoices = useMemo(
     () =>
       withCampaignValues(
         optionsFor(CLASS_CATALOG, rulebooks).map((value) => ({ value })),
         used.classes,
+        t.locale,
       ),
-    [rulebooks, used.classes],
+    [rulebooks, used.classes, t.locale],
   );
   const backgroundChoices = useMemo(
     () =>
       withCampaignValues(
         optionsFor(BACKGROUND_CATALOG, rulebooks).map((value) => ({ value })),
         used.backgrounds,
+        t.locale,
       ),
-    [rulebooks, used.backgrounds],
+    [rulebooks, used.backgrounds, t.locale],
   );
   const subclassChoices = useMemo(
-    () => withCampaignValues(subclassOptions(form.class, rulebooks), used.subclasses),
-    [form.class, rulebooks, used.subclasses],
+    () => withCampaignValues(subclassOptions(form.class, rulebooks), used.subclasses, t.locale),
+    [form.class, rulebooks, used.subclasses, t.locale],
   );
   const perceptionProficient = form.skillProficiencies.includes("perception");
   const passivePerception =
@@ -559,6 +562,7 @@ function MulticlassEditor({
               options={withCampaignValues(
                 subclassOptions(entry.className, rulebooks),
                 usedSubclasses,
+                t.locale,
               )}
               placeholder="School of Evocation"
             />

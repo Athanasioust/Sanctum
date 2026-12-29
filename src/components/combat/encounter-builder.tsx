@@ -31,6 +31,7 @@ import { useT } from "@/components/i18n/i18n-provider";
 import type { Translate } from "@/lib/i18n";
 import type { EncounterPlan } from "@/db/schema";
 import { cn } from "@/lib/utils";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 export type BuilderChar = {
   id: number;
@@ -132,10 +133,10 @@ export function EncounterBuilder({
   const [starting, setStarting] = useState(false);
   const [groupSame, setGroupSame] = useState(true);
 
-  const q = search.trim().toLowerCase();
+  const q = fold(search.trim());
   const filtered = q
     ? monsters.filter(
-        (m) => m.name.toLowerCase().includes(q) || m.cr.toLowerCase().includes(q),
+        (m) => foldedIncludes(m.name, q) || foldedIncludes(m.cr, q),
       )
     : monsters;
 

@@ -6,6 +6,7 @@ import type { Addable } from "@/components/combat/combat-tracker";
 import { abilityModifier } from "@/lib/dnd";
 import { crToXp } from "@/lib/encounter";
 import { portraitsFor } from "@/lib/portraits";
+import { byName } from "@/lib/text/sort-server";
 
 /**
  * Everything the combat tracker needs for a campaign, shared by the combat page
@@ -24,17 +25,17 @@ export async function loadCombatData(campaignId: number) {
   const past = real.filter((e) => e.status !== "active");
 
   const [chars, monsters, templates] = await Promise.all([
-    db.select().from(characters).where(eq(characters.campaignId, campaignId)).orderBy(asc(characters.name)),
-    db
+    byName(db.select().from(characters).where(eq(characters.campaignId, campaignId)).orderBy(asc(characters.name))),
+    byName(db
       .select()
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false)))
-      .orderBy(asc(npcs.name)),
-    db
+      .orderBy(asc(npcs.name))),
+    byName(db
       .select()
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, true)))
-      .orderBy(asc(npcs.name)),
+      .orderBy(asc(npcs.name))),
   ]);
 
   const addableCharacters: Addable[] = chars.map((c) => ({

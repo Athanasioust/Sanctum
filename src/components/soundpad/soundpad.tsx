@@ -24,6 +24,7 @@ import { useT } from "@/components/i18n/i18n-provider";
 import { api } from "@/lib/client";
 import { SOUND_CATEGORIES } from "@/db/schema";
 import type { SoundAsset, SoundCategory, Soundscape, SoundscapeTrack } from "@/db/schema";
+import { compareText } from "@/lib/text/sort";
 
 export function Soundpad({
   campaignId,
@@ -63,7 +64,7 @@ export function Soundpad({
           category: uploadCategory,
           url,
         });
-        setAssets((prev) => [...prev, asset].sort((a, b) => a.name.localeCompare(b.name)));
+        setAssets((prev) => [...prev, asset].sort((a, b) => compareText(t.locale)(a.name, b.name)));
         added++;
       }
       announce();
@@ -142,7 +143,7 @@ export function Soundpad({
         name,
         tracks,
       });
-      setScapes((prev) => [...prev, created].sort((a, b) => a.name.localeCompare(b.name)));
+      setScapes((prev) => [...prev, created].sort((a, b) => compareText(t.locale)(a.name, b.name)));
       setScapeName("");
       announce();
       toast.success(t("sound.scapeSaved", { name: created.name }));

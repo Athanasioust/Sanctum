@@ -55,6 +55,8 @@ import { MapDialog, type MapOption } from "@/components/atlas/map-dialog";
 import { MarkerPanel } from "@/components/atlas/marker-panel";
 import { CategoryManager } from "@/components/atlas/category-manager";
 import { patchMap, renderPlayerImage, uploadAtlasImage } from "@/components/atlas/atlas-client";
+import { fold, foldedIncludes } from "@/lib/text/fold";
+import { attachmentName } from "@/lib/text/file-name";
 
 const LeafletAtlas = dynamic(() => import("@/components/atlas/leaflet-atlas"), {
   ssr: false,
@@ -351,7 +353,7 @@ export function AtlasEditor({
       const url = URL.createObjectURL(await res.blob());
       const a = document.createElement("a");
       a.href = url;
-      a.download = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") ?? "")?.[1] ?? "map.html";
+      a.download = attachmentName(res, "map.html");
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -370,9 +372,9 @@ export function AtlasEditor({
 
   const catKey = (m: AtlasMarker) => (m.categoryId && catById.has(m.categoryId) ? String(m.categoryId) : NONE);
   const shown = markers.filter((m) => !hiddenCats.has(catKey(m)));
-  const q = query.trim().toLowerCase();
+  const q = fold(query.trim());
   const listed = q
-    ? shown.filter((m) => m.title.toLowerCase().includes(q) || m.description.toLowerCase().includes(q))
+    ? shown.filter((m) => foldedIncludes(m.title, q) || foldedIncludes(m.description, q))
     : shown;
 
   const visibleToPlayers = (m: AtlasMarker) =>

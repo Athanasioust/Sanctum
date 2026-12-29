@@ -9,6 +9,7 @@ import { KeyboardShortcuts } from "@/components/shared/keyboard-shortcuts";
 import { PopoutShell } from "@/components/layout/popout-shell";
 import { getLocale } from "@/lib/i18n/server";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,8 @@ export default async function PopoutSoundpadPage({
 
   const [locale, assets, scapes] = await Promise.all([
     getLocale(),
-    db.select().from(soundAssets).where(eq(soundAssets.campaignId, id)).orderBy(asc(soundAssets.name)),
-    db.select().from(soundscapes).where(eq(soundscapes.campaignId, id)).orderBy(asc(soundscapes.name)),
+    byName(db.select().from(soundAssets).where(eq(soundAssets.campaignId, id)).orderBy(asc(soundAssets.name))),
+    byName(db.select().from(soundscapes).where(eq(soundscapes.campaignId, id)).orderBy(asc(soundscapes.name))),
   ]);
 
   return (

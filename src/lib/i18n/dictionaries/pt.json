@@ -2364,5 +2364,6 @@
   "mind.controls": "Controlos do mapa",
   "mind.fit": "Ajustar ao ecrã",
   "mind.minimap": "Vista geral",
-  "bulk.confirmTitleOne": "Eliminar {count} item?"
+  "bulk.confirmTitleOne": "Eliminar {count} item?",
+  "char.exportMissingLetters": "As fontes da ficha não têm estes caracteres, por isso aparecem como \"?\": {letters}"
 }

@@ -126,8 +126,8 @@ export function LevelUpDialog({ character }: { character: Character }) {
   const blocked = !prereq.ok;
 
   const subclassChoices = useMemo(
-    () => withCampaignValues(subclassOptions(targetClass, rulebooks), used.subclasses),
-    [targetClass, rulebooks, used.subclasses],
+    () => withCampaignValues(subclassOptions(targetClass, rulebooks), used.subclasses, t.locale),
+    [targetClass, rulebooks, used.subclasses, t.locale],
   );
 
   // Classes already taken sort to the top; the rest are the multiclass options.
@@ -140,7 +140,7 @@ export function LevelUpDialog({ character }: { character: Character }) {
     const missing = before
       .filter((c) => !catalog.some((o) => o.value.toLowerCase() === c.className.toLowerCase()))
       .map((c) => ({ value: c.className, group: t("levelUp.currentClasses") }));
-    return withCampaignValues([...missing, ...catalog], used.classes);
+    return withCampaignValues([...missing, ...catalog], used.classes, t.locale);
   }, [before, rulebooks, used.classes, t]);
 
   function rollHp() {

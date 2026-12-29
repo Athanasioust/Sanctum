@@ -5,12 +5,7 @@ import { FileDown } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/components/i18n/i18n-provider";
-
-/** Pull the server's filename off the response, falling back to a safe one. */
-function fileNameFrom(res: Response): string {
-  const header = res.headers.get("Content-Disposition") ?? "";
-  return /filename="([^"]+)"/.exec(header)?.[1] ?? "character-sheet.pdf";
-}
+import { attachmentName } from "@/lib/text/file-name";
 
 /**
  * Download a character's PDF sheet. Fetched rather than linked so a failure
@@ -35,12 +30,16 @@ export function ExportSheetButton({ characterId }: { characterId: number }) {
       const url = URL.createObjectURL(await res.blob());
       const link = document.createElement("a");
       link.href = url;
-      link.download = fileNameFrom(res);
+      link.download = attachmentName(res, "character-sheet.pdf");
       document.body.appendChild(link);
       link.click();
       link.remove();
       URL.revokeObjectURL(url);
       toast.success(t("char.exported"));
+      const missing: string[] = JSON.parse(decodeURIComponent(res.headers.get("X-Missing-Characters") ?? "[]"));
+      if (missing.length > 0) {
+        toast.warning(t("char.exportMissingLetters", { letters: missing.join(" ") }), { duration: 15_000 });
+      }
     } catch (err) {
       toast.error(err instanceof Error ? err.message : t("char.exportFailed"));
     } finally {

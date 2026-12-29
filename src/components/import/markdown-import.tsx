@@ -29,6 +29,7 @@ import {
 } from "@/lib/markdown-import";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/i18n/i18n-provider";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 type Row = ParsedDoc & { content: string; target: ImportTarget };
 
@@ -87,11 +88,11 @@ export function MarkdownImport({
   const needsOwner = spellCount > 0 && !spellOwner;
 
   const visible = useMemo(() => {
-    const needle = filter.trim().toLowerCase();
+    const needle = fold(filter.trim());
     if (!needle) return rows;
     return rows.filter(
       (r) =>
-        r.title.toLowerCase().includes(needle) || r.path.toLowerCase().includes(needle),
+        foldedIncludes(r.title, needle) || foldedIncludes(r.path, needle),
     );
   }, [rows, filter]);
 

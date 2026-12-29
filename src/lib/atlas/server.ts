@@ -22,6 +22,7 @@ import { fogPointVisible } from "@/lib/atlas/fog";
 import { atlasAncestors, type AtlasLinkable } from "@/lib/atlas/links";
 import type { PlayerAtlasMap, PlayerAtlasState } from "@/lib/atlas/types";
 import { stripSecrets } from "@/lib/secrets";
+import { byName } from "@/lib/text/sort-server";
 
 /** The starter categories, named in the DM's language when first seeded. */
 const DEFAULT_CATEGORIES = [
@@ -63,12 +64,12 @@ export async function ensureAtlasCategories(campaignId: number, t: Translate): P
 /** Every record in the campaign a marker can point at. */
 export async function loadAtlasLinkables(campaignId: number): Promise<AtlasLinkable[]> {
   const [loc, npc, quest, shop, faction, handout, rumor] = await Promise.all([
-    db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name)),
-    db.select({ id: npcs.id, name: npcs.name }).from(npcs).where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false))).orderBy(asc(npcs.name)),
-    db.select({ id: quests.id, name: quests.title }).from(quests).where(eq(quests.campaignId, campaignId)).orderBy(asc(quests.title)),
-    db.select({ id: shops.id, name: shops.name }).from(shops).where(eq(shops.campaignId, campaignId)).orderBy(asc(shops.name)),
-    db.select({ id: factions.id, name: factions.name }).from(factions).where(eq(factions.campaignId, campaignId)).orderBy(asc(factions.name)),
-    db.select({ id: handouts.id, name: handouts.title }).from(handouts).where(eq(handouts.campaignId, campaignId)).orderBy(asc(handouts.title)),
+    byName(db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name))),
+    byName(db.select({ id: npcs.id, name: npcs.name }).from(npcs).where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false))).orderBy(asc(npcs.name))),
+    byName(db.select({ id: quests.id, name: quests.title }).from(quests).where(eq(quests.campaignId, campaignId)).orderBy(asc(quests.title))),
+    byName(db.select({ id: shops.id, name: shops.name }).from(shops).where(eq(shops.campaignId, campaignId)).orderBy(asc(shops.name))),
+    byName(db.select({ id: factions.id, name: factions.name }).from(factions).where(eq(factions.campaignId, campaignId)).orderBy(asc(factions.name))),
+    byName(db.select({ id: handouts.id, name: handouts.title }).from(handouts).where(eq(handouts.campaignId, campaignId)).orderBy(asc(handouts.title))),
     db.select({ id: rumors.id, name: rumors.text }).from(rumors).where(eq(rumors.campaignId, campaignId)),
   ]);
   const tag = (type: AtlasLinkType) => (r: { id: number; name: string }) => ({
@@ -89,7 +90,7 @@ export async function loadAtlasLinkables(campaignId: number): Promise<AtlasLinka
 
 /** Markers linked to one record, with the map each sits on (the reverse link). */
 export async function atlasAppearances(campaignId: number, linkType: AtlasLinkType, linkId: number) {
-  return db
+  return byName(db
     .select({
       markerId: atlasMarkers.id,
       title: atlasMarkers.title,
@@ -105,7 +106,7 @@ export async function atlasAppearances(campaignId: number, linkType: AtlasLinkTy
         eq(atlasMarkers.linkId, linkId),
       ),
     )
-    .orderBy(asc(atlasMaps.name));
+    .orderBy(asc(atlasMaps.name)));
 }
 
 /** Resolve a marker's icon and colour against its category. */

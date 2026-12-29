@@ -9,6 +9,7 @@ import { PageContainer } from "@/components/shared/page-header";
 import { EntityActions } from "@/components/shared/entity-actions";
 import { ShopItemsManager } from "@/components/shops/shop-items-manager";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,7 @@ export default async function ShopDetailPage({
   if (!shop || shop.campaignId !== campaignId) notFound();
 
   const [items, owner, location] = await Promise.all([
-    db.select().from(shopItems).where(eq(shopItems.shopId, shop.id)).orderBy(asc(shopItems.name)),
+    byName(db.select().from(shopItems).where(eq(shopItems.shopId, shop.id)).orderBy(asc(shopItems.name))),
     shop.ownerNpcId
       ? db.select({ id: npcs.id, name: npcs.name }).from(npcs).where(eq(npcs.id, shop.ownerNpcId))
       : Promise.resolve([]),

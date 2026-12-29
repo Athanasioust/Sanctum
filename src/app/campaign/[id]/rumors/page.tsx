@@ -6,6 +6,7 @@ import { GenerateButton } from "@/components/generators/generate-button";
 import { RumorsBoard } from "@/components/rumors/rumors-board";
 import { MessageCircleQuestion } from "lucide-react";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -19,16 +20,16 @@ export default async function RumorsPage({
 
   const [allRumors, allNpcs, allLocations] = await Promise.all([
     db.select().from(rumors).where(eq(rumors.campaignId, id)).orderBy(desc(rumors.createdAt)),
-    db
+    byName(db
       .select({ id: npcs.id, name: npcs.name })
       .from(npcs)
       .where(eq(npcs.campaignId, id))
-      .orderBy(asc(npcs.name)),
-    db
+      .orderBy(asc(npcs.name))),
+    byName(db
       .select({ id: locations.id, name: locations.name })
       .from(locations)
       .where(eq(locations.campaignId, id))
-      .orderBy(asc(locations.name)),
+      .orderBy(asc(locations.name))),
   ]);
 
   return (

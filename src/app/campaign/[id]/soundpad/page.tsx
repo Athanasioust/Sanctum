@@ -6,6 +6,7 @@ import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { Soundpad } from "@/components/soundpad/soundpad";
 import { SoundpadPopOut } from "@/components/soundpad/soundpad-pop-out";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,16 +19,16 @@ export default async function SoundpadPage({
   const campaignId = Number((await params).id);
 
   const [assets, scapes] = await Promise.all([
-    db
+    byName(db
       .select()
       .from(soundAssets)
       .where(eq(soundAssets.campaignId, campaignId))
-      .orderBy(asc(soundAssets.name)),
-    db
+      .orderBy(asc(soundAssets.name))),
+    byName(db
       .select()
       .from(soundscapes)
       .where(eq(soundscapes.campaignId, campaignId))
-      .orderBy(asc(soundscapes.name)),
+      .orderBy(asc(soundscapes.name))),
   ]);
 
   return (

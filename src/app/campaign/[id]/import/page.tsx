@@ -7,6 +7,7 @@ import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { ImportClient } from "@/components/import/import-client";
 import type { OwnerOption } from "@/components/import/markdown-import";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -26,16 +27,16 @@ export default async function ImportPage({
   // Possible owners for imported spells — bestiary templates are left out to
   // keep the list to the things actually in play.
   const [characterRows, npcRows] = await Promise.all([
-    db
+    byName(db
       .select({ id: characters.id, name: characters.name })
       .from(characters)
       .where(eq(characters.campaignId, campaignId))
-      .orderBy(asc(characters.name)),
-    db
+      .orderBy(asc(characters.name))),
+    byName(db
       .select({ id: npcs.id, name: npcs.name })
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false)))
-      .orderBy(asc(npcs.name)),
+      .orderBy(asc(npcs.name))),
   ]);
 
   const owners: OwnerOption[] = [

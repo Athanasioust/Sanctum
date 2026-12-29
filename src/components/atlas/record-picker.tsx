@@ -9,6 +9,7 @@ import { useT } from "@/components/i18n/i18n-provider";
 import { ATLAS_LINK_LABEL_KEYS, type AtlasLinkable } from "@/lib/atlas/links";
 import { ATLAS_LINK_TYPES, type AtlasLinkType } from "@/lib/atlas/link-types";
 import { cn } from "@/lib/utils";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 /** Search every linkable record in the campaign and pick one (or clear the link). */
 export function RecordPicker({
@@ -26,11 +27,11 @@ export function RecordPicker({
   const current = value ? records.find((r) => r.type === value.type && r.id === value.id) : null;
 
   const groups = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query.trim());
     return ATLAS_LINK_TYPES.map((type) => ({
       type,
       rows: records
-        .filter((r) => r.type === type && (!q || r.name.toLowerCase().includes(q)))
+        .filter((r) => r.type === type && (!q || foldedIncludes(r.name, q)))
         .slice(0, 30),
     })).filter((g) => g.rows.length > 0);
   }, [records, query]);

@@ -2364,5 +2364,6 @@
   "mind.controls": "Map controls",
   "mind.fit": "Fit to screen",
   "mind.minimap": "Overview",
-  "bulk.confirmTitleOne": "Delete {count} item?"
+  "bulk.confirmTitleOne": "Delete {count} item?",
+  "char.exportMissingLetters": "The sheet's fonts don't have these characters, so they show as \"?\": {letters}"
 }

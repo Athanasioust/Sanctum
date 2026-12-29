@@ -1,6 +1,7 @@
 import { apiRoute, requireId } from "@/lib/api";
 import { buildAtlasExport } from "@/lib/atlas/export";
 import { getTranslation } from "@/lib/i18n/server";
+import { attachment } from "@/lib/text/file-name";
 
 type Params = { id: string };
 
@@ -20,7 +21,7 @@ export const GET = apiRoute<Params>(async (req, { params }) => {
     status: 200,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Disposition": attachment(filename, `map-${variant === "dm" ? "dm" : "players"}.html`),
       "Cache-Control": "no-store",
       // Names of maps that had to be left out, for the DM's page to show.
       "X-Skipped-Maps": encodeURIComponent(JSON.stringify(skipped)),

@@ -36,6 +36,7 @@ import { useT } from "@/components/i18n/i18n-provider";
 import { term } from "@/lib/i18n/terms";
 import { Rich } from "@/components/i18n/rich";
 import type { Translate } from "@/lib/i18n";
+import { compareText } from "@/lib/text/sort";
 
 const LEVELS = Array.from({ length: 10 }, (_, i) => i);
 const levelLabel = (t: Translate, level: number) =>
@@ -86,7 +87,7 @@ export function HomebrewManager({
             onSaved={(spell) =>
               setSpells((prev) =>
                 [...prev.filter((s) => s.id !== spell.id), spell].sort((a, b) =>
-                  a.name.localeCompare(b.name),
+                  compareText(t.locale)(a.name, b.name),
                 ),
               )
             }
@@ -165,7 +166,7 @@ export function HomebrewManager({
             onSaved={(feat) =>
               setFeats((prev) =>
                 [...prev.filter((f) => f.id !== feat.id), feat].sort((a, b) =>
-                  a.name.localeCompare(b.name),
+                  compareText(t.locale)(a.name, b.name),
                 ),
               )
             }

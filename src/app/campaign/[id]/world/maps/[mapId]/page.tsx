@@ -6,6 +6,7 @@ import { PageContainer } from "@/components/shared/page-header";
 import { AtlasEditor } from "@/components/atlas/atlas-editor";
 import { getTranslation } from "@/lib/i18n/server";
 import { ensureAtlasCategories, loadAtlasLinkables } from "@/lib/atlas/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -26,16 +27,16 @@ export default async function AtlasMapPage({
   const [markers, categories, maps, places, records] = await Promise.all([
     db.select().from(atlasMarkers).where(eq(atlasMarkers.mapId, map.id)).orderBy(asc(atlasMarkers.id)),
     ensureAtlasCategories(campaignId, t),
-    db
+    byName(db
       .select({ id: atlasMaps.id, name: atlasMaps.name, parentMapId: atlasMaps.parentMapId })
       .from(atlasMaps)
       .where(eq(atlasMaps.campaignId, campaignId))
-      .orderBy(asc(atlasMaps.name)),
-    db
+      .orderBy(asc(atlasMaps.name))),
+    byName(db
       .select({ id: locations.id, name: locations.name })
       .from(locations)
       .where(eq(locations.campaignId, campaignId))
-      .orderBy(asc(locations.name)),
+      .orderBy(asc(locations.name))),
     loadAtlasLinkables(campaignId),
   ]);
 

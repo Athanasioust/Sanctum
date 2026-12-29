@@ -17,6 +17,7 @@ import { Badge } from "@/components/ui/badge";
 import { NpcRelationshipsSection } from "@/components/npcs/npc-relationships-section";
 import { PortraitUpload } from "@/components/shared/portrait-upload";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +34,7 @@ export default async function NpcDetailPage({
   if (!npc || npc.campaignId !== campaignId) notFound();
 
   const [allNpcs, relationships] = await Promise.all([
-    db.select({ id: npcs.id, name: npcs.name }).from(npcs).where(eq(npcs.campaignId, campaignId)).orderBy(asc(npcs.name)),
+    byName(db.select({ id: npcs.id, name: npcs.name }).from(npcs).where(eq(npcs.campaignId, campaignId)).orderBy(asc(npcs.name))),
     db.select().from(npcRelationships).where(
       or(eq(npcRelationships.sourceNpcId, npcIdNum), eq(npcRelationships.targetNpcId, npcIdNum)),
     ),

@@ -21,6 +21,7 @@ import type {
   PlayerPartyMember,
   PlayerScreenState,
 } from "@/lib/screen/types";
+import { compareText } from "@/lib/text/sort";
 
 const BattleMapCanvas = dynamic(() => import("@/components/combat/battle-map-canvas"), {
   ssr: false,
@@ -341,7 +342,7 @@ function PlayerBattleMap({
         (tk) => tk.playerControllable && tk.controllerName && tokenVisibleToPlayers(tk, fog, map.fogEnabled),
       )
     : [];
-  const names = [...new Set(handed.map((tk) => tk.controllerName!.trim()))].sort();
+  const names = [...new Set(handed.map((tk) => tk.controllerName!.trim()))].sort(compareText(t.locale));
   const mine = handed
     .filter((tk) => player && tk.controllerName!.trim().toLowerCase() === player.toLowerCase())
     .map((tk) => tk.id);

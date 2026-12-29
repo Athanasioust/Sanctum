@@ -36,6 +36,7 @@ import { rarityClasses } from "@/lib/ui";
 import type { MagicItem, Character } from "@/db/schema";
 import { useT } from "@/components/i18n/i18n-provider";
 import { term } from "@/lib/i18n/terms";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 const RARITIES = ["common", "uncommon", "rare", "very rare", "legendary", "artifact"] as const;
 const ITEM_TYPES = [
@@ -257,7 +258,7 @@ export function MagicItemsList({
   }
 
   const visible = items.filter(
-    (i) => !search || i.name.toLowerCase().includes(search.toLowerCase()),
+    (i) => !search || foldedIncludes(i.name, fold(search.trim())),
   );
   const selection = useBulkSelection(visible.map((i) => i.id));
   const deleteMany = useBulkDelete<MagicItem>({

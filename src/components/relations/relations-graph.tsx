@@ -26,6 +26,7 @@ import { api } from "@/lib/client";
 import type { NpcRelationship, Npc } from "@/db/schema";
 import { useT } from "@/components/i18n/i18n-provider";
 import { term } from "@/lib/i18n/terms";
+import { compareText } from "@/lib/text/sort";
 
 const RELATIONSHIP_TYPES = [
   "ally",
@@ -296,8 +297,8 @@ function RelationGraph({
 
   const usedTypes = useMemo(() => {
     const set = new Set(relationships.map((r) => r.relationshipType));
-    return [...set].sort();
-  }, [relationships]);
+    return [...set].sort(compareText(t.locale));
+  }, [relationships, t.locale]);
 
   // Edge labels are noise on a busy graph — show them all while the graph is
   // small, otherwise only for the NPC being hovered.

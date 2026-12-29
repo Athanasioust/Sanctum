@@ -21,6 +21,7 @@ import { NavPreferencesProvider } from "@/components/layout/nav-preferences";
 import { getSetting } from "@/lib/app-settings";
 import { getLocale } from "@/lib/i18n/server";
 import { NAV_PREFERENCES_KEY, parseNavPreferences } from "@/lib/nav-preferences";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -41,14 +42,14 @@ export default async function CampaignLayout({
   });
   if (!campaign) notFound();
 
-  const allCampaigns = await db
+  const allCampaigns = await byName(db
     .select({
       id: campaigns.id,
       name: campaigns.name,
       setting: campaigns.setting,
     })
     .from(campaigns)
-    .orderBy(asc(campaigns.name));
+    .orderBy(asc(campaigns.name)));
 
   // Feeds the character/NPC pickers: whatever this campaign already uses stays
   // offerable even when no rulebook lists it (homebrew classes, monster kinds).

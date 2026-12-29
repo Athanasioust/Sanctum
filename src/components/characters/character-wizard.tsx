@@ -117,20 +117,20 @@ export function CharacterWizard({ campaignId }: { campaignId: number }) {
   const skillsRemaining = classSkillCount - chosenClassSkills.length;
 
   const raceChoices = useMemo(
-    () => withCampaignValues(optionsFor(RACE_CATALOG, rulebooks).map((value) => ({ value })), used.races),
-    [rulebooks, used.races],
+    () => withCampaignValues(optionsFor(RACE_CATALOG, rulebooks).map((value) => ({ value })), used.races, t.locale),
+    [rulebooks, used.races, t.locale],
   );
   const classChoices = useMemo(
-    () => withCampaignValues(optionsFor(CLASS_CATALOG, rulebooks).map((value) => ({ value })), used.classes),
-    [rulebooks, used.classes],
+    () => withCampaignValues(optionsFor(CLASS_CATALOG, rulebooks).map((value) => ({ value })), used.classes, t.locale),
+    [rulebooks, used.classes, t.locale],
   );
   const backgroundChoices = useMemo(
-    () => withCampaignValues(optionsFor(BACKGROUND_CATALOG, rulebooks).map((value) => ({ value })), used.backgrounds),
-    [rulebooks, used.backgrounds],
+    () => withCampaignValues(optionsFor(BACKGROUND_CATALOG, rulebooks).map((value) => ({ value })), used.backgrounds, t.locale),
+    [rulebooks, used.backgrounds, t.locale],
   );
   const subclassChoices = useMemo(
-    () => withCampaignValues(subclassOptions(className, rulebooks), used.subclasses),
-    [className, rulebooks, used.subclasses],
+    () => withCampaignValues(subclassOptions(className, rulebooks), used.subclasses, t.locale),
+    [className, rulebooks, used.subclasses, t.locale],
   );
 
   const subclassDue = rules ? level >= rules.subclassLevel : level >= 3;

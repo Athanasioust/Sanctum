@@ -34,6 +34,7 @@ import type {
   PlayerCombatant,
   PlayerScreenState,
 } from "@/lib/screen/types";
+import { byName } from "@/lib/text/sort-server";
 
 /**
  * The player view's whole state, computed on the server.
@@ -49,7 +50,7 @@ import type {
  */
 export async function loadPlayerScreenState(campaignId: number): Promise<PlayerScreenState> {
   const [party, revealedHandouts, revealedMaps, active, revealedClocks] = await Promise.all([
-    db
+    byName(db
       .select({
         id: characters.id,
         name: characters.name,
@@ -60,7 +61,7 @@ export async function loadPlayerScreenState(campaignId: number): Promise<PlayerS
       })
       .from(characters)
       .where(eq(characters.campaignId, campaignId))
-      .orderBy(asc(characters.name)),
+      .orderBy(asc(characters.name))),
     db
       .select({ id: handouts.id, title: handouts.title, content: handouts.content, imageUrl: handouts.imageUrl })
       .from(handouts)

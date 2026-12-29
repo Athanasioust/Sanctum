@@ -48,6 +48,7 @@ import { cn } from "@/lib/utils";
 import type { SearchResult, SearchType } from "@/lib/search/types";
 import { createTranslator } from "@/lib/i18n";
 import { term, type TermGroup } from "@/lib/i18n/terms";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 /** Pages shown as a jump-to list before anything has been typed. */
 const PAGE_PREVIEW_COUNT = 6;
@@ -250,9 +251,9 @@ export function CommandPalette({ campaignId }: { campaignId: number }) {
   // Every word typed must appear in the action's label (either language) or keywords.
   const actions = useMemo(() => {
     if (!trimmedQuery) return ACTIONS.slice(0, ACTION_PREVIEW_COUNT);
-    const words = trimmedQuery.toLowerCase().split(/\s+/);
+    const words = fold(trimmedQuery).split(/\s+/);
     return ACTIONS.filter((a) => {
-      const hay = `${actionLabel(a)} ${t(a.keywordsKey)} ${english(a.labelKey)} ${english(a.keywordsKey)} ${a.extra ?? ""}`.toLowerCase();
+      const hay = fold(`${actionLabel(a)} ${t(a.keywordsKey)} ${english(a.labelKey)} ${english(a.keywordsKey)} ${a.extra ?? ""}`);
       return words.every((w) => hay.includes(w));
     });
   }, [trimmedQuery, actionLabel, t]);
@@ -262,11 +263,11 @@ export function CommandPalette({ campaignId }: { campaignId: number }) {
   // the English name and the translated one so it works in any language.
   const pages = useMemo(() => {
     if (!trimmedQuery) return ALL_DESTINATIONS.slice(0, PAGE_PREVIEW_COUNT);
-    const needle = trimmedQuery.toLowerCase();
+    const needle = fold(trimmedQuery);
     return ALL_DESTINATIONS.filter(
       (page) =>
-        page.label.toLowerCase().includes(needle) ||
-        t(page.labelKey as TranslationKey).toLowerCase().includes(needle),
+        foldedIncludes(page.label, needle) ||
+        foldedIncludes(t(page.labelKey as TranslationKey), needle),
     );
   }, [trimmedQuery, t]);
 

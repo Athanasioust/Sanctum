@@ -11,6 +11,7 @@ import {
   readJson,
   requireId,
 } from "@/lib/api";
+import { byName } from "@/lib/text/sort-server";
 
 type CrudConfig = {
   table: SQLiteTable;
@@ -68,6 +69,10 @@ export function collectionHandlers(cfg: CrudConfig) {
           ? asc(cfg.orderBy.column)
           : desc(cfg.orderBy.column),
       );
+    }
+    // A list by name comes in alphabetical order for the chosen language.
+    if (cfg.orderBy?.dir === "asc" && (cfg.orderBy.column.name === "name" || cfg.orderBy.column.name === "title")) {
+      return json(await byName(q as unknown as PromiseLike<{ name: string }[]>));
     }
     return json(await q);
   });

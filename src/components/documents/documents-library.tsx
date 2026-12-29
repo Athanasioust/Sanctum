@@ -12,6 +12,7 @@ import { api } from "@/lib/client";
 import type { Document } from "@/db/schema";
 import { useT } from "@/components/i18n/i18n-provider";
 import type { Translate } from "@/lib/i18n";
+import { compareText } from "@/lib/text/sort";
 
 function LoadingViewer() {
   const t = useT();
@@ -61,7 +62,7 @@ export function DocumentsLibrary({
           fileSize: file.size,
         });
         setDocuments((prev) =>
-          [...prev, doc].sort((a, b) => a.name.localeCompare(b.name)),
+          [...prev, doc].sort((a, b) => compareText(t.locale)(a.name, b.name)),
         );
         added++;
       }

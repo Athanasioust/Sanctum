@@ -11,6 +11,7 @@ import { LocationDialog } from "@/components/world/location-dialog";
 import { MapDialog } from "@/components/atlas/map-dialog";
 import { getTranslation } from "@/lib/i18n/server";
 import { atlasMapHref } from "@/lib/atlas/links";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -22,14 +23,14 @@ export default async function WorldPage({
   const campaignId = Number((await params).id);
   const { t } = await getTranslation();
   const [maps, markerCounts, places] = await Promise.all([
-    db.select().from(atlasMaps).where(eq(atlasMaps.campaignId, campaignId)).orderBy(asc(atlasMaps.name)),
+    byName(db.select().from(atlasMaps).where(eq(atlasMaps.campaignId, campaignId)).orderBy(asc(atlasMaps.name))),
     db
       .select({ mapId: atlasMarkers.mapId, n: count() })
       .from(atlasMarkers)
       .innerJoin(atlasMaps, eq(atlasMaps.id, atlasMarkers.mapId))
       .where(eq(atlasMaps.campaignId, campaignId))
       .groupBy(atlasMarkers.mapId),
-    db.select().from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name)),
+    byName(db.select().from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name))),
   ]);
 
   const counts = new Map(markerCounts.map((r) => [r.mapId, r.n]));

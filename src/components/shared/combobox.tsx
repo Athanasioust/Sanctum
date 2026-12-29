@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/i18n/i18n-provider";
 import { Rich } from "@/components/i18n/rich";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 export type ComboboxOption = { value: string; group?: string };
 
@@ -67,9 +68,9 @@ export function Combobox({
   }, [normalized, value, t]);
 
   const filtered = useMemo(() => {
-    const q = query.trim().toLowerCase();
+    const q = fold(query.trim());
     if (!q) return withCurrent;
-    return withCurrent.filter((o) => o.value.toLowerCase().includes(q));
+    return withCurrent.filter((o) => foldedIncludes(o.value, q));
   }, [withCurrent, query]);
 
   const typed = query.trim();

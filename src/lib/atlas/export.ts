@@ -12,6 +12,7 @@ import { ATLAS_LINK_LABEL_KEYS, atlasDescendantIds } from "@/lib/atlas/links";
 import { atlasPopupHtml } from "@/lib/atlas/popup";
 import { loadAtlasLinkables, markerLook, markerVisibleToPlayers } from "@/lib/atlas/server";
 import { mapImageAsDataUri } from "@/lib/atlas/files";
+import { fileNamePart } from "@/lib/text/file-name";
 
 export type AtlasExportVariant = "dm" | "player";
 
@@ -34,6 +35,27 @@ async function leafletAssets() {
     }
   }
   throw new ApiError("Leaflet files are missing; run `npm run build` again", 500);
+}
+
+/**
+ * The Greek letters of the app's own fonts, embedded only when the file has
+ * Greek in it: what a player's phone or computer would draw them with is
+ * anyone's guess. Every other letter stays with the system font, as before.
+ */
+async function greekFontCss(text: string): Promise<string> {
+  const files = [
+    { file: "inter-greek.woff2", used: /[\u0370-\u03ff]/, range: "U+0370-03FF" },
+    { file: "inter-greek-ext.woff2", used: /[\u1f00-\u1fff]/, range: "U+1F00-1FFF" },
+  ];
+  const faces = await Promise.all(
+    files
+      .filter((f) => f.used.test(text))
+      .map(async (f) => {
+        const data = await fs.readFile(path.join(process.cwd(), "public", "fonts", "greek", f.file), "base64");
+        return `@font-face { font-family:"Sanctum Greek"; font-weight:100 900; src:url(data:font/woff2;base64,${data}) format("woff2"); unicode-range:${f.range}; }`;
+      }),
+  );
+  return faces.join("\n");
 }
 
 /**
@@ -131,11 +153,10 @@ export async function buildAtlasExport(opts: {
   const { js, css, license } = await leafletAssets();
   const title = `${root.name}: ${variant === "dm" ? t("atlas.exportDmLabel") : t("atlas.exportPlayerLabel")}`;
   const data = { start: root.id, maps, labels: { subMaps: t("atlas.tabSubMaps") } };
-  const slug = root.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "map";
 
   return {
-    filename: `${slug}-${variant === "dm" ? "dm" : "players"}.html`,
-    html: page({ lang: t.locale, title, css, js, license, data }),
+    filename: `${fileNamePart(root.name, "map")}-${variant === "dm" ? "dm" : "players"}.html`,
+    html: page({ lang: t.locale, title, css, js, license, data, fonts: await greekFontCss(title + JSON.stringify(data)) }),
     skipped,
   };
 }
@@ -147,7 +168,7 @@ function escapeHtml(s: string) {
 /** Text placed inside a <script> must not be able to close it. */
 const scriptSafe = (s: string) => s.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--");
 
-function page({ lang, title, css, js, license, data }: { lang: string; title: string; css: string; js: string; license: string; data: unknown }) {
+function page({ lang, title, css, js, license, data, fonts }: { lang: string; title: string; css: string; js: string; license: string; data: unknown; fonts: string }) {
   return `<!doctype html>
 <!--
 Made with Sanctum. Map viewer: Leaflet (https://leafletjs.com), included below under its licence:
@@ -162,9 +183,10 @@ ${license.replace(/--/g, "- -")}
 <title>${escapeHtml(title)}</title>
 <style>${css}</style>
 <style>
+${fonts}
 :root { --bg:#0f0f0f; --fg:#e8e8ec; --card:#161618; --muted:#9b9ba4; --border:#29292f; --primary:#7c3aed; }
 * { box-sizing: border-box; }
-html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+html, body { margin:0; height:100%; background:var(--bg); color:var(--fg); font-family: "Sanctum Greek", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
 body { display:flex; flex-direction:column; }
 header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 16px; border-bottom:1px solid var(--border); }
 #crumbs { display:flex; flex-wrap:wrap; align-items:center; gap:4px; font-weight:600; font-size:1.05rem; }

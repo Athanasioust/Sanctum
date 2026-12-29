@@ -6,6 +6,7 @@ import { ApiError, apiRoute, json, parseBody, readJson } from "@/lib/api";
 import { getSetting, setSetting } from "@/lib/app-settings";
 import { DEFAULT_FADE_SECONDS, MAX_FADE_SECONDS } from "@/lib/soundpad/settings";
 import { mixerStateSchema } from "@/lib/validators";
+import { byName } from "@/lib/text/sort-server";
 
 /** Crossfade length in seconds: the DM's taste, so one setting for the app. */
 const FADE_KEY = "soundpadFadeSeconds";
@@ -21,8 +22,8 @@ export const GET = apiRoute(async (req) => {
   const campaignId = Number(new URL(req.url).searchParams.get("campaignId"));
   if (!Number.isInteger(campaignId) || campaignId <= 0) throw new ApiError("campaignId is required", 400);
   const [assets, scapes, mixers] = await Promise.all([
-    db.select().from(soundAssets).where(eq(soundAssets.campaignId, campaignId)).orderBy(asc(soundAssets.name)),
-    db.select().from(soundscapes).where(eq(soundscapes.campaignId, campaignId)).orderBy(asc(soundscapes.name)),
+    byName(db.select().from(soundAssets).where(eq(soundAssets.campaignId, campaignId)).orderBy(asc(soundAssets.name))),
+    byName(db.select().from(soundscapes).where(eq(soundscapes.campaignId, campaignId)).orderBy(asc(soundscapes.name))),
     db.select().from(soundpadMixers).where(eq(soundpadMixers.campaignId, campaignId)),
   ]);
   return json({ assets, soundscapes: scapes, mixer: mixers[0]?.state ?? null, fadeSeconds: fadeSeconds() });

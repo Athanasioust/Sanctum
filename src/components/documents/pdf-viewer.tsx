@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { useT } from "@/components/i18n/i18n-provider";
+import { fold } from "@/lib/text/fold";
 
 /**
  * PDF viewer built on pdf.js.
@@ -179,10 +180,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
             page: n,
             // `items` mixes text runs with marked-content markers; only the
             // former carry a string.
-            text: content.items
-              .map((item) => ("str" in item ? item.str : ""))
-              .join(" ")
-              .toLowerCase(),
+            text: fold(content.items.map((item) => ("str" in item ? item.str : "")).join(" ")),
           });
         }
         setPageTexts(texts);
@@ -193,7 +191,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
       setSearching(false);
     }
 
-    const needle = query.trim().toLowerCase();
+    const needle = fold(query.trim());
     const hits = texts.filter((t) => t.text.includes(needle));
     if (hits.length === 0) return;
     // Jump to the next hit after the current page, wrapping around.
@@ -203,7 +201,7 @@ export function PdfViewer({ url, name }: { url: string; name: string }) {
 
   const matches =
     pageTexts && query.trim()
-      ? pageTexts.filter((t) => t.text.includes(query.trim().toLowerCase())).length
+      ? pageTexts.filter((t) => t.text.includes(fold(query.trim()))).length
       : null;
 
   return (

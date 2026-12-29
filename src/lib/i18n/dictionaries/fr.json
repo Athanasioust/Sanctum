@@ -2364,5 +2364,6 @@
   "mind.controls": "Commandes de la carte",
   "mind.fit": "Ajuster à l'écran",
   "mind.minimap": "Vue d'ensemble",
-  "bulk.confirmTitleOne": "Supprimer {count} élément ?"
+  "bulk.confirmTitleOne": "Supprimer {count} élément ?",
+  "char.exportMissingLetters": "Les polices de la feuille n'ont pas ces caractères, ils apparaissent sous la forme « ? » : {letters}"
 }

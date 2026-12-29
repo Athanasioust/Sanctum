@@ -2364,5 +2364,6 @@
   "mind.controls": "Χειριστήρια χάρτη",
   "mind.fit": "Προσαρμογή στην οθόνη",
   "mind.minimap": "Επισκόπηση",
-  "bulk.confirmTitleOne": "Διαγραφή {count} στοιχείου;"
+  "bulk.confirmTitleOne": "Διαγραφή {count} στοιχείου;",
+  "char.exportMissingLetters": "Οι γραμματοσειρές του φύλλου δεν έχουν αυτούς τους χαρακτήρες, οπότε εμφανίζονται ως «?»: {letters}"
 }

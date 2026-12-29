@@ -2364,5 +2364,6 @@
   "mind.controls": "Kartensteuerung",
   "mind.fit": "An Bildschirm anpassen",
   "mind.minimap": "Übersicht",
-  "bulk.confirmTitleOne": "{count} Eintrag löschen?"
+  "bulk.confirmTitleOne": "{count} Eintrag löschen?",
+  "char.exportMissingLetters": "Die Schriften des Bogens haben diese Zeichen nicht, sie erscheinen als „?“: {letters}"
 }

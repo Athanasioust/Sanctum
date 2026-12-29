@@ -7,6 +7,7 @@ import { sessionPreps, npcs } from "@/db/schema";
 import { PageContainer } from "@/components/shared/page-header";
 import { SessionPrepEditor } from "@/components/sessions/session-prep-editor";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -25,16 +26,16 @@ export default async function SessionDetailPage({
   if (!session || session.campaignId !== campaignId) notFound();
 
   const [bestiary, campaignNpcs] = await Promise.all([
-    db
+    byName(db
       .select({ id: npcs.id, name: npcs.name })
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, true)))
-      .orderBy(asc(npcs.name)),
-    db
+      .orderBy(asc(npcs.name))),
+    byName(db
       .select({ id: npcs.id, name: npcs.name })
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false)))
-      .orderBy(asc(npcs.name)),
+      .orderBy(asc(npcs.name))),
   ]);
 
   return (

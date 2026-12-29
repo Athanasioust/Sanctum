@@ -9,6 +9,8 @@
  * Every picker still accepts a typed-in value, so homebrew never needs an entry.
  */
 
+import { compareText } from "./text/sort";
+
 export type SourceBook = { key: string; label: string; short: string };
 
 /** Books that grant player options, roughly in publication order. */
@@ -439,11 +441,12 @@ export function optionsFor(catalog: CatalogEntry[], rulebooks: string[]): string
 export function withCampaignValues(
   options: { value: string; group?: string }[],
   used: string[],
+  locale: string,
 ): { value: string; group?: string }[] {
   const known = new Set(options.map((o) => o.value.toLowerCase()));
   const extra = [...new Set(used.map((u) => u.trim()).filter(Boolean))]
     .filter((u) => !known.has(u.toLowerCase()))
-    .sort((a, b) => a.localeCompare(b))
+    .sort(compareText(locale))
     .map((value) => ({ value, group: "Used in this campaign" }));
   return extra.length ? [...options, ...extra] : options;
 }

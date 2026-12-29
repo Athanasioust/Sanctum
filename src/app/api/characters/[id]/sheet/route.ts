@@ -10,6 +10,8 @@ import {
 } from "@/db/schema";
 import { ApiError, apiRoute, requireId } from "@/lib/api";
 import { buildCharacterSheetPdf, sheetFileName } from "@/lib/pdf-character-sheet-export";
+import { getLocale } from "@/lib/i18n/server";
+import { attachment } from "@/lib/text/file-name";
 
 export const dynamic = "force-dynamic";
 
@@ -51,22 +53,25 @@ export const GET = apiRoute<{ id: string }>(async (_req, { params }) => {
       .orderBy(asc(magicItems.name)),
   ]);
 
-  const pdf = await buildCharacterSheetPdf({
+  const { pdf, missing } = await buildCharacterSheetPdf({
     character,
     spells: characterSpells,
     spellSlots: slots,
     inventory,
     magicItems: items,
     campaignName: campaign?.name,
+    locale: await getLocale(),
   });
 
   return new Response(Buffer.from(pdf), {
     status: 200,
     headers: {
       "Content-Type": "application/pdf",
-      "Content-Disposition": `attachment; filename="${sheetFileName(character.name)}"`,
+      "Content-Disposition": attachment(sheetFileName(character.name), "character-sheet.pdf"),
       "Content-Length": String(pdf.byteLength),
       "Cache-Control": "no-store",
+      // Characters no bundled font has, for the page to tell the DM about.
+      "X-Missing-Characters": encodeURIComponent(JSON.stringify(missing.slice(0, 40))),
     },
   });
 });

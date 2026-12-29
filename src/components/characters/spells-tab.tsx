@@ -33,6 +33,7 @@ import { SRD_SPELLS, type SeedSpell } from "@/lib/srd-spells";
 import type { HomebrewSpell, Spell, SpellSlot } from "@/db/schema";
 import { useT } from "@/components/i18n/i18n-provider";
 import { term } from "@/lib/i18n/terms";
+import { fold, foldedIncludes } from "@/lib/text/fold";
 
 type OwnerType = "character" | "npc";
 
@@ -406,7 +407,7 @@ function SpellCompendium({
     }
   }
 
-  const q = search.trim().toLowerCase();
+  const q = fold(search.trim());
   // Homebrew sorts first — it's the shorter, more relevant list at most tables.
   const pool: PickableSpell[] = [
     ...homebrew,
@@ -416,10 +417,10 @@ function SpellCompendium({
     if (level !== "all" && String(s.level) !== level) return false;
     if (!q) return true;
     return (
-      s.name.toLowerCase().includes(q) ||
-      s.school.toLowerCase().includes(q) ||
-      term(t, "school", s.school).toLowerCase().includes(q) ||
-      s.classes.some((c) => c.toLowerCase().includes(q))
+      foldedIncludes(s.name, q) ||
+      foldedIncludes(s.school, q) ||
+      foldedIncludes(term(t, "school", s.school), q) ||
+      s.classes.some((c) => foldedIncludes(c, q))
     );
   });
 

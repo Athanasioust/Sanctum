@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { CharacterGrid } from "@/components/characters/character-grid";
 import { Button } from "@/components/ui/button";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +19,11 @@ export default async function CharactersPage({
 }) {
   const { t } = await getTranslation();
   const campaignId = Number((await params).id);
-  const list = await db
+  const list = await byName(db
     .select()
     .from(characters)
     .where(eq(characters.campaignId, campaignId))
-    .orderBy(asc(characters.name));
+    .orderBy(asc(characters.name)));
 
   return (
     <PageContainer>

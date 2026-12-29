@@ -15,6 +15,7 @@ import { LocationDialog } from "@/components/world/location-dialog";
 import { AppearsOnMaps } from "@/components/atlas/appears-on-maps";
 import { Button } from "@/components/ui/button";
 import { term } from "@/lib/i18n/terms";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -36,13 +37,13 @@ export default async function LocationDetailPage({
     location.parentLocationId
       ? db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.id, location.parentLocationId))
       : Promise.resolve([]),
-    db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name)),
-    db.select().from(rollTables).where(eq(rollTables.campaignId, campaignId)).orderBy(asc(rollTables.name)),
+    byName(db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name))),
+    byName(db.select().from(rollTables).where(eq(rollTables.campaignId, campaignId)).orderBy(asc(rollTables.name))),
     db
       .select()
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), or(eq(npcs.type, "monster"), eq(npcs.isTemplate, true)))),
-    db.select().from(characters).where(eq(characters.campaignId, campaignId)).orderBy(asc(characters.name)),
+    byName(db.select().from(characters).where(eq(characters.campaignId, campaignId)).orderBy(asc(characters.name))),
     db
       .select({ id: encounters.id })
       .from(encounters)
@@ -54,11 +55,11 @@ export default async function LocationDetailPage({
         ),
       )
       .limit(1),
-    db
+    byName(db
       .select({ id: atlasMaps.id, name: atlasMaps.name })
       .from(atlasMaps)
       .where(eq(atlasMaps.sourceLocationId, location.id))
-      .orderBy(asc(atlasMaps.name)),
+      .orderBy(asc(atlasMaps.name))),
   ]);
   // Creatures a rolled result can name. A bestiary template and a placed copy
   // can share a name; the template is the canonical stat block, so it wins.

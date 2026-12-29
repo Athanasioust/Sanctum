@@ -14,6 +14,7 @@ import { RelationsGraph } from "@/components/relations/relations-graph";
 import { Button } from "@/components/ui/button";
 import { getTranslation } from "@/lib/i18n/server";
 import { Rich } from "@/components/i18n/rich";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -66,11 +67,11 @@ export default async function NpcsPage({
 /** The living NPCs and monsters actually in play. */
 async function CastTab({ campaignId }: { campaignId: number }) {
   const { t } = await getTranslation();
-  const list = await db
+  const list = await byName(db
     .select()
     .from(npcs)
     .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false)))
-    .orderBy(asc(npcs.name));
+    .orderBy(asc(npcs.name)));
 
   return (
     <>
@@ -126,11 +127,11 @@ async function CastTab({ campaignId }: { campaignId: number }) {
 /** The reusable stat-block library. */
 async function BestiaryTab({ campaignId }: { campaignId: number }) {
   const { t } = await getTranslation();
-  const list = await db
+  const list = await byName(db
     .select()
     .from(npcs)
     .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, true)))
-    .orderBy(asc(npcs.name));
+    .orderBy(asc(npcs.name)));
 
   return (
     <>
@@ -195,11 +196,11 @@ async function RelationsTab({ campaignId }: { campaignId: number }) {
       .select()
       .from(npcRelationships)
       .where(eq(npcRelationships.campaignId, campaignId)),
-    db
+    byName(db
       .select({ id: npcs.id, name: npcs.name })
       .from(npcs)
       .where(eq(npcs.campaignId, campaignId))
-      .orderBy(asc(npcs.name)),
+      .orderBy(asc(npcs.name))),
   ]);
 
   return (

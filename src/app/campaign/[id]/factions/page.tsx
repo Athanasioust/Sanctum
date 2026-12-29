@@ -5,6 +5,7 @@ import { factions, npcs } from "@/db/schema";
 import { PageContainer, PageHeader } from "@/components/shared/page-header";
 import { FactionsBoard } from "@/components/factions/factions-board";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -16,12 +17,12 @@ export default async function FactionsPage({
   const { t } = await getTranslation();
   const campaignId = Number((await params).id);
   const [list, npcOptions] = await Promise.all([
-    db.select().from(factions).where(eq(factions.campaignId, campaignId)).orderBy(asc(factions.name)),
-    db
+    byName(db.select().from(factions).where(eq(factions.campaignId, campaignId)).orderBy(asc(factions.name))),
+    byName(db
       .select({ id: npcs.id, name: npcs.name })
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false)))
-      .orderBy(asc(npcs.name)),
+      .orderBy(asc(npcs.name))),
   ]);
 
   return (

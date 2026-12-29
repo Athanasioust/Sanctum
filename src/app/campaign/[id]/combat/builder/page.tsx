@@ -14,6 +14,7 @@ import {
 import { abilityModifier } from "@/lib/dnd";
 import { CR_XP } from "@/lib/constants";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -29,8 +30,8 @@ export default async function EncounterBuilderPage({
   const planId = Number((await searchParams).plan);
 
   const [chars, monsters, savedRows, activeRows] = await Promise.all([
-    db.select().from(characters).where(eq(characters.campaignId, campaignId)).orderBy(asc(characters.name)),
-    db.select().from(npcs).where(eq(npcs.campaignId, campaignId)).orderBy(asc(npcs.name)),
+    byName(db.select().from(characters).where(eq(characters.campaignId, campaignId)).orderBy(asc(characters.name))),
+    byName(db.select().from(npcs).where(eq(npcs.campaignId, campaignId)).orderBy(asc(npcs.name))),
     db
       .select()
       .from(encounters)

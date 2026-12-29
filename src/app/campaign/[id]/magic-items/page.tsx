@@ -8,6 +8,7 @@ import { MagicItemsList } from "@/components/magic-items/magic-items-list";
 import { ShopsLootClient } from "@/components/shops/shops-loot-client";
 import { GenerateButton } from "@/components/generators/generate-button";
 import { getTranslation } from "@/lib/i18n/server";
+import { byName } from "@/lib/text/sort-server";
 
 export const dynamic = "force-dynamic";
 
@@ -55,16 +56,16 @@ export default async function MagicItemsPage({
 async function ItemsTabContent({ campaignId }: { campaignId: number }) {
   const { t } = await getTranslation();
   const [allItems, allCharacters] = await Promise.all([
-    db
+    byName(db
       .select()
       .from(magicItems)
       .where(eq(magicItems.campaignId, campaignId))
-      .orderBy(asc(magicItems.name)),
-    db
+      .orderBy(asc(magicItems.name))),
+    byName(db
       .select({ id: characters.id, name: characters.name })
       .from(characters)
       .where(eq(characters.campaignId, campaignId))
-      .orderBy(asc(characters.name)),
+      .orderBy(asc(characters.name))),
   ]);
 
   return (
@@ -86,14 +87,14 @@ async function ItemsTabContent({ campaignId }: { campaignId: number }) {
 async function ShopsTabContent({ campaignId }: { campaignId: number }) {
   const { t } = await getTranslation();
   const [shopList, tableList, locationOptions, npcOptions] = await Promise.all([
-    db.select().from(shops).where(eq(shops.campaignId, campaignId)).orderBy(asc(shops.name)),
-    db.select().from(rollTables).where(eq(rollTables.campaignId, campaignId)).orderBy(asc(rollTables.name)),
-    db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name)),
-    db
+    byName(db.select().from(shops).where(eq(shops.campaignId, campaignId)).orderBy(asc(shops.name))),
+    byName(db.select().from(rollTables).where(eq(rollTables.campaignId, campaignId)).orderBy(asc(rollTables.name))),
+    byName(db.select({ id: locations.id, name: locations.name }).from(locations).where(eq(locations.campaignId, campaignId)).orderBy(asc(locations.name))),
+    byName(db
       .select({ id: npcs.id, name: npcs.name })
       .from(npcs)
       .where(and(eq(npcs.campaignId, campaignId), eq(npcs.isTemplate, false)))
-      .orderBy(asc(npcs.name)),
+      .orderBy(asc(npcs.name))),
   ]);
 
   return (

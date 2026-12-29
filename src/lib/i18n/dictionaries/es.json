@@ -2364,5 +2364,6 @@
   "mind.controls": "Controles del mapa",
   "mind.fit": "Ajustar a la pantalla",
   "mind.minimap": "Vista general",
-  "bulk.confirmTitleOne": "¿Eliminar {count} elemento?"
+  "bulk.confirmTitleOne": "¿Eliminar {count} elemento?",
+  "char.exportMissingLetters": "Las fuentes de la hoja no tienen estos caracteres, así que aparecen como «?»: {letters}"
 }

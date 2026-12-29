@@ -1,6 +1,7 @@
 import { format } from "date-fns";
 import type { CombatLogEntry } from "@/db/schema";
 import type { Translate } from "@/lib/i18n";
+import { fileNamePart } from "@/lib/text/file-name";
 
 export type LogFormat = "md" | "txt";
 
@@ -47,13 +48,7 @@ export function formatCombatLog(
   return out.join("\n") + "\n";
 }
 
-/** A filesystem-friendly name for the export, e.g. "ambush-in-the-crypt-log.md". */
+/** The export's file name, e.g. "Ambush in the crypt-log.md". */
 export function logFileName(encounterName: string, as: LogFormat): string {
-  const slug =
-    encounterName
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "encounter";
-  return `${slug}-log.${as}`;
+  return `${fileNamePart(encounterName, "encounter")}-log.${as}`;
 }

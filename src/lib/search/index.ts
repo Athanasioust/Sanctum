@@ -29,6 +29,9 @@ import {
 } from "@/db/schema";
 import { searchGeneration } from "@/lib/search/stale";
 import type { SearchResult, SearchType } from "@/lib/search/types";
+import { findFolded, fold } from "@/lib/text/fold";
+import { getLocale } from "@/lib/i18n/server";
+import { compareText } from "@/lib/text/sort";
 
 /**
  * Global search over a whole campaign.
@@ -50,7 +53,7 @@ type SearchDoc = Omit<SearchResult, "snippet"> & {
   /** Original body text, for building snippets. */
   body: string;
   /** Lower-cased body text, for matching. */
-  bodyLower: string;
+  bodyFolded: string;
 };
 
 type CampaignIndex = { generation: number; docs: SearchDoc[] };
@@ -100,9 +103,9 @@ function doc(
     label: name,
     href,
     sublabel: sublabel?.trim() || undefined,
-    name: name.toLowerCase(),
+    name: fold(name),
     body,
-    bodyLower: body.toLowerCase(),
+    bodyFolded: fold(body),
   };
 }
 
@@ -253,11 +256,11 @@ async function indexFor(campaignId: number): Promise<SearchDoc[]> {
   return docs;
 }
 
-function snippet(body: string, lower: string, term: string): string {
-  const at = lower.indexOf(term);
-  if (at < 0) return "";
-  const start = Math.max(0, at - 40);
-  const end = Math.min(body.length, at + term.length + 60);
+function snippet(body: string, term: string): string {
+  const found = findFolded(body, term);
+  if (!found) return "";
+  const start = Math.max(0, found.start - 40);
+  const end = Math.min(body.length, found.end + 60);
   return `${start > 0 ? "…" : ""}${body.slice(start, end).replace(/\s+/g, " ").trim()}${end < body.length ? "…" : ""}`;
 }
 
@@ -266,10 +269,11 @@ const PER_TYPE = 6;
 const TOTAL = 40;
 
 export async function searchCampaign(campaignId: number, query: string): Promise<SearchResult[]> {
-  const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const terms = fold(query).split(/\s+/).filter(Boolean);
   if (terms.length === 0) return [];
   const phrase = terms.join(" ");
-  const docs = await indexFor(campaignId);
+  const [docs, locale] = await Promise.all([indexFor(campaignId), getLocale()]);
+  const compare = compareText(locale);
 
   const scored: { doc: SearchDoc; score: number; inBody: string | null }[] = [];
   for (const d of docs) {
@@ -278,7 +282,7 @@ export async function searchCampaign(campaignId: number, query: string): Promise
     let all = true;
     for (const term of terms) {
       if (d.name.includes(term)) score += d.name.startsWith(term) ? 6 : 4;
-      else if (d.bodyLower.includes(term)) {
+      else if (d.bodyFolded.includes(term)) {
         score += 1;
         inBody ??= term;
       } else {
@@ -291,7 +295,7 @@ export async function searchCampaign(campaignId: number, query: string): Promise
     else if (d.name.startsWith(phrase)) score += 10;
     scored.push({ doc: d, score, inBody });
   }
-  scored.sort((a, b) => b.score - a.score || a.doc.label.localeCompare(b.doc.label));
+  scored.sort((a, b) => b.score - a.score || compare(a.doc.label, b.doc.label));
 
   const perType = new Map<SearchType, number>();
   const out: SearchResult[] = [];
@@ -304,7 +308,7 @@ export async function searchCampaign(campaignId: number, query: string): Promise
       type: d.type,
       label: d.label,
       sublabel: d.sublabel,
-      snippet: inBody ? snippet(d.body, d.bodyLower, inBody) : undefined,
+      snippet: inBody ? snippet(d.body, inBody) : undefined,
       href: d.href,
     });
     if (out.length >= TOTAL) break;

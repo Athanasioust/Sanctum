@@ -208,6 +208,7 @@ export function NpcForm({
               options={withCampaignValues(
                 optionsFor(RACE_CATALOG, rulebooks).map((value) => ({ value })),
                 used.races,
+                t.locale,
               )}
               placeholder={t("npc.raceKindPlaceholder")}
               searchPlaceholder={t("npc.searchKind")}
@@ -220,6 +221,7 @@ export function NpcForm({
               options={withCampaignValues(
                 optionsFor(CLASS_CATALOG, rulebooks).map((value) => ({ value })),
                 used.classes,
+                t.locale,
               )}
               placeholder={t("char.selectClass")}
             />

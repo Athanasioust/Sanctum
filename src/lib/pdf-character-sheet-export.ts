@@ -1,9 +1,12 @@
 /**
  * 5e character sheet (PDF) export.
  *
- * Draws a sheet from scratch with pdf-lib primitives and the 14 standard PDF
- * fonts, so nothing third-party ships with the app and no artwork, template or
- * font file is ever fetched at runtime.
+ * Draws a sheet from scratch with pdf-lib primitives; no artwork or template
+ * ships with the app and nothing is fetched at runtime. Western text uses the
+ * 14 standard PDF fonts. Text they have no letters for (Greek, Cyrillic, Latin
+ * Extended) uses Liberation Sans and Serif, bundled in public/fonts, whose
+ * letters have the same widths, so the layout is one and the same. Only the
+ * letters a sheet uses are embedded.
  *
  * Values are written into AcroForm fields named the way the official sheet
  * names them. That buys two things: the exported sheet stays fillable in any
@@ -14,6 +17,9 @@
  */
 
 import "server-only";
+import fs from "node:fs/promises";
+import path from "node:path";
+import fontkit from "@pdf-lib/fontkit";
 import {
   PDFDocument,
   PDFPage,
@@ -28,6 +34,8 @@ import { ABILITIES, SKILLS, hitDieForClass } from "./constants";
 import type { AbilityKey } from "./constants";
 import { abilityModifier, formatModifier, savingThrowBonus, skillBonus } from "./dnd";
 import { spellFieldIds } from "./pdf-character-sheet";
+import { fileNamePart } from "./text/file-name";
+import { compareText } from "./text/sort";
 import type {
   Character,
   Currency,
@@ -44,6 +52,8 @@ export type CharacterSheetData = {
   inventory: InventoryItem[];
   magicItems: MagicItem[];
   campaignName?: string;
+  /** The chosen language, for alphabetical order. */
+  locale: string;
 };
 
 /* -------------------------------------------------------------------------- */
@@ -81,8 +91,8 @@ const RUNNING_HEADER_H = 24;
 /*  Text                                                                        */
 /* -------------------------------------------------------------------------- */
 
-// The standard fonts are WinAnsi-encoded, and pdf-lib throws on anything they
-// can't represent. Map the typography users actually paste, drop the rest.
+// Plain equivalents for the typography users actually paste, so that a curly
+// quote alone doesn't call for an embedded font.
 const SUBSTITUTIONS: [RegExp, string][] = [
   [/[‘’‛′]/g, "'"],
   [/[“”‟″]/g, '"'],
@@ -97,18 +107,67 @@ const SUBSTITUTIONS: [RegExp, string][] = [
   [/\t/g, "    "],
 ];
 
-/** Make a string safe to draw with a standard font. */
-function pdfText(value: string): string {
-  let out = value ?? "";
+/** What the standard fonts can draw: printable Latin-1 plus newlines. */
+const BEYOND_LATIN1 = /[^\n\x20-\x7e\xa0-\xff]/;
+
+/** Characters without a shape of their own: controls, joiners, emoji variants. */
+const INVISIBLE = /[^\P{C}\n]|\p{Variation_Selector}/gu;
+
+/** Drawn in place of a character no bundled font has. */
+const NO_GLYPH = "?";
+
+/** The user's text with plain typography, every letter kept. */
+function plainText(value: string): string {
+  let out = (value ?? "").normalize("NFC").replace(/\r\n?/g, "\n");
   for (const [pattern, replacement] of SUBSTITUTIONS) out = out.replace(pattern, replacement);
-  // Keep printable Latin-1 plus newlines; everything else has no glyph.
-  out = out.replace(/[^\n\x20-\x7e\xa0-\xff]/g, "");
-  // Tidy the holes dropped glyphs leave behind ("field of lore ." -> "lore.").
-  return out.replace(/ {2,}/g, " ").replace(/ +([.,;:!?])/g, "$1");
+  return out.replace(INVISIBLE, "").replace(/ {2,}/g, " ");
+}
+
+/**
+ * The embedded fonts' letters, and the characters of the sheet being drawn
+ * that they don't have. Set at the start of a sheet; drawing is synchronous
+ * from there to the end, so two exports at once can't mix.
+ */
+let glyphs: Set<number> = new Set();
+let undrawable: Set<string> = new Set();
+
+/** Make a string safe to draw. What can't be drawn shows as "?" and is noted. */
+function pdfText(value: string): string {
+  const text = plainText(value);
+  if (!BEYOND_LATIN1.test(text)) return text;
+  let out = "";
+  for (const ch of text) {
+    if (!BEYOND_LATIN1.test(ch) || glyphs.has(ch.codePointAt(0)!)) out += ch;
+    else {
+      undrawable.add(ch);
+      out += NO_GLYPH;
+    }
+  }
+  return out;
+}
+
+/**
+ * One typeface of the sheet: a standard PDF font, and the embedded font with
+ * the same letter widths for text the standard one can't draw.
+ */
+class Face {
+  constructor(
+    private readonly standard: PDFFont,
+    private readonly extended: PDFFont | null,
+  ) {}
+
+  /** The font to draw `text` (already through `pdfText`) with. */
+  for(text: string): PDFFont {
+    return this.extended && BEYOND_LATIN1.test(text) ? this.extended : this.standard;
+  }
+
+  widthOfTextAtSize(text: string, size: number): number {
+    return this.for(text).widthOfTextAtSize(text, size);
+  }
 }
 
 /** Greedy word wrap, breaking mid-word only when a single word can't fit. */
-function wrapText(value: string, font: PDFFont, size: number, maxWidth: number): string[] {
+function wrapText(value: string, font: Face, size: number, maxWidth: number): string[] {
   const out: string[] = [];
   for (const paragraph of pdfText(value).split(/\r?\n/)) {
     const words = paragraph.split(/\s+/).filter(Boolean);
@@ -152,7 +211,7 @@ function truncate(value: string, max: number): string {
 }
 
 /** Largest size, stepping down from `max`, that keeps `value` inside `width`. */
-function fitFontSize(font: PDFFont, value: string, width: number, max: number, min: number): number {
+function fitFontSize(font: Face, value: string, width: number, max: number, min: number): number {
   const text = pdfText(value);
   let size = max;
   while (size > min && font.widthOfTextAtSize(text, size) > width) size -= 0.5;
@@ -160,7 +219,7 @@ function fitFontSize(font: PDFFont, value: string, width: number, max: number, m
 }
 
 /** Cut a string down with an ellipsis until it fits the given width. */
-function ellipsize(font: PDFFont, value: string, size: number, width: number): string {
+function ellipsize(font: Face, value: string, size: number, width: number): string {
   const text = pdfText(value);
   if (font.widthOfTextAtSize(text, size) <= width) return text;
   let cut = text.length;
@@ -173,10 +232,10 @@ function ellipsize(font: PDFFont, value: string, size: number, width: number): s
 /* -------------------------------------------------------------------------- */
 
 type Fonts = {
-  body: PDFFont;
-  bold: PDFFont;
-  italic: PDFFont;
-  display: PDFFont;
+  body: Face;
+  bold: Face;
+  italic: Face;
+  display: Face;
 };
 
 function drawTextAt(
@@ -185,12 +244,12 @@ function drawTextAt(
   x: number,
   top: number,
   size: number,
-  font: PDFFont,
+  font: Face,
   color: RGB,
 ) {
   const text = pdfText(value);
   if (!text) return;
-  page.drawText(text, { x, y: top - size, size, font, color });
+  page.drawText(text, { x, y: top - size, size, font: font.for(text), color });
 }
 
 function drawCentered(
@@ -199,7 +258,7 @@ function drawCentered(
   centerX: number,
   top: number,
   size: number,
-  font: PDFFont,
+  font: Face,
   color: RGB,
 ) {
   const text = pdfText(value);
@@ -310,7 +369,7 @@ type FieldOpts = {
   height: number;
   size: number;
   align?: TextAlignment;
-  font?: PDFFont;
+  font?: Face;
   color?: RGB;
 };
 
@@ -330,6 +389,7 @@ function valueField(ctx: Ctx, name: string, value: string, o: FieldOpts) {
   }
   ctx.names.add(name);
 
+  const drawnWith = font.for(text);
   const field = ctx.form.createTextField(name);
   if (o.align) field.setAlignment(o.align);
   // Order matters. A field with no explicit size is auto-sized by laying its
@@ -341,7 +401,7 @@ function valueField(ctx: Ctx, name: string, value: string, o: FieldOpts) {
     y: o.top - o.height,
     width: o.width,
     height: o.height,
-    font,
+    font: drawnWith,
     textColor: o.color ?? INK,
     backgroundColor: undefined,
     borderColor: undefined,
@@ -349,7 +409,11 @@ function valueField(ctx: Ctx, name: string, value: string, o: FieldOpts) {
   });
   field.setFontSize(o.size);
   field.setText(text);
-  field.updateAppearances(font);
+  field.updateAppearances(drawnWith);
+  // Drawn with "?" where a letter is missing, but the field still holds the
+  // real text, so importing the sheet again loses nothing.
+  const full = plainText(value);
+  if (full !== text) field.setText(full);
 }
 
 /**
@@ -362,7 +426,7 @@ function valueField(ctx: Ctx, name: string, value: string, o: FieldOpts) {
  * document is saved with `updateFieldAppearances: false` so this stays true.
  */
 function hiddenField(ctx: Ctx, name: string, value: string) {
-  const text = pdfText(value).trim();
+  const text = plainText(value).trim();
   if (!text || ctx.names.has(name)) return;
   ctx.names.add(name);
 
@@ -374,7 +438,7 @@ function hiddenField(ctx: Ctx, name: string, value: string) {
     width: CONTENT_W,
     height: 600,
     hidden: true,
-    font: ctx.fonts.body,
+    font: ctx.fonts.body.for(""),
     textColor: INK,
     backgroundColor: undefined,
     borderColor: undefined,
@@ -470,7 +534,7 @@ function panelHeight(panel: Panel): number {
 /* -------------------------------------------------------------------------- */
 
 function paragraphUnits(
-  font: PDFFont,
+  font: Face,
   value: string,
   size: number,
   color: RGB = INK,
@@ -1098,7 +1162,8 @@ function spellSlotPanel(f: Fonts, slots: SpellSlot[]): Panel {
   return { title: "Spell Slots", units };
 }
 
-function spellPanels(f: Fonts, spells: Spell[]): Panel[] {
+function spellPanels(f: Fonts, spells: Spell[], locale: string): Panel[] {
+  const compare = compareText(locale);
   const byLevel = new Map<number, Spell[]>();
   for (const spell of spells) {
     const level = Math.min(9, Math.max(0, spell.level));
@@ -1111,7 +1176,7 @@ function spellPanels(f: Fonts, spells: Spell[]): Panel[] {
   for (let level = 0; level <= 9; level++) {
     const bucket = byLevel.get(level);
     if (!bucket || bucket.length === 0) continue;
-    bucket.sort((a, b) => a.name.localeCompare(b.name));
+    bucket.sort((a, b) => compare(a.name, b.name));
     const ids = spellFieldIds(level);
 
     const units = bucket.flatMap((spell, index) => {
@@ -1224,16 +1289,58 @@ function drawFooters(pdf: PDFDocument, fonts: Fonts, label: string) {
   });
 }
 
-/** Render a character (and everything they carry) to a printable PDF sheet. */
-export async function buildCharacterSheetPdf(data: CharacterSheetData): Promise<Uint8Array> {
+const LIBERATION = path.join(process.cwd(), "public", "fonts", "liberation");
+
+const FACES = {
+  body: [StandardFonts.Helvetica, "LiberationSans-Regular.ttf"],
+  bold: [StandardFonts.HelveticaBold, "LiberationSans-Bold.ttf"],
+  italic: [StandardFonts.HelveticaOblique, "LiberationSans-Italic.ttf"],
+  display: [StandardFonts.TimesRomanBold, "LiberationSerif-Bold.ttf"],
+} as const;
+
+/** Does any text of the sheet need more than the standard fonts? */
+function needsExtendedFonts(value: unknown): boolean {
+  if (typeof value === "string") return BEYOND_LATIN1.test(plainText(value));
+  if (value && typeof value === "object") return Object.values(value).some(needsExtendedFonts);
+  return false;
+}
+
+async function loadFonts(pdf: PDFDocument, extended: boolean): Promise<{ fonts: Fonts; glyphs: Set<number> }> {
+  if (extended) pdf.registerFontkit(fontkit);
+  const letters: Set<number>[] = [];
+  const load = async ([standard, file]: (typeof FACES)[keyof typeof FACES]) => {
+    let wide: PDFFont | null = null;
+    if (extended) {
+      wide = await pdf.embedFont(await fs.readFile(path.join(LIBERATION, file)), { subset: true });
+      letters.push(new Set(wide.getCharacterSet()));
+    }
+    return new Face(await pdf.embedFont(standard), wide);
+  };
+  const fonts: Fonts = {
+    body: await load(FACES.body),
+    bold: await load(FACES.bold),
+    italic: await load(FACES.italic),
+    display: await load(FACES.display),
+  };
+  const [first = new Set<number>(), ...rest] = letters;
+  return { fonts, glyphs: new Set([...first].filter((code) => rest.every((set) => set.has(code)))) };
+}
+
+/**
+ * Render a character (and everything they carry) to a printable PDF sheet.
+ * `missing` lists the characters no bundled font could draw.
+ */
+export async function buildCharacterSheetPdf(
+  data: CharacterSheetData,
+): Promise<{ pdf: Uint8Array; missing: string[] }> {
   const { character: c } = data;
   const pdf = await PDFDocument.create();
-  const fonts: Fonts = {
-    body: await pdf.embedFont(StandardFonts.Helvetica),
-    bold: await pdf.embedFont(StandardFonts.HelveticaBold),
-    italic: await pdf.embedFont(StandardFonts.HelveticaOblique),
-    display: await pdf.embedFont(StandardFonts.TimesRomanBold),
-  };
+  const loaded = await loadFonts(pdf, needsExtendedFonts(data));
+  const { fonts } = loaded;
+
+  // No `await` from here to the end of the drawing (see `glyphs`).
+  glyphs = loaded.glyphs;
+  undrawable = new Set();
 
   pdf.setTitle(`${c.name}: character sheet`);
   pdf.setAuthor("Sanctum");
@@ -1291,7 +1398,7 @@ export async function buildCharacterSheetPdf(data: CharacterSheetData): Promise<
     equipmentPanel(fonts, data.inventory),
     magicItemsPanel(fonts, data.magicItems),
     ...(hasSlots ? [spellSlotPanel(fonts, data.spellSlots)] : []),
-    ...spellPanels(fonts, data.spells),
+    ...spellPanels(fonts, data.spells, data.locale),
     c.notes.trim() ? { title: "Notes", units: paragraphUnits(fonts.body, c.notes, 7.2) } : null,
   ];
 
@@ -1311,15 +1418,11 @@ export async function buildCharacterSheetPdf(data: CharacterSheetData): Promise<
   // Every visible field already has the appearance we drew it with; letting
   // pdf-lib regenerate them on save would undo that (and re-run the expensive
   // layout for the hidden round-trip fields).
-  return pdf.save({ updateFieldAppearances: false });
+  const missing = [...undrawable];
+  return { pdf: await pdf.save({ updateFieldAppearances: false }), missing };
 }
 
-/** A safe, recognisable download name: "seraphina-vale-character-sheet.pdf". */
+/** The download's name: "Seraphina Vale-character-sheet.pdf". */
 export function sheetFileName(name: string): string {
-  const slug = pdfText(name)
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60);
-  return `${slug || "character"}-character-sheet.pdf`;
+  return `${fileNamePart(name, "character")}-character-sheet.pdf`;
 }
