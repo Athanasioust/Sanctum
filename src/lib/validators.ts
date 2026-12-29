@@ -27,7 +27,7 @@ const customCalendarConfigSchema = z
 /* -------------------------------------------------------------------------- */
 
 export const campaignCreateSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   description: optionalString(5000),
   setting: optionalString(200),
   inWorldCalendarType: z.enum(["real", "custom"]).optional().default("real"),
@@ -137,7 +137,7 @@ const nonNegInt = (def = 0) => z.number().int().min(0).optional().default(def);
 
 export const characterCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   race: optionalString(80),
   class: optionalString(80),
   subclass: optionalString(80),
@@ -202,7 +202,7 @@ export const characterUpdateSchema = characterCreateSchema.partial();
 
 export const npcCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   type: z.enum(["npc", "monster"]).optional().default("npc"),
   race: optionalString(80),
   class: optionalString(80),
@@ -250,7 +250,7 @@ const ownerTypeEnum = z.enum(["character", "npc"]);
 export const spellCreateSchema = z.object({
   ownerId: z.number().int(),
   ownerType: ownerTypeEnum,
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   level: z.number().int().min(0).max(9).optional().default(0),
   school: optionalString(40),
   castingTime: optionalString(60),
@@ -276,7 +276,7 @@ export const spellSlotUpdateSchema = spellSlotCreateSchema.partial();
 export const inventoryItemCreateSchema = z.object({
   ownerId: z.number().int(),
   ownerType: ownerTypeEnum,
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   quantity: z.number().int().min(0).optional().default(1),
   weight: z.number().min(0).optional().default(0),
   description: optionalString(5000),
@@ -290,7 +290,7 @@ export const inventoryItemUpdateSchema = inventoryItemCreateSchema.partial();
 
 export const characterResourceCreateSchema = z.object({
   characterId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   max: z.number().int().min(1).max(99).optional().default(1),
   used: z.number().int().min(0).max(99).optional().default(0),
   recharge: z.enum(["short", "long", "dawn", "other"]).optional().default("long"),
@@ -335,7 +335,7 @@ export const encounterPlanSchema = z.object({
 
 export const encounterCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   status: z.enum(["active", "completed"]).optional().default("active"),
   isTemplate: z.boolean().optional().default(false),
   plan: encounterPlanSchema.nullable().optional(),
@@ -365,7 +365,7 @@ export const participantCreateSchema = z.object({
   encounterId: z.number().int(),
   entityId: z.number().int().nullable().optional(),
   entityType: ownerTypeEnum.nullable().optional(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   initiativeRoll: z.number().int().nullable().optional(),
   initiativeTotal: z.number().int().optional().default(0),
   initiativeMod: z.number().int().min(-20).max(20).optional().default(0),
@@ -401,7 +401,7 @@ export const participantUpdateSchema = participantCreateSchema
 
 export const locationCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   description: optionalString(20000),
   type: optionalString(40),
   parentLocationId: z.number().int().nullable().optional(),
@@ -420,7 +420,7 @@ export const locationUpdateSchema = locationCreateSchema.partial();
 // the DB module so the client can import them).
 const atlasLinkType = z.enum(["location", "npc", "quest", "shop", "faction", "handout", "rumor"]);
 const unit = z.number().min(0).max(1);
-const hexColor = z.string().trim().regex(/^#[0-9a-fA-F]{3,8}$/, "Use a hex colour");
+const hexColor = z.string().trim().regex(/^#[0-9a-fA-F]{3,8}$/, "err.hexColor");
 const atlasIcon = z.string().trim().min(1).max(40);
 
 const atlasFogOpSchema = z.discriminatedUnion("kind", [
@@ -444,7 +444,7 @@ const atlasFogOpSchema = z.discriminatedUnion("kind", [
 
 export const atlasMapCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   imageUrl: z.string().max(500).nullable().optional(),
   width: z.number().int().min(0).max(100000).optional(),
   height: z.number().int().min(0).max(100000).optional(),
@@ -466,7 +466,7 @@ export const atlasMapUpdateSchema = atlasMapCreateSchema
 
 export const atlasCategoryCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(60),
+  name: z.string().trim().min(1, "err.nameRequired").max(60),
   color: hexColor.optional().default("#d4a017"),
   icon: atlasIcon.optional().default("map-pin"),
   sortOrder: z.number().int().optional().default(0),
@@ -496,7 +496,7 @@ export const atlasMarkerUpdateSchema = atlasMarkerCreateSchema.omit({ mapId: tru
 
 export const battleMapCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   imageUrl: z.string().max(500).nullable().optional(),
   gridSize: z.number().int().min(16).max(200).optional().default(70),
   gridCols: z.number().int().min(1).max(200).optional().default(20),
@@ -528,8 +528,8 @@ export type BattleMapUpdateInput = z.infer<typeof battleMapUpdateSchema>;
 
 export const documentCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(200),
-  url: z.string().min(1, "A file is required").max(500),
+  name: z.string().trim().min(1, "err.nameRequired").max(200),
+  url: z.string().min(1, "err.fileRequired").max(500),
   fileSize: z.number().int().min(0).optional().default(0),
   notes: optionalString(5000),
 });
@@ -541,7 +541,7 @@ export const documentUpdateSchema = documentCreateSchema.partial();
 
 export const homebrewSpellCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   level: z.number().int().min(0).max(9).optional().default(0),
   school: optionalString(40),
   castingTime: optionalString(80),
@@ -556,7 +556,7 @@ export const homebrewSpellUpdateSchema = homebrewSpellCreateSchema.partial();
 
 export const homebrewFeatCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   prerequisite: optionalString(200),
   description: optionalString(20000),
 });
@@ -587,7 +587,7 @@ const mindMapEdgeSchema = z.object({
 
 export const mindMapCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   nodes: z.array(mindMapNodeSchema).max(500).optional().default([]),
   edges: z.array(mindMapEdgeSchema).max(1000).optional().default([]),
 });
@@ -603,15 +603,15 @@ const soundCategoryEnum = z.enum(["music", "ambience", "sfx"]);
 
 export const soundAssetCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   category: soundCategoryEnum.optional().default("ambience"),
-  url: z.string().min(1, "A file is required").max(500),
+  url: z.string().min(1, "err.fileRequired").max(500),
 });
 export const soundAssetUpdateSchema = soundAssetCreateSchema.partial();
 
 export const soundscapeCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   tracks: z
     .array(
       z.object({
@@ -655,7 +655,7 @@ export type SoundscapeCreateInput = z.infer<typeof soundscapeCreateSchema>;
 export const storyEventCreateSchema = z.object({
   campaignId: z.number().int(),
   sessionNumber: z.number().int().nullable().optional(),
-  title: z.string().trim().min(1, "Title is required").max(160),
+  title: z.string().trim().min(1, "err.titleRequired").max(160),
   description: optionalString(20000),
   eventType: z
     .enum(["session_log", "plot_thread", "milestone", "event"])
@@ -675,7 +675,7 @@ export const storyEventUpdateSchema = storyEventCreateSchema.partial();
 
 export const factionCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   description: optionalString(20000),
   goals: optionalString(10000),
   resources: optionalString(10000),
@@ -695,7 +695,7 @@ export const factionUpdateSchema = factionCreateSchema.partial();
 
 export const calendarEventCreateSchema = z.object({
   campaignId: z.number().int(),
-  title: z.string().trim().min(1, "Title is required").max(160),
+  title: z.string().trim().min(1, "err.titleRequired").max(160),
   description: optionalString(10000),
   inWorldDate: z.string().max(120).nullable().optional(),
   realDate: z.string().max(120).nullable().optional(),
@@ -712,7 +712,7 @@ export const calendarEventUpdateSchema = calendarEventCreateSchema.partial();
 
 export const shopCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   description: optionalString(10000),
   locationId: z.number().int().nullable().optional(),
   ownerNpcId: z.number().int().nullable().optional(),
@@ -722,7 +722,7 @@ export const shopUpdateSchema = shopCreateSchema.partial();
 
 export const shopItemCreateSchema = z.object({
   shopId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   description: optionalString(5000),
   price: optionalString(40),
   quantity: z.number().int().min(0).optional().default(1),
@@ -737,7 +737,7 @@ export const shopItemUpdateSchema = shopItemCreateSchema.partial();
 
 export const rollTableCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   description: optionalString(5000),
   entries: z.array(rollTableEntrySchema).optional().default([]),
   locationId: z.number().int().nullable().optional(),
@@ -811,7 +811,7 @@ const subObjectiveSchema = z.object({
 
 export const questCreateSchema = z.object({
   campaignId: z.number().int(),
-  title: z.string().trim().min(1, "Title is required").max(200),
+  title: z.string().trim().min(1, "err.titleRequired").max(200),
   description: optionalString(20000),
   status: z.enum(["active", "on-hold", "completed", "failed"]).optional().default("active"),
   subObjectives: z.array(subObjectiveSchema).optional().default([]),
@@ -833,7 +833,7 @@ export type QuestUpdateInput = z.infer<typeof questUpdateSchema>;
 export const magicItemCreateSchema = z.object({
   campaignId: z.number().int(),
   characterId: z.number().int().nullable().optional(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   itemType: optionalString(60).default("wondrous"),
   rarity: optionalString(40).default("common"),
   description: optionalString(10000),
@@ -857,7 +857,7 @@ export type MagicItemUpdateInput = z.infer<typeof magicItemUpdateSchema>;
 
 export const handoutCreateSchema = z.object({
   campaignId: z.number().int(),
-  title: z.string().trim().min(1, "Title is required").max(160),
+  title: z.string().trim().min(1, "err.titleRequired").max(160),
   content: optionalString(50000),
   imageUrl: z.string().url().nullable().optional().or(z.literal("").transform(() => null)),
   isRevealed: z.boolean().optional().default(false),
@@ -874,7 +874,7 @@ export type HandoutUpdateInput = z.infer<typeof handoutUpdateSchema>;
 
 export const rumorCreateSchema = z.object({
   campaignId: z.number().int(),
-  text: z.string().trim().min(1, "Rumor text is required").max(2000),
+  text: z.string().trim().min(1, "err.rumorRequired").max(2000),
   source: optionalString(500),
   sourceLocationId: z.number().int().nullable().optional(),
   sourceNpcId: z.number().int().nullable().optional(),
@@ -907,7 +907,7 @@ export type NpcRelationshipUpdateInput = z.infer<typeof npcRelationshipUpdateSch
 
 export const clockCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   segments: z.number().int().min(2).max(16).optional().default(4),
   filled: z.number().int().min(0).max(16).optional().default(0),
   color: z.string().max(32).optional().default("#d4a017"),
@@ -924,7 +924,7 @@ export const combatLogEntryCreateSchema = z.object({
   encounterId: z.number().int(),
   round: z.number().int().min(1).optional().default(1),
   actorName: optionalString(120),
-  action: z.string().trim().min(1, "Action is required").max(200),
+  action: z.string().trim().min(1, "err.actionRequired").max(200),
   details: optionalString(2000),
 });
 export const combatLogEntryUpdateSchema = combatLogEntryCreateSchema.partial();
@@ -965,7 +965,7 @@ export const markdownImportSchema = z.object({
         target: z.enum(IMPORT_TARGET_VALUES),
       }),
     )
-    .min(1, "No files to import")
+    .min(1, "err.noFilesToImport")
     .max(MARKDOWN_IMPORT_LIMITS.filesPerRequest),
 });
 
@@ -1022,13 +1022,13 @@ export const generatorListUpdateSchema = generatorListCreateSchema.partial();
 
 export const savedRollCreateSchema = z.object({
   campaignId: z.number().int(),
-  name: z.string().trim().min(1, "Name is required").max(120),
+  name: z.string().trim().min(1, "err.nameRequired").max(120),
   formula: z
     .string()
     .trim()
-    .min(1, "Formula is required")
+    .min(1, "err.formulaRequired")
     .max(200)
-    .refine((f) => formulaError(f) === null, { message: "Invalid dice formula" }),
+    .refine((f) => formulaError(f) === null, { message: "err.formulaInvalid" }),
   mode: z.enum(["normal", "advantage", "disadvantage"]).optional().default("normal"),
   sortOrder: z.number().int().min(0).max(100000).optional().default(0),
 });

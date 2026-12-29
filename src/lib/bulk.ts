@@ -115,7 +115,7 @@ export function bulkDelete(entity: BulkEntity, campaignId: number, ids: number[]
       .from(cfg.table)
       .where(and(inArray(cfg.idColumn, ids), eq(cfg.campaignColumn, campaignId)))
       .all() as Row[];
-    if (rows.length === 0) throw new ApiError("Nothing to delete", 404);
+    if (rows.length === 0) throw new ApiError("err.nothingToDelete", 404);
     const found = rows.map((r) => r.id);
 
     const children: Snapshot["children"] = [];
@@ -181,7 +181,7 @@ export function bulkDelete(entity: BulkEntity, campaignId: number, ids: number[]
 export function bulkRestore(token: string) {
   prune();
   const snap = snapshots.get(token);
-  if (!snap) throw new ApiError("That undo has expired", 410);
+  if (!snap) throw new ApiError("err.undoExpired", 410);
   const cfg = CONFIG[snap.entity];
   const restored = db.transaction((tx) => {
     for (const row of snap.rows) tx.insert(cfg.table).values(row as never).run();

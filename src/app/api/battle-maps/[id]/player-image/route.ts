@@ -20,7 +20,7 @@ type Params = { id: string };
 export const GET = apiRoute<Params>(async (_req, { params }) => {
   const id = requireId((await params).id);
   const [map] = await db.select().from(battleMaps).where(eq(battleMaps.id, id));
-  if (!map) throw new ApiError("Not found", 404);
+  if (!map) throw new ApiError("err.notFound", 404);
   const key = battleFogKey(map);
   return json({ key, ready: existsSync(path.join(UPLOADS_DIR, battlePlayerImageName(id, key))) });
 });
@@ -40,13 +40,13 @@ export const POST = apiRoute<Params>(async (req, { params }) => {
   const form = await req.formData();
   const file = form.get("file");
   const fogKey = String(form.get("fogKey") ?? "");
-  if (!(file instanceof File)) throw new ApiError("No file provided", 400);
+  if (!(file instanceof File)) throw new ApiError("err.noFile", 400);
   if (file.type !== "image/jpeg") throw new ApiError("Unsupported image type", 415);
   if (file.size > MAX_BYTES) throw new ApiError("Render is too large", 413);
   if (!/^[0-9a-f]{16}$/.test(fogKey)) throw new ApiError("Bad fog key", 400);
 
   const [map] = await db.select().from(battleMaps).where(eq(battleMaps.id, id));
-  if (!map) throw new ApiError("Not found", 404);
+  if (!map) throw new ApiError("err.notFound", 404);
   if (fogKey !== battleFogKey(map)) throw new ApiError("Fog changed; render again", 409);
 
   await fs.mkdir(UPLOADS_DIR, { recursive: true });

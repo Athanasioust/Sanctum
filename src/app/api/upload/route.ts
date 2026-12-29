@@ -3,6 +3,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { UPLOADS_DIR } from "@/lib/paths";
 import { ApiError, apiRoute, json } from "@/lib/api";
+import type { TranslationKey } from "@/lib/i18n";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const MAX_AUDIO_BYTES = 100 * 1024 * 1024;
@@ -38,17 +39,17 @@ const DOCUMENT_TYPES: Record<string, string> = {
  * adding audio and PDFs doesn't quietly let someone drop an MP3 into a field
  * that expects a map image.
  */
-const KINDS: Record<string, { types: Record<string, string>; max: number; label: string }> = {
-  image: { types: IMAGE_TYPES, max: MAX_BYTES, label: "PNG, JPEG, GIF or WebP images" },
-  audio: { types: AUDIO_TYPES, max: MAX_AUDIO_BYTES, label: "MP3, OGG, WAV, FLAC or M4A audio" },
-  document: { types: DOCUMENT_TYPES, max: MAX_BYTES, label: "PDF documents" },
+const KINDS: Record<string, { types: Record<string, string>; max: number; wrongType: TranslationKey }> = {
+  image: { types: IMAGE_TYPES, max: MAX_BYTES, wrongType: "err.onlyImages" },
+  audio: { types: AUDIO_TYPES, max: MAX_AUDIO_BYTES, wrongType: "err.onlyAudio" },
+  document: { types: DOCUMENT_TYPES, max: MAX_BYTES, wrongType: "err.onlyPdf" },
 };
 
 export const POST = apiRoute(async (req) => {
   const formData = await req.formData();
   const file = formData.get("file");
   if (!(file instanceof File)) {
-    throw new ApiError("No file provided", 400);
+    throw new ApiError("err.noFile", 400);
   }
 
   const requested = String(formData.get("kind") ?? "image");
@@ -57,13 +58,12 @@ export const POST = apiRoute(async (req) => {
 
   const ext = kind.types[file.type];
   if (!ext) {
-    throw new ApiError(`Only ${kind.label} are allowed`, 415);
+    throw new ApiError(kind.wrongType, 415);
   }
   if (file.size > kind.max) {
-    throw new ApiError(
-      `File is too large (max ${Math.round(kind.max / 1024 / 1024)}MB)`,
-      413,
-    );
+    throw new ApiError("err.fileTooLarge", 413, undefined, {
+      max: Math.round(kind.max / 1024 / 1024),
+    });
   }
 
   // Filename is a server-generated UUID with an allowlisted extension, so no

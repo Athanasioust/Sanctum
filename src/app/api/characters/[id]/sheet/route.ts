@@ -21,7 +21,7 @@ export const GET = apiRoute<{ id: string }>(async (_req, { params }) => {
   const id = requireId((await params).id);
 
   const [character] = await db.select().from(characters).where(eq(characters.id, id));
-  if (!character) throw new ApiError("Character not found", 404);
+  if (!character) throw new ApiError("err.characterNotFound", 404);
 
   const [campaign, characterSpells, slots, inventory, items] = await Promise.all([
     db

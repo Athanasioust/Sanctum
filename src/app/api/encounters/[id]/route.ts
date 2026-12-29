@@ -20,7 +20,7 @@ export const GET = apiRoute<Params>(async (_req, { params }) => {
     .select()
     .from(encounters)
     .where(eq(encounters.id, id));
-  if (!encounter) throw new ApiError("Encounter not found", 404);
+  if (!encounter) throw new ApiError("err.encounterNotFound", 404);
 
   const participants = await db
     .select()
@@ -51,7 +51,7 @@ export const PATCH = apiRoute<Params>(async (req, { params }) => {
     .set(patch)
     .where(eq(encounters.id, id))
     .returning();
-  if (!row) throw new ApiError("Encounter not found", 404);
+  if (!row) throw new ApiError("err.encounterNotFound", 404);
   return json(row);
 });
 
@@ -61,6 +61,6 @@ export const DELETE = apiRoute<Params>(async (_req, { params }) => {
     .delete(encounters)
     .where(eq(encounters.id, id))
     .returning();
-  if (!row) throw new ApiError("Encounter not found", 404);
+  if (!row) throw new ApiError("err.encounterNotFound", 404);
   return json({ success: true });
 });

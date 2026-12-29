@@ -16,7 +16,7 @@ export const POST = apiRoute(async (req) => {
     .select({ id: campaigns.id })
     .from(campaigns)
     .where(eq(campaigns.id, body.campaignId));
-  if (!campaign) throw new ApiError("Campaign not found", 404);
+  if (!campaign) throw new ApiError("err.campaignNotFound", 404);
 
   const created = db.transaction((tx) => {
     const [character] = tx

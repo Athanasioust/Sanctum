@@ -19,12 +19,12 @@ export const { GET, PATCH } = itemHandlers({
 export const DELETE = apiRoute<{ id: string }>(async (_req, { params }) => {
   const id = requireId((await params).id);
   const [row] = await db.select().from(atlasCategories).where(eq(atlasCategories.id, id));
-  if (!row) throw new ApiError("Not found", 404);
+  if (!row) throw new ApiError("err.notFound", 404);
   const [{ n }] = await db
     .select({ n: count() })
     .from(atlasCategories)
     .where(eq(atlasCategories.campaignId, row.campaignId));
-  if (n <= 1) throw new ApiError("Keep at least one category", 409);
+  if (n <= 1) throw new ApiError("err.keepOneCategory", 409);
   await db.delete(atlasCategories).where(eq(atlasCategories.id, id));
   return json({ success: true });
 });

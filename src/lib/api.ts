@@ -1,16 +1,55 @@
 import { NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { markSearchStale } from "@/lib/search/stale";
+import type { $ZodIssue } from "zod/v4/core";
+import en from "@/lib/i18n/dictionaries/en.json";
+import type { TranslationKey, TranslationParams } from "@/lib/i18n";
+import { getTranslation } from "@/lib/i18n/server";
 
-/** Error type that route handlers can throw to produce a clean HTTP response. */
+/**
+ * Error type that route handlers can throw to produce a clean HTTP response.
+ *
+ * `message` is a dictionary key ("err.campaignNotFound") for anything a person
+ * can run into; `apiRoute` answers in the chosen language. A message that isn't
+ * a key goes out as written, which is for technical errors nobody meets by
+ * using the app.
+ */
 export class ApiError extends Error {
   status: number;
   details?: unknown;
-  constructor(message: string, status = 400, details?: unknown) {
+  params?: TranslationParams;
+  constructor(message: string, status = 400, details?: unknown, params?: TranslationParams) {
     super(message);
     this.status = status;
     this.details = details;
+    this.params = params;
   }
+}
+
+type FieldIssue = { path: string; message: string; params?: TranslationParams };
+
+/** A zod complaint as a dictionary key; our own messages in validators.ts already are one. */
+function fieldIssue(issue: $ZodIssue): FieldIssue {
+  const path = issue.path.join(".");
+  if (issue.message in en) return { path, message: issue.message };
+  if (issue.code === "too_big") {
+    const params = { max: Number(issue.maximum) };
+    if (issue.origin === "string") return { path, message: "err.tooLong", params };
+    if (issue.origin === "number") return { path, message: "err.numberMax", params };
+  }
+  if (issue.code === "too_small" && issue.origin === "number") {
+    return { path, message: "err.numberMin", params: { min: Number(issue.minimum) } };
+  }
+  return { path, message: "err.validation" };
+}
+
+async function translatedError(err: ApiError): Promise<Response> {
+  const { t } = await getTranslation();
+  const say = (message: string, params?: TranslationParams) => t(message as TranslationKey, params);
+  const details = Array.isArray(err.details)
+    ? (err.details as FieldIssue[]).map((d) => ({ path: d.path, message: say(d.message, d.params) }))
+    : err.details;
+  return errorResponse(say(err.message, err.params), err.status, details);
 }
 
 export function json<T>(data: T, status = 200) {
@@ -34,11 +73,7 @@ export async function readJson(req: Request): Promise<unknown> {
 export function parseBody<T>(schema: ZodType<T>, data: unknown): T {
   const result = schema.safeParse(data);
   if (!result.success) {
-    const details = result.error.issues.map((i) => ({
-      path: i.path.join("."),
-      message: i.message,
-    }));
-    throw new ApiError("Validation failed", 422, details);
+    throw new ApiError("err.validation", 422, result.error.issues.map(fieldIssue));
   }
   return result.data;
 }
@@ -47,7 +82,7 @@ export function parseBody<T>(schema: ZodType<T>, data: unknown): T {
 export function requireId(value: string | undefined): number {
   const n = Number(value);
   if (!Number.isInteger(n) || n <= 0) {
-    throw new ApiError("Invalid id", 400);
+    throw new ApiError("err.invalidId", 400);
   }
   return n;
 }
@@ -68,10 +103,10 @@ export function apiRoute<P = Record<string, string>>(
       return await fn(req, ctx);
     } catch (err) {
       if (err instanceof ApiError) {
-        return errorResponse(err.message, err.status, err.details);
+        return await translatedError(err);
       }
       console.error("[api] unhandled error:", err);
-      return errorResponse("Internal server error", 500);
+      return await translatedError(new ApiError("err.internal", 500));
     }
   };
 }

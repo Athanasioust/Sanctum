@@ -54,7 +54,7 @@ export const GET = apiRoute(async () => {
 export const POST = apiRoute(async (req) => {
   const config = readLanConfig();
   if (!config.enabled || !config.allowPlayerTokenMoves) {
-    throw new ApiError("The DM hasn't allowed players to move tokens", 403);
+    throw new ApiError("err.movesNotAllowed", 403);
   }
 
   const move = parseBody(moveSchema, await readJson(req));
@@ -62,12 +62,12 @@ export const POST = apiRoute(async (req) => {
   const key = `${move.battleMapId}:${move.tokenId}`;
   const now = Date.now();
   if (now - (lastMove.get(key) ?? 0) < MIN_INTERVAL_MS) {
-    throw new ApiError("Too many moves, slow down", 429);
+    throw new ApiError("err.tooManyMoves", 429);
   }
 
   const [map] = await db.select().from(battleMaps).where(eq(battleMaps.id, move.battleMapId));
   if (!map || map.campaignId !== move.campaignId || !map.revealToPlayers) {
-    throw new ApiError("Map not found", 404);
+    throw new ApiError("err.mapNotFound", 404);
   }
 
   const token = map.tokens.find((t) => t.id === move.tokenId);
@@ -77,10 +77,10 @@ export const POST = apiRoute(async (req) => {
     !token.playerControllable ||
     !tokenVisibleToPlayers(token, fog, map.fogEnabled)
   ) {
-    throw new ApiError("That token can't be moved from here", 403);
+    throw new ApiError("err.tokenNotMovable", 403);
   }
   if ((token.controllerName ?? "").trim().toLowerCase() !== move.controllerName.toLowerCase()) {
-    throw new ApiError("That token belongs to another player", 403);
+    throw new ApiError("err.tokenNotYours", 403);
   }
 
   const size = Math.max(1, token.sizeCells);
@@ -88,7 +88,7 @@ export const POST = apiRoute(async (req) => {
   const y = Math.max(0, Math.min(map.gridRows - size, Math.round(move.y)));
   const moved = { ...token, x, y };
   if (!tokenVisibleToPlayers(moved, fog, map.fogEnabled)) {
-    throw new ApiError("You can't move into the dark", 409);
+    throw new ApiError("err.intoTheDark", 409);
   }
 
   lastMove.set(key, now);

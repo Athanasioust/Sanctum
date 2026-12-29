@@ -105,7 +105,7 @@ function strip<T extends Record<string, unknown>>(row: T): Record<string, unknow
 
 export async function exportCampaign(campaignId: number) {
   const [campaign] = await db.select().from(campaigns).where(eq(campaigns.id, campaignId));
-  if (!campaign) throw new ApiError("Campaign not found", 404);
+  if (!campaign) throw new ApiError("err.campaignNotFound", 404);
 
   const [
     characterRows,
@@ -390,12 +390,12 @@ const rowId = (raw: AnyRow): number | null => {
  * half-imported campaign is ever left behind).
  */
 export async function importCampaign(raw: unknown): Promise<number> {
-  if (!raw || typeof raw !== "object") throw new ApiError("Invalid import file", 422);
+  if (!raw || typeof raw !== "object") throw new ApiError("err.importInvalid", 422);
   const bundle = raw as Record<string, unknown>;
 
   const campParsed = ImportSchemas.campaign.safeParse(bundle.campaign);
   if (!campParsed.success) {
-    throw new ApiError("Import file is missing or has invalid campaign data", 422);
+    throw new ApiError("err.importNoCampaign", 422);
   }
 
   return db.transaction((tx) => {

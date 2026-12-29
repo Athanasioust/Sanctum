@@ -27,13 +27,13 @@ export const POST = apiRoute<Params>(async (req, { params }) => {
   const form = await req.formData();
   const file = form.get("file");
   const fogKey = String(form.get("fogKey") ?? "");
-  if (!(file instanceof File)) throw new ApiError("No file provided", 400);
+  if (!(file instanceof File)) throw new ApiError("err.noFile", 400);
   const ext = TYPES[file.type];
   if (!ext) throw new ApiError("Unsupported image type", 415);
   if (file.size > MAX_BYTES) throw new ApiError("Render is too large", 413);
 
   const [map] = await db.select().from(atlasMaps).where(eq(atlasMaps.id, id));
-  if (!map) throw new ApiError("Not found", 404);
+  if (!map) throw new ApiError("err.notFound", 404);
   if (fogKey !== atlasFogKey(map)) throw new ApiError("Fog changed; render again", 409);
 
   await fs.mkdir(UPLOADS_DIR, { recursive: true });

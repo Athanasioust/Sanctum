@@ -23,7 +23,7 @@ export const POST = apiRoute<{ id: string }>(async (req, { params }) => {
   const { template, name } = parseBody(cloneSchema, await readJson(req));
 
   const [source] = await db.select().from(encounters).where(eq(encounters.id, id));
-  if (!source) throw new ApiError("Encounter not found", 404);
+  if (!source) throw new ApiError("err.encounterNotFound", 404);
   const parts = await db
     .select()
     .from(combatParticipants)

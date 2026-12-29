@@ -10,7 +10,7 @@ type Params = { id: string };
 export const GET = apiRoute<Params>(async (_req, { params }) => {
   const id = requireId((await params).id);
   const row = await db.query.campaigns.findFirst({ where: eq(campaigns.id, id) });
-  if (!row) throw new ApiError("Campaign not found", 404);
+  if (!row) throw new ApiError("err.campaignNotFound", 404);
   return json(row);
 });
 
@@ -22,7 +22,7 @@ export const PATCH = apiRoute<Params>(async (req, { params }) => {
     .set(body)
     .where(eq(campaigns.id, id))
     .returning();
-  if (!row) throw new ApiError("Campaign not found", 404);
+  if (!row) throw new ApiError("err.campaignNotFound", 404);
   return json(row);
 });
 
@@ -34,6 +34,6 @@ export const DELETE = apiRoute<Params>(async (_req, { params }) => {
     deleteOwnedByCampaign(tx, id);
     return tx.delete(campaigns).where(eq(campaigns.id, id)).returning().get();
   });
-  if (!row) throw new ApiError("Campaign not found", 404);
+  if (!row) throw new ApiError("err.campaignNotFound", 404);
   return json({ success: true });
 });

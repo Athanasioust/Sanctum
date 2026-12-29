@@ -8,12 +8,6 @@ import {
 
 const MAX_BYTES = 20 * 1024 * 1024;
 
-const FLAT_SHEET_MESSAGE =
-  "This PDF has no fillable form fields, so there's nothing to read. It's a flat, printed or scanned sheet. " +
-  "Sanctum doesn't read text out of page images. Open the file in a PDF viewer: if you can't click into a box " +
-  "and type, it won't import. Sheets exported or printed from most character builders are flattened this way. " +
-  "Use a sheet you filled in directly in a PDF reader (the official Wizards fillable sheet works).";
-
 /**
  * Parse an uploaded 5e character sheet and return the extracted values for
  * review. Nothing is written here — the DM confirms the preview and the commit
@@ -28,13 +22,13 @@ export const POST = apiRoute(async (req) => {
   }
 
   const file = formData.get("file");
-  if (!(file instanceof File)) throw new ApiError("No file provided", 400);
-  if (file.size === 0) throw new ApiError("That file is empty", 400);
-  if (file.size > MAX_BYTES) throw new ApiError("PDF is too large (max 20MB)", 413);
+  if (!(file instanceof File)) throw new ApiError("err.noFile", 400);
+  if (file.size === 0) throw new ApiError("err.emptyFile", 400);
+  if (file.size > MAX_BYTES) throw new ApiError("err.pdfTooLarge", 413);
 
   const looksLikePdf =
     file.type === "application/pdf" || /\.pdf$/i.test(file.name ?? "");
-  if (!looksLikePdf) throw new ApiError("Only PDF character sheets are supported", 415);
+  if (!looksLikePdf) throw new ApiError("err.onlyPdfSheets", 415);
 
   const bytes = new Uint8Array(await file.arrayBuffer());
 
@@ -42,10 +36,10 @@ export const POST = apiRoute(async (req) => {
   try {
     fields = await readSheetFields(bytes);
   } catch (err) {
-    if (err instanceof NoFormFieldsError) throw new ApiError(FLAT_SHEET_MESSAGE, 422);
+    if (err instanceof NoFormFieldsError) throw new ApiError("err.flatSheet", 422);
     if (err instanceof PdfReadError) {
       throw new ApiError(
-        "That file couldn't be read as a PDF. If it's password-protected, remove the password and try again.",
+        "err.pdfUnreadable",
         400,
       );
     }
@@ -54,7 +48,7 @@ export const POST = apiRoute(async (req) => {
 
   if (fields.text.size === 0) {
     throw new ApiError(
-      "This sheet has form fields but they're all blank. Fill the sheet in and export it again.",
+      "err.blankSheet",
       422,
     );
   }

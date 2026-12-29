@@ -89,7 +89,7 @@ export function itemHandlers(cfg: CrudConfig) {
   const GET = apiRoute<{ id: string }>(async (_req, { params }) => {
     const id = requireId((await params).id);
     const [row] = await db.select().from(cfg.table).where(eq(cfg.idColumn, id));
-    if (!row) throw new ApiError("Not found", 404);
+    if (!row) throw new ApiError("err.notFound", 404);
     return json(row);
   });
 
@@ -107,7 +107,7 @@ export function itemHandlers(cfg: CrudConfig) {
     );
     if (Object.keys(patch).length === 0) {
       const [row] = await db.select().from(cfg.table).where(eq(cfg.idColumn, id));
-      if (!row) throw new ApiError("Not found", 404);
+      if (!row) throw new ApiError("err.notFound", 404);
       return json(row);
     }
     const [row] = await db
@@ -115,7 +115,7 @@ export function itemHandlers(cfg: CrudConfig) {
       .set(patch as never)
       .where(eq(cfg.idColumn, id))
       .returning();
-    if (!row) throw new ApiError("Not found", 404);
+    if (!row) throw new ApiError("err.notFound", 404);
     return json(row);
   });
 
@@ -135,7 +135,7 @@ export function itemHandlers(cfg: CrudConfig) {
           .all();
         return row;
       });
-      if (!deleted) throw new ApiError("Not found", 404);
+      if (!deleted) throw new ApiError("err.notFound", 404);
       return json({ success: true });
     }
 
@@ -143,7 +143,7 @@ export function itemHandlers(cfg: CrudConfig) {
       .delete(cfg.table)
       .where(eq(cfg.idColumn, id))
       .returning();
-    if (!row) throw new ApiError("Not found", 404);
+    if (!row) throw new ApiError("err.notFound", 404);
     return json({ success: true });
   });
 

@@ -26,6 +26,8 @@ import {
   type ParsedDoc,
 } from "@/lib/markdown-import";
 import { markdownImportSchema } from "@/lib/validators";
+import type { TranslationKey } from "@/lib/i18n";
+import { getTranslation } from "@/lib/i18n/server";
 
 export type MarkdownImportResult = {
   path: string;
@@ -45,7 +47,7 @@ type TargetHandler = {
   /** Campaign-scoped entities; spells are owner-scoped instead. */
   campaignColumn?: SQLiteColumn;
   /** Shown when a record is skipped as a duplicate. */
-  duplicateMessage: string;
+  duplicateMessage: TranslationKey;
   build: (doc: ParsedDoc) => { name: string; values: Record<string, unknown> };
 };
 
@@ -54,7 +56,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
     table: notes,
     nameColumn: notes.title,
     campaignColumn: notes.campaignId,
-    duplicateMessage: "A note with this title already exists",
+    duplicateMessage: "imp.noteExists",
     build: (doc) => {
       const values = buildNote(doc);
       return { name: values.title, values };
@@ -64,7 +66,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
     table: npcs,
     nameColumn: npcs.name,
     campaignColumn: npcs.campaignId,
-    duplicateMessage: "An NPC or monster with this name already exists",
+    duplicateMessage: "imp.npcExists",
     build: (doc) => {
       const values = buildNpc(doc, "npc");
       return { name: values.name, values };
@@ -74,7 +76,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
     table: npcs,
     nameColumn: npcs.name,
     campaignColumn: npcs.campaignId,
-    duplicateMessage: "An NPC or monster with this name already exists",
+    duplicateMessage: "imp.npcExists",
     build: (doc) => {
       const values = buildNpc(doc, "monster");
       return { name: values.name, values };
@@ -83,7 +85,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
   spell: {
     table: spells,
     nameColumn: spells.name,
-    duplicateMessage: "That owner already knows a spell with this name",
+    duplicateMessage: "imp.spellExists",
     build: (doc) => {
       const values = buildSpell(doc);
       return { name: values.name, values };
@@ -93,7 +95,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
     table: magicItems,
     nameColumn: magicItems.name,
     campaignColumn: magicItems.campaignId,
-    duplicateMessage: "A magic item with this name already exists",
+    duplicateMessage: "imp.itemExists",
     build: (doc) => {
       const values = buildMagicItem(doc);
       return { name: values.name, values };
@@ -103,7 +105,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
     table: locations,
     nameColumn: locations.name,
     campaignColumn: locations.campaignId,
-    duplicateMessage: "A location with this name already exists",
+    duplicateMessage: "imp.locationExists",
     build: (doc) => {
       const values = buildLocation(doc);
       return { name: values.name, values };
@@ -113,7 +115,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
     table: quests,
     nameColumn: quests.title,
     campaignColumn: quests.campaignId,
-    duplicateMessage: "A quest with this title already exists",
+    duplicateMessage: "imp.questExists",
     build: (doc) => {
       const values = buildQuest(doc);
       return { name: values.title, values };
@@ -123,7 +125,7 @@ const HANDLERS: Record<Buildable, TargetHandler> = {
     table: factions,
     nameColumn: factions.name,
     campaignColumn: factions.campaignId,
-    duplicateMessage: "A faction with this name already exists",
+    duplicateMessage: "imp.factionExists",
     build: (doc) => {
       const values = buildFaction(doc);
       return { name: values.name, values };
@@ -145,7 +147,7 @@ export const POST = apiRoute(async (req) => {
     .select({ id: campaigns.id })
     .from(campaigns)
     .where(eq(campaigns.id, body.campaignId));
-  if (!campaign) throw new ApiError("Campaign not found", 404);
+  if (!campaign) throw new ApiError("err.campaignNotFound", 404);
   const campaignId = campaign.id;
 
   // Spells hang off a character or NPC rather than the campaign, so importing
@@ -157,7 +159,7 @@ export const POST = apiRoute(async (req) => {
       .select({ id: table.id })
       .from(table)
       .where(and(eq(table.id, body.spellOwnerId), eq(table.campaignId, campaignId)));
-    if (!owner) throw new ApiError("Spell owner not found in this campaign", 404);
+    if (!owner) throw new ApiError("err.spellOwnerNotFound", 404);
     spellOwner = { ownerId: owner.id, ownerType: body.spellOwnerType };
   }
 
@@ -186,6 +188,7 @@ export const POST = apiRoute(async (req) => {
     return false;
   }
 
+  const { t } = await getTranslation();
   const results: MarkdownImportResult[] = [];
 
   for (const file of body.files) {
@@ -210,7 +213,7 @@ export const POST = apiRoute(async (req) => {
 
       if (handler.campaignColumn === undefined) {
         if (!spellOwner) {
-          record.message = "Choose a character or NPC to own imported spells";
+          record.message = t("imp.needOwner");
           results.push(record);
           continue;
         }
@@ -229,7 +232,7 @@ export const POST = apiRoute(async (req) => {
 
       if (body.skipDuplicates && (await isDuplicate(cacheKey, handler, scope, name))) {
         record.status = "skipped";
-        record.message = handler.duplicateMessage;
+        record.message = t(handler.duplicateMessage);
         results.push(record);
         continue;
       }
@@ -242,7 +245,7 @@ export const POST = apiRoute(async (req) => {
       record.id = (row as { id: number }).id;
     } catch (err) {
       record.status = "failed";
-      record.message = err instanceof Error ? err.message : "Import failed";
+      record.message = t("import.failed");
       console.error(`[import] ${file.path} failed:`, err);
     }
 

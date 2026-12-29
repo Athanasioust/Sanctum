@@ -49,7 +49,7 @@ export async function listBackups() {
 
 export async function deleteBackup(id: number) {
   const [row] = await db.select().from(backups).where(eq(backups.id, id));
-  if (!row) throw new ApiError("Backup not found", 404);
+  if (!row) throw new ApiError("err.backupNotFound", 404);
   const file = backupFilePath(row.filePath);
   if (fs.existsSync(file)) fs.rmSync(file);
   await db.delete(backups).where(eq(backups.id, id));
@@ -64,10 +64,10 @@ export async function deleteBackup(id: number) {
  */
 export async function restoreBackup(id: number) {
   const [row] = await db.select().from(backups).where(eq(backups.id, id));
-  if (!row) throw new ApiError("Backup not found", 404);
+  if (!row) throw new ApiError("err.backupNotFound", 404);
   const source = backupFilePath(row.filePath);
-  if (!fs.existsSync(source)) throw new ApiError("Backup file is missing", 410);
-  if (!isCompleteDatabase(source)) throw new ApiError("This backup file is damaged", 422);
+  if (!fs.existsSync(source)) throw new ApiError("err.backupMissing", 410);
+  if (!isCompleteDatabase(source)) throw new ApiError("err.backupDamaged", 422);
 
   // Safety snapshot of the current database before it is replaced.
   try {

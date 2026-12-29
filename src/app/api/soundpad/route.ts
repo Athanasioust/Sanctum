@@ -38,7 +38,7 @@ export const PATCH = apiRoute(async (req) => {
   const { campaignId, mixer, fadeSeconds: fade } = parseBody(patchSchema, await readJson(req));
   if (mixer) {
     const campaign = await db.query.campaigns.findFirst({ where: eq(campaigns.id, campaignId) });
-    if (!campaign) throw new ApiError("Not found", 404);
+    if (!campaign) throw new ApiError("err.notFound", 404);
     db.insert(soundpadMixers)
       .values({ campaignId, state: mixer })
       .onConflictDoUpdate({ target: soundpadMixers.campaignId, set: { state: mixer, updatedAt: new Date() } })

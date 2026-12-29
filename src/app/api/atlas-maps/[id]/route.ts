@@ -35,7 +35,7 @@ export const PATCH = apiRoute<Params>(async (req, { params }) => {
   );
 
   const [current] = await db.select().from(atlasMaps).where(eq(atlasMaps.id, id));
-  if (!current) throw new ApiError("Not found", 404);
+  if (!current) throw new ApiError("err.notFound", 404);
 
   if (typeof patch.parentMapId === "number") {
     const siblings = await db
@@ -43,10 +43,10 @@ export const PATCH = apiRoute<Params>(async (req, { params }) => {
       .from(atlasMaps)
       .where(eq(atlasMaps.campaignId, current.campaignId));
     if (!siblings.some((m) => m.id === patch.parentMapId)) {
-      throw new ApiError("Parent map not found", 422);
+      throw new ApiError("err.parentMapNotFound", 422);
     }
     if (atlasDescendantIds(siblings, id).has(patch.parentMapId)) {
-      throw new ApiError("A map can't sit inside itself", 422);
+      throw new ApiError("err.mapInsideItself", 422);
     }
   }
 
@@ -71,7 +71,7 @@ export const DELETE = apiRoute<Params>(async (_req, { params }) => {
   // Markers go with the map (FK cascade); child maps and portals pointing here
   // are unlinked, not deleted.
   const [row] = await db.delete(atlasMaps).where(eq(atlasMaps.id, id)).returning();
-  if (!row) throw new ApiError("Not found", 404);
+  if (!row) throw new ApiError("err.notFound", 404);
   await removePlayerImage(row.playerImageUrl);
   return json({ success: true });
 });

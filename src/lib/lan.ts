@@ -219,7 +219,7 @@ export class FirewallError extends Error {}
  */
 export function allowThroughFirewall(): void {
   if (process.platform !== "win32") {
-    throw new FirewallError("Only Windows needs a firewall rule for this.");
+    throw new FirewallError("err.firewallWindowsOnly");
   }
 
   const exe = serverExecutable();
@@ -262,13 +262,12 @@ export function allowThroughFirewall(): void {
     // 1223 is ERROR_CANCELLED: the administrator prompt was dismissed.
     if (result.status === 1223) {
       throw new FirewallError(
-        "Windows needs permission to change firewall rules, and the prompt was cancelled.",
+        "err.firewallCancelled",
       );
     }
     if (result.status !== 0) {
       throw new FirewallError(
-        "Windows would not add the firewall rule. You can add it by hand: allow " +
-          "inbound connections for Sanctum on private networks.",
+        "err.firewallRefused",
       );
     }
   } finally {

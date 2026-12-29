@@ -49,6 +49,6 @@ export const PATCH = apiRoute<{ id: string }>(async (req, { params }) => {
       .all();
     return updated;
   });
-  if (!row) throw new ApiError("Not found", 404);
+  if (!row) throw new ApiError("err.notFound", 404);
   return json(row);
 });

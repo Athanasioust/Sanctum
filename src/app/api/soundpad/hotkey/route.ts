@@ -21,7 +21,7 @@ export const PUT = apiRoute(async (req) => {
   const target = type === "sound" ? soundAssets : soundscapes;
   const movedFrom = db.transaction((tx) => {
     const owned = and(eq(target.id, id), eq(target.campaignId, campaignId));
-    if (!tx.select({ id: target.id }).from(target).where(owned).get()) throw new ApiError("Not found", 404);
+    if (!tx.select({ id: target.id }).from(target).where(owned).get()) throw new ApiError("err.notFound", 404);
     let previous: string | null = null;
     if (key) {
       for (const table of [soundAssets, soundscapes]) {
