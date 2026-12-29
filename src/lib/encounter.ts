@@ -140,7 +140,7 @@ export function rateEncounter(
 
 export const DIFFICULTY_STYLES: Record<Difficulty, string> = {
   Trivial: "text-muted-foreground",
-  Easy: "text-success",
+  Easy: "text-success-text",
   Medium: "text-amber-400",
   Hard: "text-orange-400",
   Deadly: "text-danger",

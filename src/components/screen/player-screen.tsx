@@ -562,7 +562,7 @@ function InitiativeRow({ p, current }: { p: PlayerCombatant; current: boolean })
 function MonsterStatus({ band }: { band: HealthBand }) {
   const t = useT();
   let label = t("player.healthy");
-  let tone = "text-success";
+  let tone = "text-success-text";
   if (band === "down") {
     label = t("player.down");
     tone = "text-danger";

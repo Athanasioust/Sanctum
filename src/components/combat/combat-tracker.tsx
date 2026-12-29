@@ -1948,7 +1948,7 @@ function HpStepper({
       </HoldRepeatButton>
       <HoldRepeatButton
         ariaLabel={t("combat.heal1")}
-        className="text-muted-foreground hover:text-success"
+        className="text-muted-foreground hover:text-success-text"
         onStep={(magnitude) => onAdjustHp(participantId, magnitude)}
       >
         <Plus className="size-4" />

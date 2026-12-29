@@ -40,6 +40,8 @@
   --color-warning: var(--warning);
   --color-success-foreground: var(--success-foreground);
   --color-success: var(--success);
+  /* Green text: lighter than the success fill on dark themes, for contrast. */
+  --color-success-text: var(--success-text);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-destructive: var(--destructive);
   /* Error text: a lighter red than the destructive button fill on dark themes, for contrast. */
@@ -98,6 +100,7 @@
   --destructive-foreground: #fef2f2;
   --danger: #f87171;
   --success: #166534;
+  --success-text: #4ade80;
   --success-foreground: #f0fdf4;
   --warning: #a16207;
   --warning-foreground: #fffbeb;
@@ -142,6 +145,7 @@
   --destructive-foreground: #fff5f3;
   --danger: #a3261d;
   --success: #2f6b2a;
+  --success-text: #2f6b2a;
   --success-foreground: #f3fbef;
   --warning: #8a5a00;
   --warning-foreground: #fffaf0;
@@ -186,6 +190,7 @@
   --destructive-foreground: #fff1f2;
   --danger: #fb7185;
   --success: #17703f;
+  --success-text: #4ade80;
   --success-foreground: #effdf4;
   --warning: #a16207;
   --warning-foreground: #fffbeb;
@@ -230,6 +235,7 @@
   --destructive-foreground: #fff3f1;
   --danger: #f87171;
   --success: #1f7a3d;
+  --success-text: #4ade80;
   --success-foreground: #f0fdf4;
   --warning: #a16207;
   --warning-foreground: #fffbeb;
@@ -274,6 +280,7 @@
   --destructive-foreground: #fff7ed;
   --danger: #fb923c;
   --success: #166534;
+  --success-text: #4ade80;
   --success-foreground: #f0fdf4;
   --warning: #a16207;
   --warning-foreground: #fffbeb;
@@ -322,6 +329,7 @@
   /* Lighter than --destructive: it has to read on that colour's 30% tint. */
   --danger: #ff7676;
   --success: #00c853;
+  --success-text: #00c853;
   --success-foreground: #000000;
   --warning: #ffab00;
   --warning-foreground: #000000;
@@ -365,6 +373,7 @@
     --destructive-foreground: #ffffff;
     --danger: #b00000;
     --success: #006b1f;
+    --success-text: #006b1f;
     --success-foreground: #ffffff;
     --warning: #7a4a00;
     --warning-foreground: #ffffff;
