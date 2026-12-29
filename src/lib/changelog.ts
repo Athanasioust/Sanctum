@@ -14,6 +14,21 @@ export type ChangelogEntry = {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: "1.6.0",
+    date: "2026-12-29",
+    highlights: [
+      "Sanctum speaks Greek: choose Ελληνικά in Settings, Language. It covers the whole app and the player view, in everyday Greek, and keeps the English words Greek tables really use, like initiative, session and spell slot.",
+      "Every screen is now translated, in German, French, Spanish, Italian, Portuguese and Greek: forms, menus, tooltips, confirmations, error messages, exports and the desktop app's own menu. Numbers and dates follow your language too. Rules text, spell and monster names and generator results stay in English.",
+      "Your players see your language: the player view on their phones now follows the language you picked. It used to be English on every device.",
+      "Greek letters have their own matching fonts, on screen, in handout PDFs and pictures, and in atlas exports, even if you use the app in English.",
+      "Search and the filter boxes ignore accents and capitals: \"μαχη\" finds \"Μάχη\" and \"senor\" finds \"Señor\". Lists are sorted by your language's alphabet.",
+      "PDF character sheets print Greek, Cyrillic, Polish and other letters that used to disappear. If a character still can't be printed, it shows as \"?\" and Sanctum tells you which one.",
+      "Exported files keep their real name, so a campaign called \"Κρύπτη\" no longer saves as \"campaign\".",
+      "Safer updates: before a new version changes your database, Sanctum saves a backup of it as it was. If that backup can't be made, you're told.",
+      "Fixes: restoring a backup from Settings now works on Windows. The sample campaign's maps show on players' phones. The save button on the character, NPC and session forms is no longer half hidden behind the floating tools on smaller screens.",
+    ],
+  },
+  {
     version: "1.5.0",
     date: "2026-12-22",
     highlights: [
