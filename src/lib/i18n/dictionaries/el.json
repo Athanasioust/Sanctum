@@ -1234,7 +1234,7 @@
   "wizard.speciesBonus": "+{bonus} species →",
   "wizard.cost": "{cost} π.",
   "char.exportFailedStatus": "Η εξαγωγή απέτυχε ({status})",
-  "char.exported": "Το φύλλο χαρακτήρα εξήχθη",
+  "char.exported": "Το φύλλο χαρακτήρα αποθηκεύτηκε",
   "char.exportFailed": "Το φύλλο δεν εξήχθη",
   "char.exportPdf": "Εξαγωγή PDF",
   "feat.alreadyOn": "Υπάρχει ήδη στο φύλλο: {name}",

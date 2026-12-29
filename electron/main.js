@@ -446,7 +446,7 @@ function buildMenu() {
         { role: "cut", label: t("desktop.cut") },
         { role: "copy", label: t("desktop.copy") },
         { role: "paste", label: t("desktop.paste") },
-        { role: "delete", label: t("common.delete") },
+        { role: "delete", label: t("action.delete") },
         { type: "separator" },
         { role: "selectAll", label: t("desktop.selectAll") },
       ],

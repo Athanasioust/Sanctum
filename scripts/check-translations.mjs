@@ -217,6 +217,14 @@ for (const file of sourceFiles("src")) {
   checkMessages(file, source);
 }
 
+// The desktop shell is plain JavaScript, so the type checker never sees its keys.
+for (const file of fs.readdirSync(path.join(ROOT, "electron")).filter((f) => f.endsWith(".js"))) {
+  const text = fs.readFileSync(path.join(ROOT, "electron", file), "utf8");
+  for (const [, key] of text.matchAll(/\bt\(\s*"([^"]+)"/g)) {
+    if (!(key in english)) report(`electron/${file}`, `"${key}" is not a dictionary key`);
+  }
+}
+
 if (problems.length) {
   console.error(problems.join("\n"));
   console.error(`\n[i18n] ${problems.length} problem${problems.length === 1 ? "" : "s"} found.`);
