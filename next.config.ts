@@ -52,6 +52,7 @@ const nextConfig: NextConfig = {
       ".git/**",
       ".github/**",
       ".claude/**",
+      ".codegraph/**",
       "uploads/**",
       "* outputs/**",
       "docs/**",
