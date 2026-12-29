@@ -162,7 +162,7 @@ export function SessionPrepEditor({
         />
       </FormSection>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-5 py-3 backdrop-blur sm:px-8">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 py-3 pl-5 pr-16 backdrop-blur sm:pl-8 sm:pr-44 2xl:pr-8">
         <div className="mx-auto flex max-w-6xl items-center justify-end gap-3">
           <SaveStatus state={autosave} />
           <Button onClick={save} disabled={pending || autosave.saving}>

@@ -498,7 +498,7 @@ export function CharacterForm({ campaignId, character }: Props) {
         <Textarea value={form.notes} onChange={(e) => set("notes", e.target.value)} rows={5} placeholder={t("char.notesPlaceholder")} />
       </FormSection>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 px-5 py-3 backdrop-blur sm:px-8">
+      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-background/95 py-3 pl-5 pr-16 backdrop-blur sm:pl-8 sm:pr-44 2xl:pr-8">
         <div className="mx-auto flex max-w-6xl items-center justify-end gap-2">
           <Button type="button" variant="ghost" onClick={() => router.back()} disabled={pending}>
             {t("action.cancel")}

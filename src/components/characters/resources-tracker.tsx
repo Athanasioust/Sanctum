@@ -203,7 +203,7 @@ export function ResourcesTracker({
           aria-label={t("resources.uses")}
         />
         <Select value={recharge} onValueChange={(v) => setRecharge(v as ResourceRecharge)}>
-          <SelectTrigger className="h-8 w-40" aria-label={t("resources.recharge")}>
+          <SelectTrigger className="h-8 min-w-40" aria-label={t("resources.recharge")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

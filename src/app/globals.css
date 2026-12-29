@@ -841,3 +841,7 @@
     animation: none;
   }
 }
+
+/* Cinzel's headings are set a little tight. Caudex, which draws the Greek ones,
+   is narrow already and its letters would touch. */
+:lang(el) .font-heading.tracking-tight { letter-spacing: 0; }

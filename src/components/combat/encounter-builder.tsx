@@ -62,13 +62,6 @@ type ManualMonster = { key: string; name: string; cr: string; count: number };
 
 const MAX_COUNT = 30;
 
-/** Fill `{name}` placeholders in a translated string. */
-function fill(text: string, params: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (match, key: string) =>
-    key in params ? String(params[key]) : match,
-  );
-}
-
 function newKey() {
   return crypto.randomUUID();
 }
@@ -208,7 +201,7 @@ export function EncounterBuilder({
             count: counts[m.id],
           })),
         ...manual.map((m) => ({
-          name: m.name.trim() || fill(t("builder.manualDefaultName"), { cr: m.cr }),
+          name: m.name.trim() || t("builder.manualDefaultName", { cr: m.cr }),
           cr: m.cr,
           xp: CR_XP[m.cr] ?? 0,
           count: m.count,
@@ -306,7 +299,7 @@ export function EncounterBuilder({
       // CR-only monsters get the DMG's typical numbers for their CR, to edit in the tracker.
       for (const m of manual) {
         const typical = typicalStatsForCr(m.cr);
-        addGroup(m.name.trim() || fill(t("builder.manualDefaultName"), { cr: m.cr }), m.count, {
+        addGroup(m.name.trim() || t("builder.manualDefaultName", { cr: m.cr }), m.count, {
           entityId: null,
           hp: typical.hp,
           ac: typical.ac,
@@ -320,13 +313,13 @@ export function EncounterBuilder({
         if (opened) {
           await api.delete(`/api/encounters/${opened.id}`).catch(() => {});
         }
-        toast.success(fill(t("builder.saved"), { name: encounterName }));
+        toast.success(t("builder.saved", { name: encounterName }));
         setStarting(false);
         if (opened) router.replace(`/campaign/${campaignId}/combat/builder?plan=${encounter.id}`);
         router.refresh();
         return;
       }
-      toast.success(fill(t("builder.started"), { name: encounterName, count: payloads.length }));
+      toast.success(t("builder.started", { name: encounterName, count: payloads.length }));
       router.push(`/campaign/${campaignId}/combat`);
       router.refresh();
     } catch (err) {
@@ -365,7 +358,7 @@ export function EncounterBuilder({
     <div className="space-y-5">
       {opened && (
         <p className="rounded-lg border border-primary/40 bg-primary/5 px-3 py-2 text-sm" data-testid="plan-opened">
-          {fill(t("builder.openedPlan"), { name: opened.name })}
+          {t("builder.openedPlan", { name: opened.name })}
         </p>
       )}
 
@@ -384,7 +377,7 @@ export function EncounterBuilder({
           <h2 className="mb-3 flex items-center gap-2 font-heading font-semibold">
             <Users className="size-4 text-primary" /> {t("builder.party")}
             <span className="text-sm font-normal text-muted-foreground">
-              ({fill(t("builder.partyCount"), { count: partyLevels.length })})
+              ({t("builder.partyCount", { count: partyLevels.length })})
             </span>
           </h2>
           {party.length === 0 ? (
@@ -400,7 +393,7 @@ export function EncounterBuilder({
                     <Checkbox checked={included.has(c.id)} onCheckedChange={() => toggleChar(c.id)} />
                     {c.name}
                   </span>
-                  <Badge variant="secondary">{fill(t("builder.level"), { level: c.level })}</Badge>
+                  <Badge variant="secondary">{t("builder.level", { level: c.level })}</Badge>
                 </label>
               ))}
             </div>
@@ -460,7 +453,7 @@ export function EncounterBuilder({
             <Skull className="size-4 text-primary" /> {t("builder.monsters")}
             {monsterTotal > 0 ? (
               <span className="text-sm font-normal text-muted-foreground">
-                ({fill(t("builder.monstersAdded"), { count: monsterTotal })})
+                ({t("builder.monstersAdded", { count: monsterTotal })})
               </span>
             ) : null}
           </h2>
@@ -523,8 +516,8 @@ export function EncounterBuilder({
                         <Stepper
                           value={n}
                           onChange={(v) => setCount(m.id, v)}
-                          decreaseLabel={fill(t("builder.removeOne"), { name: m.name })}
-                          increaseLabel={fill(t("builder.addOne"), { name: m.name })}
+                          decreaseLabel={t("builder.removeOne", { name: m.name })}
+                          increaseLabel={t("builder.addOne", { name: m.name })}
                         />
                       </div>
                       {n > 0 ? (
@@ -533,9 +526,9 @@ export function EncounterBuilder({
                           onChange={(e) =>
                             setLabels((l) => ({ ...l, [m.id]: e.target.value }))
                           }
-                          placeholder={fill(t("builder.fightNamePlaceholder"), { name: m.name })}
+                          placeholder={t("builder.fightNamePlaceholder", { name: m.name })}
                           maxLength={100}
-                          aria-label={fill(t("builder.fightNameLabel"), { name: m.name })}
+                          aria-label={t("builder.fightNameLabel", { name: m.name })}
                           className="mt-1.5 h-7 text-xs"
                         />
                       ) : null}
@@ -553,7 +546,7 @@ export function EncounterBuilder({
                 <Input
                   value={row.name}
                   onChange={(e) => patchManual(row.key, { name: e.target.value.slice(0, 100) })}
-                  placeholder={fill(t("builder.manualDefaultName"), { cr: row.cr })}
+                  placeholder={t("builder.manualDefaultName", { cr: row.cr })}
                   aria-label={t("builder.manualName")}
                   className="h-8 min-w-32 flex-1"
                 />
@@ -736,7 +729,7 @@ function DifficultyMeter({
           <div className="flex items-center gap-1.5">
             <Scale className="size-3.5 text-muted-foreground" />
             <Select value={ruleset} onValueChange={(v) => onRulesetChange(v as Ruleset)}>
-              <SelectTrigger className="h-8 w-48" aria-label={t("encounter.ruleset")} data-testid="ruleset">
+              <SelectTrigger className="h-8 min-w-48" aria-label={t("encounter.ruleset")} data-testid="ruleset">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -775,7 +768,7 @@ function DifficultyMeter({
               </p>
               <p className="text-sm tabular-nums">
                 {col.xp === null
-                  ? fill(t("encounter.overBudget"), {
+                  ? t("encounter.overBudget", {
                       xp: rating.bands[rating.bands.length - 1]?.xp ?? 0,
                     })
                   : ruleset === "2024"

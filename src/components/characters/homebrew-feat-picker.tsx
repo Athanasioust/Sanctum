@@ -66,7 +66,7 @@ export function HomebrewFeatPicker({
     <div className="flex items-center gap-2">
       <FlaskConical className="size-4 shrink-0 text-muted-foreground" />
       <Select value="" onValueChange={add} onOpenChange={(open) => open && load()}>
-        <SelectTrigger className="h-8 w-64">
+        <SelectTrigger className="h-8 min-w-64">
           <SelectValue
             placeholder={loading ? t("common.loading") : t("feat.addHomebrew")}
           />

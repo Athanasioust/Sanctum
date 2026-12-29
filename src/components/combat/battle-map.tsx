@@ -847,7 +847,7 @@ export function BattleMap({
                   value={String(templateSizeFt)}
                   onValueChange={(v) => setTemplateSizeFt(Number(v))}
                 >
-                  <SelectTrigger className="h-8 w-24"><SelectValue /></SelectTrigger>
+                  <SelectTrigger className="h-8 min-w-24"><SelectValue /></SelectTrigger>
                   <SelectContent>
                     {TEMPLATE_SIZES.map((ft) => (
                       <SelectItem key={ft} value={String(ft)}>{t("battleMap.feet", { feet: ft })}</SelectItem>
@@ -875,7 +875,7 @@ export function BattleMap({
                   update({ diagonalRule: v as BattleMapRow["diagonalRule"] }, { immediate: true })
                 }
               >
-                <SelectTrigger className="h-8 w-36" title={t("battleMap.diagonalsHint")}>
+                <SelectTrigger className="h-8 min-w-36" title={t("battleMap.diagonalsHint")}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -906,7 +906,7 @@ export function BattleMap({
                 <div className="flex items-center gap-1.5">
                   <span className="text-xs text-muted-foreground">{t("battleMap.brush")}</span>
                   <Select value={String(brushCells)} onValueChange={(v) => setBrushCells(Number(v))}>
-                    <SelectTrigger className="h-8 w-28"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="h-8 min-w-28"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="1">{t.n("battleMap.squares", 1)}</SelectItem>
                       <SelectItem value="3">{t.n("battleMap.squares", 3)}</SelectItem>

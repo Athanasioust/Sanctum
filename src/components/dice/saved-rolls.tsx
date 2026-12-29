@@ -20,10 +20,6 @@ const MODE_OPTIONS: { value: RollMode; label: TranslationKey; hint: TranslationK
 
 type Draft = { name: string; formula: string; mode: RollMode };
 
-function fill(text: string, params: Record<string, string>): string {
-  return text.replace(/\{(\w+)\}/g, (match, key: string) => params[key] ?? match);
-}
-
 function modeLabel(t: Translate, mode: RollMode): string {
   if (mode === "advantage") return t("dice.suffix.advantage");
   if (mode === "disadvantage") return t("dice.suffix.disadvantage");
@@ -106,7 +102,7 @@ export function SavedRolls({
       if (editing === "new") {
         const sortOrder = rolls.reduce((max, r) => Math.max(max, r.sortOrder + 1), 0);
         await api.post("/api/saved-rolls", { campaignId, name, formula, mode: draft.mode, sortOrder });
-        toast.success(fill(t("dice.savedCreated"), { name }));
+        toast.success(t("dice.savedCreated", { name }));
       } else if (typeof editing === "number") {
         await api.patch(`/api/saved-rolls/${editing}`, { name, formula, mode: draft.mode });
       }
@@ -123,7 +119,7 @@ export function SavedRolls({
     setRolls((prev) => prev.filter((r) => r.id !== roll.id));
     try {
       await api.delete(`/api/saved-rolls/${roll.id}`);
-      toast(fill(t("dice.savedDeleted"), { name: roll.name }), {
+      toast(t("dice.savedDeleted", { name: roll.name }), {
         action: {
           label: t("bulk.undo"),
           onClick: () => {
@@ -259,7 +255,7 @@ export function SavedRolls({
               <button
                 type="button"
                 onClick={() => onRoll(roll.formula, roll.mode, roll.name)}
-                title={fill(t("dice.savedRollTitle"), { name: roll.name, formula: roll.formula })}
+                title={t("dice.savedRollTitle", { name: roll.name, formula: roll.formula })}
                 className="flex min-w-0 flex-1 items-baseline gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs hover:bg-muted"
               >
                 <span className="truncate font-medium">{roll.name}</span>
@@ -273,8 +269,8 @@ export function SavedRolls({
                 size="icon-xs"
                 onClick={() => void move(index, -1)}
                 disabled={index === 0}
-                aria-label={fill(t("dice.savedMoveUp"), { name: roll.name })}
-                title={fill(t("dice.savedMoveUp"), { name: roll.name })}
+                aria-label={t("dice.savedMoveUp", { name: roll.name })}
+                title={t("dice.savedMoveUp", { name: roll.name })}
               >
                 <ArrowUp className="size-3" />
               </Button>
@@ -283,8 +279,8 @@ export function SavedRolls({
                 size="icon-xs"
                 onClick={() => void move(index, 1)}
                 disabled={index === rolls.length - 1}
-                aria-label={fill(t("dice.savedMoveDown"), { name: roll.name })}
-                title={fill(t("dice.savedMoveDown"), { name: roll.name })}
+                aria-label={t("dice.savedMoveDown", { name: roll.name })}
+                title={t("dice.savedMoveDown", { name: roll.name })}
               >
                 <ArrowDown className="size-3" />
               </Button>
@@ -292,8 +288,8 @@ export function SavedRolls({
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => startEdit(roll)}
-                aria-label={fill(t("dice.savedEdit"), { name: roll.name })}
-                title={fill(t("dice.savedEdit"), { name: roll.name })}
+                aria-label={t("dice.savedEdit", { name: roll.name })}
+                title={t("dice.savedEdit", { name: roll.name })}
               >
                 <Pencil className="size-3" />
               </Button>
@@ -301,8 +297,8 @@ export function SavedRolls({
                 variant="ghost"
                 size="icon-xs"
                 onClick={() => void remove(roll)}
-                aria-label={fill(t("dice.savedDelete"), { name: roll.name })}
-                title={fill(t("dice.savedDelete"), { name: roll.name })}
+                aria-label={t("dice.savedDelete", { name: roll.name })}
+                title={t("dice.savedDelete", { name: roll.name })}
               >
                 <Trash2 className="size-3" />
               </Button>

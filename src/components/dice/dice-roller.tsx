@@ -90,16 +90,9 @@ const MODES: { value: RollMode; label: TranslationKey; hint: TranslationKey }[] 
   { value: "advantage", label: "dice.mode.advantage", hint: "dice.mode.advantageHint" },
 ];
 
-/** Fill `{name}` placeholders in a translated string. */
-function fill(text: string, params: Record<string, string | number>): string {
-  return text.replace(/\{(\w+)\}/g, (match, key: string) =>
-    key in params ? String(params[key]) : match,
-  );
-}
-
 /** A parse error in the reader's language. */
 export function diceErrorText(t: Translate, err: DiceError): string {
-  return fill(t(`dice.error.${err.code}` as TranslationKey), err.params);
+  return t(`dice.error.${err.code}` as TranslationKey, err.params);
 }
 
 /** " (adv)" / " (dis)" after a formula, translated; nothing for a normal roll. */
@@ -318,7 +311,7 @@ export function DiceRoller({ campaignId }: { campaignId: number }) {
                   variant={!custom && die === sides ? "default" : "outline"}
                   aria-pressed={!custom && die === sides}
                   onClick={() => rollQuickDie(die)}
-                  title={fill(t("dice.rollTitle"), {
+                  title={t("dice.rollTitle", {
                     formula: `${count}d${die}${modifierSuffix(modifier)}`,
                   })}
                 >
@@ -522,7 +515,7 @@ function Stepper({
           size="icon-sm"
           onClick={() => onChange(Math.max(min, value - 1))}
           disabled={value <= min}
-          aria-label={fill(t("dice.decrease"), { label })}
+          aria-label={t("dice.decrease", { label })}
         >
           <Minus className="size-3" />
         </Button>
@@ -534,7 +527,7 @@ function Stepper({
           size="icon-sm"
           onClick={() => onChange(Math.min(max, value + 1))}
           disabled={value >= max}
-          aria-label={fill(t("dice.increase"), { label })}
+          aria-label={t("dice.increase", { label })}
         >
           <Plus className="size-3" />
         </Button>
@@ -588,7 +581,7 @@ function ResultCard({
         <DiceTray
           result={result}
           onSettled={onSettled}
-          label={fill(t("dice.trayLabel"), { formula: result.formula, total: result.total })}
+          label={t("dice.trayLabel", { formula: result.formula, total: result.total })}
         />
       )}
 
