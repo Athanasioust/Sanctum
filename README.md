@@ -157,6 +157,7 @@ Things to know:
 | `npm run build`       | Production build                                    |
 | `npm start`           | Run the production build                            |
 | `npm run lint`        | Run ESLint                                          |
+| `npm run i18n:check`  | Check that every interface text is translated (also runs before every build) |
 | `npm run db:generate` | Generate a new Drizzle migration after schema edits |
 | `npm run db:migrate`  | Apply migrations manually (also runs on app start)  |
 | `npm run db:studio`   | Open Drizzle Studio to browse the database          |

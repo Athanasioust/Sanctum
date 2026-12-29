@@ -10,11 +10,12 @@
   "scripts": {
     "predev": "node scripts/copy-pdf-worker.mjs && node scripts/copy-leaflet.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/copy-pdf-worker.mjs && node scripts/copy-leaflet.mjs",
+    "prebuild": "node scripts/check-translations.mjs && node scripts/copy-pdf-worker.mjs && node scripts/copy-leaflet.mjs",
     "build": "next build",
     "start": "next start",
     "start:lan": "next start -H 0.0.0.0",
     "lint": "eslint",
+    "i18n:check": "node scripts/check-translations.mjs",
     "electron": "electron .",
     "desktop:dev": "electron .",
     "desktop:build": "node scripts/build-desktop.mjs",

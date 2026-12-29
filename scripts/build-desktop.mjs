@@ -136,8 +136,9 @@ for (const dir of ["dist", path.join(".next", "standalone")]) {
 }
 
 // --- 1. Build the Next.js standalone server -------------------------------
-// `npx next build` skips npm's prebuild hook, so the pdf.js worker and the
+// `npx next build` skips npm's prebuild hook, so the translation check, the pdf.js worker and the
 // Leaflet files for the atlas export have to be staged into public/ here too.
+run("node scripts/check-translations.mjs");
 run("node scripts/copy-pdf-worker.mjs");
 run("node scripts/copy-leaflet.mjs");
 run("npx next build");
