@@ -2363,5 +2363,6 @@
   "mind.edgeHelp": "Pulsa Intro o Espacio para seleccionar este enlace, Supr para borrarlo y Escape para cancelar.",
   "mind.controls": "Controles del mapa",
   "mind.fit": "Ajustar a la pantalla",
-  "mind.minimap": "Vista general"
+  "mind.minimap": "Vista general",
+  "bulk.confirmTitleOne": "¿Eliminar {count} elemento?"
 }

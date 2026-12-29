@@ -517,7 +517,7 @@ function GroupInitiativeRow({
  */
 function combatantName(p: PlayerCombatant, t: ReturnType<typeof useT>): string {
   if (p.name !== null) return p.name;
-  return p.alias ? t("player.creatureLetter").replace("{letter}", p.alias) : t("player.unknownCreature");
+  return p.alias ? t("player.creatureLetter", { letter: p.alias }) : t("player.unknownCreature");
 }
 
 function InitiativeRow({ p, current }: { p: PlayerCombatant; current: boolean }) {

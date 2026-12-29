@@ -110,7 +110,7 @@ export function NotesBoard({
     try {
       const note = await api.post<Note>("/api/notes", { ...noteFromTemplate(t, template), campaignId });
       upsert(note);
-      toast.success(t("notes.templateCreated").replace("{name}", note.title));
+      toast.success(t("notes.templateCreated", { name: note.title }));
     } catch {
       toast.error(t("notes.templateFailed"));
     }

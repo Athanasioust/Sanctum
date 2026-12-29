@@ -28,7 +28,7 @@ export function HotkeyMenu({ target, name }: { target: HotkeyTarget; name: strin
   const soundpad = useSoundpad();
   if (!soundpad) return null;
   const current = soundpad.hotkeyFor(target);
-  const label = t("soundpad.hotkeyFor").replace("{name}", name);
+  const label = t("soundpad.hotkeyFor", { name });
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>

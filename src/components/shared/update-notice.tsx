@@ -28,8 +28,8 @@ export function UpdateNoticeOnLaunch() {
         .get<{ update: UpdateInfo | null }>("/api/update-check/latest")
         .then(({ update }) => {
           if (!update) return;
-          toast(t("update.available").replace("{version}", update.version), {
-            description: t("update.current").replace("{version}", update.current),
+          toast(t("update.available", { version: update.version }), {
+            description: t("update.current", { version: update.current }),
             duration: Infinity,
             closeButton: true,
             action: {

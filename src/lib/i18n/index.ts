@@ -17,11 +17,12 @@ import fr from "./dictionaries/fr.json";
 import es from "./dictionaries/es.json";
 import it from "./dictionaries/it.json";
 import pt from "./dictionaries/pt.json";
+import el from "./dictionaries/el.json";
 import { DEFAULT_LOCALE, type Locale } from "./locales";
 
 export type Dictionary = Record<string, string>;
 
-const DICTIONARIES: Record<Locale, Dictionary> = { en, de, fr, es, it, pt };
+const DICTIONARIES: Record<Locale, Dictionary> = { en, de, fr, es, it, pt, el };
 
 /** Every key that exists, so a typo in a `t()` call is a type error. */
 export type TranslationKey = keyof typeof en;

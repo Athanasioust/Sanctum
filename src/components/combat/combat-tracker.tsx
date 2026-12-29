@@ -2115,8 +2115,8 @@ function ConditionBadge({ entry, onRemove }: { entry: ConditionEntry; onRemove: 
           type="button"
           onClick={onRemove}
           className="ml-0.5 rounded-sm p-0.5 hover:bg-amber-500/25"
-          aria-label={t("conditions.remove").replace("{condition}", name)}
-          title={t("conditions.remove").replace("{condition}", name)}
+          aria-label={t("conditions.remove", { condition: name })}
+          title={t("conditions.remove", { condition: name })}
         >
           <X className="size-3" />
         </button>

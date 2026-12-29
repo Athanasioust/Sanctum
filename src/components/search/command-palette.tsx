@@ -243,7 +243,7 @@ export function CommandPalette({ campaignId }: { campaignId: number }) {
       : null;
 
   const actionLabel = useCallback(
-    (a: Action) => (a.templateKey ? t(a.templateKey).replace("{name}", t(a.labelKey)) : t(a.labelKey)),
+    (a: Action) => (a.templateKey ? t(a.templateKey, { name: t(a.labelKey) }) : t(a.labelKey)),
     [t],
   );
 
@@ -477,7 +477,7 @@ export function CommandPalette({ campaignId }: { campaignId: number }) {
 
           {!loading && !diceFormula && trimmedQuery.length >= 2 && results.length === 0 && actions.length === 0 && pages.length === 0 && (
             <p className="py-6 text-center text-sm text-muted-foreground">
-              {t("palette.noResults").replace("{query}", trimmedQuery)}
+              {t("palette.noResults", { query: trimmedQuery })}
             </p>
           )}
 

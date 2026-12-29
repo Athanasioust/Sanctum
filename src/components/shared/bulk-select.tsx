@@ -77,7 +77,7 @@ export function useBulkDelete<T>({
       );
       onDeleted?.(deleted);
       router.refresh();
-      toast.success(t("bulk.deleted").replace("{count}", String(deleted.length)), {
+      toast.success(t("bulk.deleted", { count: deleted.length }), {
         duration: 10000,
         action: {
           label: t("bulk.undo"),
@@ -86,7 +86,7 @@ export function useBulkDelete<T>({
               const { restored } = await api.post<{ restored: T[] }>("/api/bulk/restore", { token });
               onRestored?.(restored);
               router.refresh();
-              toast.success(t("bulk.restored").replace("{count}", String(restored.length)));
+              toast.success(t("bulk.restored", { count: restored.length }));
             } catch (err) {
               toast.error(err instanceof Error ? err.message : t("bulk.undoFailed"));
             }
@@ -142,7 +142,7 @@ export function BulkToolbar({
         {t("bulk.selectAll")}
       </button>
       <span className="text-sm text-muted-foreground tabular-nums">
-        {t("bulk.count").replace("{count}", String(count))}
+        {t("bulk.count", { count })}
       </span>
       <Button
         size="sm"
@@ -158,7 +158,7 @@ export function BulkToolbar({
       <ConfirmDialog
         open={confirm}
         onOpenChange={setConfirm}
-        title={t("bulk.confirmTitle").replace("{count}", String(count))}
+        title={t.n("bulk.confirmTitle", count)}
         description={t("bulk.confirmBody")}
         confirmLabel={t("action.delete")}
         onConfirm={() => {

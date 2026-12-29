@@ -974,7 +974,7 @@ export function BattleMap({
             )}
             <span className="text-xs text-muted-foreground">
               {live
-                ? t("battleMap.trailsRound").replace("{round}", String(live.roundNumber))
+                ? t("battleMap.trailsRound", { round: live.roundNumber })
                 : t("battleMap.trailsNeedEncounter")}
             </span>
           </div>

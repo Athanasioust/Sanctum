@@ -46,7 +46,7 @@ export function GenerateButton({
     >
       <DialogTrigger asChild>
         <Button variant={variant} size={size}>
-          <WandSparkles className="size-4" /> {t("gen.generateLabel").replace("{name}", t(def.nameKey))}
+          <WandSparkles className="size-4" /> {t("gen.generateLabel", { name: t(def.nameKey) })}
         </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">

@@ -2363,5 +2363,6 @@
   "mind.edgeHelp": "Prima Enter ou Espaço para selecionar esta ligação, Delete para a eliminar e Escape para cancelar.",
   "mind.controls": "Controlos do mapa",
   "mind.fit": "Ajustar ao ecrã",
-  "mind.minimap": "Vista geral"
+  "mind.minimap": "Vista geral",
+  "bulk.confirmTitleOne": "Eliminar {count} item?"
 }

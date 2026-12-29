@@ -154,7 +154,7 @@ export function TourOverlay({
 
   if (typeof document === "undefined") return null;
 
-  const progress = t("tour.progress").replace("{n}", String(index + 1)).replace("{total}", String(total));
+  const progress = t("tour.progress", { n: index + 1, total });
 
   return createPortal(
     // Above Leaflet, whose panes and controls stack at z-index 400–1000.

@@ -2363,5 +2363,6 @@
   "mind.edgeHelp": "Mit Enter oder Leertaste wählst du diese Verbindung aus, Entf löscht sie, Escape bricht ab.",
   "mind.controls": "Kartensteuerung",
   "mind.fit": "An Bildschirm anpassen",
-  "mind.minimap": "Übersicht"
+  "mind.minimap": "Übersicht",
+  "bulk.confirmTitleOne": "{count} Eintrag löschen?"
 }

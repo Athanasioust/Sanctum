@@ -297,7 +297,7 @@ export function SoundpadProvider({
         }
       }
       saveMixer();
-      toast.success(t("soundpad.playing").replace("{name}", scape.name), { id: "soundpad" });
+      toast.success(t("soundpad.playing", { name: scape.name }), { id: "soundpad" });
     },
     [mixer, library.assets, update, saveMixer, t],
   );
@@ -353,7 +353,7 @@ export function SoundpadProvider({
       const pausing = playing && loaded?.id === asset.id;
       if (pausing) toggle(asset.category);
       else play(asset.category, asset);
-      toast.success(t(pausing ? "soundpad.paused" : "soundpad.playing").replace("{name}", asset.name), {
+      toast.success(t(pausing ? "soundpad.paused" : "soundpad.playing", { name: asset.name }), {
         id: "soundpad",
       });
     },
@@ -429,7 +429,7 @@ export function SoundpadProvider({
         });
         libraryChanged();
         if (movedFrom && key) {
-          toast.info(t("soundpad.hotkeyMoved").replace("{key}", key).replace("{name}", movedFrom));
+          toast.info(t("soundpad.hotkeyMoved", { key, name: movedFrom }));
         }
       } catch {
         toast.error(t("soundpad.hotkeyFailed"));

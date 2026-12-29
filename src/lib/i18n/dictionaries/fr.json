@@ -199,7 +199,7 @@
   "bulk.selectAll": "Tout",
   "bulk.count": "{count} sélectionné(s)",
   "bulk.toolbar": "Actions groupées",
-  "bulk.confirmTitle": "Supprimer {count} élément(s) ?",
+  "bulk.confirmTitle": "Supprimer {count} éléments ?",
   "bulk.confirmBody": "Vous pourrez annuler depuis la notification pendant quelques minutes.",
   "bulk.deleted": "{count} supprimé(s)",
   "bulk.restored": "{count} restauré(s)",
@@ -2363,5 +2363,6 @@
   "mind.edgeHelp": "Entrée ou Espace sélectionne ce lien, Suppr le supprime et Échap annule.",
   "mind.controls": "Commandes de la carte",
   "mind.fit": "Ajuster à l'écran",
-  "mind.minimap": "Vue d'ensemble"
+  "mind.minimap": "Vue d'ensemble",
+  "bulk.confirmTitleOne": "Supprimer {count} élément ?"
 }

@@ -199,7 +199,7 @@
   "bulk.selectAll": "All",
   "bulk.count": "{count} selected",
   "bulk.toolbar": "Bulk actions",
-  "bulk.confirmTitle": "Delete {count} item(s)?",
+  "bulk.confirmTitle": "Delete {count} items?",
   "bulk.confirmBody": "You can undo this from the notification for a few minutes.",
   "bulk.deleted": "Deleted {count}",
   "bulk.restored": "Restored {count}",
@@ -2363,5 +2363,6 @@
   "mind.edgeHelp": "Press Enter or Space to select this link, Delete to remove it and Escape to cancel.",
   "mind.controls": "Map controls",
   "mind.fit": "Fit to screen",
-  "mind.minimap": "Overview"
+  "mind.minimap": "Overview",
+  "bulk.confirmTitleOne": "Delete {count} item?"
 }

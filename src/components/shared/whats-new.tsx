@@ -88,7 +88,7 @@ export function WhatsNewDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="size-5 text-primary" />
-            {t("whatsNew.title").replace("{version}", APP_VERSION)}
+            {t("whatsNew.title", { version: APP_VERSION })}
           </DialogTitle>
           <DialogDescription>{t("whatsNew.description")}</DialogDescription>
         </DialogHeader>

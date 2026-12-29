@@ -2363,5 +2363,6 @@
   "mind.edgeHelp": "Premi Invio o Spazio per selezionare il collegamento, Canc per eliminarlo ed Esc per annullare.",
   "mind.controls": "Comandi della mappa",
   "mind.fit": "Adatta allo schermo",
-  "mind.minimap": "Panoramica"
+  "mind.minimap": "Panoramica",
+  "bulk.confirmTitleOne": "Eliminare {count} elemento?"
 }

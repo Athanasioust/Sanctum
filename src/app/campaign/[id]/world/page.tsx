@@ -66,11 +66,11 @@ export default async function WorldPage({
                 <p className="text-xs text-muted-foreground">
                   {(counts.get(m.id) ?? 0) === 1
                     ? t("atlas.markerCountOne")
-                    : t("atlas.markerCount").replace("{n}", String(counts.get(m.id) ?? 0))}
+                    : t("atlas.markerCount", { n: counts.get(m.id) ?? 0 })}
                   {kids.length === 1
                     ? ` · ${t("atlas.subMapCountOne")}`
                     : kids.length
-                      ? ` · ${t("atlas.subMapCount").replace("{n}", String(kids.length))}`
+                      ? ` · ${t("atlas.subMapCount", { n: kids.length })}`
                       : ""}
                   {!m.imageUrl ? ` · ${t("atlas.noImage")}` : ""}
                 </p>

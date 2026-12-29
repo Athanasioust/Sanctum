@@ -18,7 +18,7 @@ export function CrossfadeSetting() {
         <span className="text-xs font-normal tabular-nums text-muted-foreground">
           {fadeSeconds === 0
             ? t("soundpad.crossfadeOff")
-            : t("soundpad.crossfadeSeconds").replace("{n}", String(fadeSeconds))}
+            : t("soundpad.crossfadeSeconds", { n: fadeSeconds })}
         </span>
       </div>
       <Slider

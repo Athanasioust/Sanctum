@@ -359,7 +359,7 @@ export function AtlasEditor({
       setTimeout(() => URL.revokeObjectURL(url), 10 * 60_000);
       const skipped: string[] = JSON.parse(decodeURIComponent(res.headers.get("X-Skipped-Maps") ?? "[]"));
       if (skipped.length > 0) {
-        toast.warning(t("atlas.exportSkipped").replace("{names}", skipped.join(", ")), { duration: 15_000 });
+        toast.warning(t("atlas.exportSkipped", { names: skipped.join(", ") }), { duration: 15_000 });
       }
     } catch (err) {
       toast.error((err instanceof Error && err.message) || t("atlas.exportFailed"));
@@ -398,7 +398,7 @@ export function AtlasEditor({
         link: rec && m.linkType
           ? { label: `${t(ATLAS_LINK_LABEL_KEYS[m.linkType])}: ${rec.name}`, href: atlasLinkHref(campaignId, m.linkType, rec.id) }
           : null,
-        portal: portal ? { id: portal.id, label: t("atlas.enterMap").replace("{name}", portal.name) } : null,
+        portal: portal ? { id: portal.id, label: t("atlas.enterMap", { name: portal.name }) } : null,
         extraHtml:
           mode === "edit" && m.dmNotes.trim()
             ? `<div class="atlas-popup-body" style="margin-top:6px;border-top:1px solid var(--border);padding-top:6px"><em>${escapeHtml(t("atlas.dmNotes"))}:</em> ${escapeHtml(m.dmNotes)}</div>`
